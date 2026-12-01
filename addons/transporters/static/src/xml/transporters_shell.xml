@@ -256,17 +256,94 @@
 
                     <!-- ═══════════ ORDERS ═══════════ -->
                     <t t-if="state.activePage === 'orders'">
-                        <div class="tp_orders_header">
-                            <div>
+                        <!-- ── Pipeline popup (matches reference Pipeline dialog) ── -->
+                        <div t-if="state.pipeModalOpen" class="tp_pipe_back" t-on-click="closePipelineModal"></div>
+                        <div t-if="state.pipeModalOpen" class="tp_pipe_modal" role="dialog">
+                            <div class="tp_pipe_head">
+                                <span class="tp_pipe_title">Pipeline</span>
+                                <span class="tp_pipe_sub">point-in-time</span>
+                                <button type="button" class="tp_pipe_x" title="Close" t-on-click="closePipelineModal">×</button>
+                            </div>
+                            <div class="tp_pipe_body">
+                                <div class="tp_pipe_colheads">
+                                    <div class="tp_pipe_colhead tp_pipe_colhead_l">
+                                        <div class="tp_pipe_h">LIVE — ACTUAL</div>
+                                        <div class="tp_pipe_hs">past 12 months · <t t-esc="pipelineSummary.totalCount"/> deals</div>
+                                    </div>
+                                    <div class="tp_pipe_colhead tp_pipe_colhead_c"></div>
+                                    <div class="tp_pipe_colhead tp_pipe_colhead_r">
+                                        <div class="tp_pipe_h">EXPECTED — CONFIGURED</div>
+                                        <div class="tp_pipe_hs">stage transitions × upstream</div>
+                                    </div>
+                                </div>
+                                <t t-foreach="pipelineSummary.rows" t-as="r" t-key="r.key">
+                                    <div class="tp_pipe_row">
+                                        <div class="tp_pipe_labs">
+                                            <div class="tp_pipe_lab">STAGE</div>
+                                            <div class="tp_pipe_val"><t t-esc="r.total ? currencySymbolDisplay + formatAmount(r.total) : '—'"/></div>
+                                            <div class="tp_pipe_lab">CUM</div>
+                                            <div class="tp_pipe_val"><t t-esc="r.cumTotal ? currencySymbolDisplay + formatAmount(r.cumTotal) : '—'"/></div>
+                                        </div>
+                                        <div class="tp_pipe_lead">
+                                            <span t-attf-class="tp_pipe_dots tp_pipe_dots_{{r.key}}"></span>
+                                            <span class="tp_pipe_amt"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(r.total)"/></span>
+                                            <span t-attf-class="tp_pipe_dots tp_pipe_dots_{{r.key}}"></span>
+                                        </div>
+                                        <div class="tp_pipe_mid">
+                                            <div class="tp_pipe_name"><t t-esc="r.label"/></div>
+                                            <div class="tp_pipe_count"><t t-esc="r.count"/> · <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(r.total)"/></div>
+                                        </div>
+                                        <div class="tp_pipe_lead">
+                                            <span t-attf-class="tp_pipe_dots tp_pipe_dots_{{r.key}}"></span>
+                                            <span class="tp_pipe_amt"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(r.cumWeighted)"/></span>
+                                            <span t-attf-class="tp_pipe_dots tp_pipe_dots_{{r.key}}"></span>
+                                        </div>
+                                        <div class="tp_pipe_labs tp_pipe_labs_r">
+                                            <div class="tp_pipe_lab">STAGE</div>
+                                            <div class="tp_pipe_val"><t t-esc="r.prob ? r.prob + '%' : '—'"/></div>
+                                            <div class="tp_pipe_lab">CUM</div>
+                                            <div class="tp_pipe_val"><t t-esc="r.prob ? r.prob + '%' : '—'"/></div>
+                                        </div>
+                                    </div>
+                                </t>
+                                <div class="tp_pipe_sum">
+                                    <div>
+                                        <div class="tp_pipe_slabel">LIVE OPEN PIPELINE</div>
+                                        <div class="tp_pipe_sval"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(pipelineSummary.openTotal)"/></div>
+                                        <div class="tp_pipe_ssub">open deals</div>
+                                    </div>
+                                    <div>
+                                        <div class="tp_pipe_slabel">EXPECTED WON (FROM CURRENT PIPELINE)</div>
+                                        <div class="tp_pipe_sval"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(pipelineSummary.expectedWon)"/></div>
+                                        <div class="tp_pipe_ssub">if upstream flows through at default rates</div>
+                                    </div>
+                                    <div>
+                                        <div class="tp_pipe_slabel">WIN RATE</div>
+                                        <div class="tp_pipe_sval tp_pipe_green"><t t-esc="pipelineSummary.winRate"/>%</div>
+                                        <div class="tp_pipe_ssub"><t t-esc="pipelineSummary.won"/> won · <t t-esc="pipelineSummary.lost"/> lost</div>
+                                    </div>
+                                </div>
+                                <div class="tp_pipe_legend">
+                                    <span><i class="tp_pipe_sw tp_pipe_sw_live"></i>LIVE = current value at stage</span>
+                                    <span><i class="tp_pipe_sw tp_pipe_sw_exp"></i>EXPECTED = projected from stage probabilities</span>
+                                    <a href="#" t-on-click.prevent="pipelineFullReport">Full pipeline report · Configure probabilities</a>
+                                </div>
+                            </div>
+                            <div class="tp_pipe_foot">
+                                <button type="button" class="tp_pipe_close" t-on-click="closePipelineModal">Close</button>
+                            </div>
+                        </div>
+                        <div class="tp_orders_header tp_orders_header_orders">
+                            <div class="tp_orders_title_wrap">
                                 <h2>Orders</h2>
                                 <div class="tp_orders_subtitle">Quotes, confirmations and the full pipeline.</div>
                             </div>
                             <div class="tp_orders_header_right">
+                                <button type="button" t-attf-class="tp_pipeline_sep tp_view_toggle_btn {{ state.ordersViewMode === 'pipeline' ? 'tp_view_toggle_active' : '' }}" t-on-click="openPipelineModal">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                                    Pipeline
+                                </button>
                                 <div class="tp_view_toggle">
-                                    <button type="button" t-attf-class="tp_view_toggle_btn {{ state.ordersViewMode === 'pipeline' ? 'tp_view_toggle_active' : '' }}" t-on-click="() => this.setOrdersViewMode('pipeline')">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                                        Pipeline
-                                    </button>
                                     <button type="button" t-attf-class="tp_view_toggle_btn {{ state.ordersViewMode === 'list' ? 'tp_view_toggle_active' : '' }}" t-on-click="() => this.setOrdersViewMode('list')">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
                                         List
@@ -280,15 +357,17 @@
                             </div>
                         </div>
 
-                        <div class="tp_orders_toolbar">
+                        <div t-if="state.ordersViewMode !== 'list'" class="tp_orders_box tp_kanban_box">
+                        <div class="tp_orders_toolbar" t-if="state.ordersViewMode !== 'list'">
                             <button type="button" t-attf-class="tp_adv_search_btn {{ state.ordersAdvancedSearchOpen ? 'tp_adv_search_btn_active' : '' }}" t-on-click="toggleOrdersAdvancedSearch">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
                                 Advanced Search
                             </button>
                             <span class="tp_date_types">Date types <strong>Travel</strong></span>
+                            <span class="tp_fav_searches">Favourite Searches</span>
                         </div>
 
-                        <div t-if="state.ordersAdvancedSearchOpen" class="tp_orders_search_bar">
+                        <div t-if="state.ordersAdvancedSearchOpen and state.ordersViewMode !== 'list'" class="tp_orders_search_bar">
                             <input type="text" placeholder="Search keyword..." t-att-value="state.ordersSearch" t-on-input="onOrdersSearchInput"/>
                             <button type="button" class="tp_search_go_btn">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -296,7 +375,7 @@
                         </div>
 
                         <!-- ── Pipeline board (sales stages) ───────────────────── -->
-                        <div t-if="state.ordersViewMode === 'pipeline'" class="tp_kanban_scroll">
+                        <div t-if="state.ordersViewMode === 'kanban'" class="tp_kanban_scroll">
                             <div class="tp_kanban_board">
                                 <t t-foreach="kanbanColumns" t-as="col" t-key="col.key">
                                     <div t-attf-class="tp_kanban_col tp_kanban_col_{{ col.key }}">
@@ -337,7 +416,7 @@
                         </div>
 
                         <!-- ── Flat kanban cards (no stage grouping) ───────────── -->
-                        <div t-if="state.ordersViewMode === 'kanban'" class="tp_kanban_scroll">
+                        <div t-if="state.ordersViewMode === 'kanban_flat'" class="tp_kanban_scroll">
                             <div class="tp_kanban_flat_grid">
                                 <t t-if="!filteredOrdersRows.length">
                                     <div class="tp_kanban_empty">No orders yet.</div>
@@ -365,16 +444,142 @@
                                 </t>
                             </div>
                         </div>
+                        </div>
 
                         <!-- ── List view (matches reference Orders table) ──────── -->
                         <t t-if="state.ordersViewMode === 'list'">
-                            <div class="tp_tabs">
-                                <t t-foreach="orderStatusTabs" t-as="tab" t-key="tab.key">
-                                    <div t-attf-class="tp_tab {{ state.ordersStatus === tab.key ? 'tp_tab_active' : '' }}"
-                                         t-on-click="() => this.setOrdersStatus(tab.key)"><t t-esc="tab.label"/></div>
-                                </t>
-                            </div>
-                            <div class="tp_table_card">
+                            <div class="tp_table_card tp_orders_box">
+                                <div class="tp_orders_toolbar">
+                                    <button type="button" t-attf-class="tp_adv_search_btn {{ state.ordersAdvancedSearchOpen ? 'tp_adv_search_btn_active' : '' }}" t-on-click="toggleOrdersAdvancedSearch">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+                                        Advanced Search
+                                    </button>
+                                    <span class="tp_date_types">Date types <strong>Travel</strong></span>
+                                    <div class="tp_orders_favwrap">
+                                        <span class="tp_fav_searches">Favourite Searches</span>
+                                        <div class="tp_vl_favs"><span t-foreach="state.ordersFavs" t-as="f" t-key="f_index" class="tp_vl_chip"><span t-esc="f"/><button type="button" class="tp_vl_chipdel" title="Delete" t-on-click="() => this.removeOrdersFav(f_index)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></span></div>
+                                    </div>
+                                </div>
+                                <div t-if="state.ordersAdvancedSearchOpen" class="tp_adv_panel">
+                                    <div class="tp_adv_grid">
+                                        <div class="tp_adv_field">
+                                            <label>Quick Dates</label>
+                                            <select t-on-change="(ev) => this.onOrdersAdvValue('quickDate', ev)">
+                                                <option value="" t-att-selected="!state.ordersAdv.quickDate">No default</option>
+                                                <t t-foreach="quickDateOptions" t-as="qd" t-key="qd">
+                                                    <option t-att-value="qd" t-att-selected="state.ordersAdv.quickDate === qd"><t t-esc="qd"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                        <div class="tp_adv_field">
+                                            <label>Start date</label>
+                                            <div class="tp_date_wrap">
+                                                <input type="text" class="tp_date_input" placeholder="Start date..." t-att-value="state.ordersAdv.startDate" t-on-click="() => this.openJobSheetCal('ordersAdv.startDate')" t-on-focus="() => this.openJobSheetCal('ordersAdv.startDate')" t-on-input="(ev) => this.onOrdersAdvValue('startDate', ev)"/>
+                                                <div t-if="state.jobSheetCalField === 'ordersAdv.startDate'" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
+                                                <t t-if="state.jobSheetCalField === 'ordersAdv.startDate'"><t t-call="tp_jobsheet_cal"/></t>
+                                            </div>
+                                        </div>
+                                        <div class="tp_adv_field">
+                                            <label>Order Status</label>
+                                            <select multiple="multiple" size="5" t-on-change="(ev) => this.onOrdersAdvMulti('orderStatus', ev)">
+                                                <option value="" t-att-selected="!state.ordersAdv.orderStatus.length">No default</option>
+                                                <option value="unopened" t-att-selected="state.ordersAdv.orderStatus.includes('unopened')">Unopened</option>
+                                                <option value="quote" t-att-selected="state.ordersAdv.orderStatus.includes('quote')">Quote</option>
+                                                <option value="unconfirmed" t-att-selected="state.ordersAdv.orderStatus.includes('unconfirmed')">Reserved</option>
+                                                <option value="confirmed" t-att-selected="state.ordersAdv.orderStatus.includes('confirmed')">Confirmed</option>
+                                                <option value="completed" t-att-selected="state.ordersAdv.orderStatus.includes('completed')">Completed</option>
+                                                <option value="cancelled" t-att-selected="state.ordersAdv.orderStatus.includes('cancelled')">Cancelled</option>
+                                                <option value="template" t-att-selected="state.ordersAdv.orderStatus.includes('template')">Template</option>
+                                            </select>
+                                        </div>
+                                        <div class="tp_adv_field">
+                                            <label>Sales Status</label>
+                                            <select multiple="multiple" size="5" t-on-change="(ev) => this.onOrdersAdvMulti('salesStatus', ev)">
+                                                <option value="enquiry" t-att-selected="state.ordersAdv.salesStatus.includes('enquiry')">Enquiry</option>
+                                                <option value="quoted" t-att-selected="state.ordersAdv.salesStatus.includes('quoted')">Quoted</option>
+                                                <option value="negotiating" t-att-selected="state.ordersAdv.salesStatus.includes('negotiating')">Negotiating</option>
+                                                <option value="won" t-att-selected="state.ordersAdv.salesStatus.includes('won')">Won</option>
+                                                <option value="lost" t-att-selected="state.ordersAdv.salesStatus.includes('lost')">Lost</option>
+                                            </select>
+                                        </div>
+                                        <div class="tp_adv_field">
+                                            <label>Payment Status</label>
+                                            <select multiple="multiple" size="5" t-on-change="(ev) => this.onOrdersAdvMulti('paymentStatus', ev)">
+                                                <option value="" t-att-selected="!state.ordersAdv.paymentStatus.length">No default</option>
+                                                <option value="not_priced" t-att-selected="state.ordersAdv.paymentStatus.includes('not_priced')">Not Priced</option>
+                                                <option value="uninvoiced" t-att-selected="state.ordersAdv.paymentStatus.includes('uninvoiced')">Uninvoiced</option>
+                                                <option value="not_paid" t-att-selected="state.ordersAdv.paymentStatus.includes('not_paid')">Unpaid</option>
+                                                <option value="partial" t-att-selected="state.ordersAdv.paymentStatus.includes('partial')">Part paid</option>
+                                                <option value="paid" t-att-selected="state.ordersAdv.paymentStatus.includes('paid')">Paid</option>
+                                                <option value="on_account" t-att-selected="state.ordersAdv.paymentStatus.includes('on_account')">On account</option>
+                                            </select>
+                                        </div>
+                                        <div class="tp_adv_field">
+                                            <label>Driver / Supplier Assigned</label>
+                                            <select multiple="multiple" size="5" t-on-change="(ev) => this.onOrdersAdvMulti('driverAssigned', ev)">
+                                                <option value="all" t-att-selected="state.ordersAdv.driverAssigned.includes('all')">All</option>
+                                                <option value="not_assigned" t-att-selected="state.ordersAdv.driverAssigned.includes('not_assigned')">Not Assigned</option>
+                                                <option value="assigned" t-att-selected="state.ordersAdv.driverAssigned.includes('assigned')">Assigned</option>
+                                                <option value="confirmed" t-att-selected="state.ordersAdv.driverAssigned.includes('confirmed')">Confirmed</option>
+                                                <option value="rejected" t-att-selected="state.ordersAdv.driverAssigned.includes('rejected')">Rejected</option>
+                                                <option value="not_confirmed" t-att-selected="state.ordersAdv.driverAssigned.includes('not_confirmed')">Not Confirmed</option>
+                                                <option value="no_driver_name" t-att-selected="state.ordersAdv.driverAssigned.includes('no_driver_name')">No Driver name</option>
+                                            </select>
+                                        </div>
+                                        <div class="tp_adv_field">
+                                            <label>Date Type</label>
+                                            <select t-on-change="(ev) => this.onOrdersAdvValue('dateType', ev)">
+                                                <option value="travel_date" selected="selected">Travel Date</option>
+                                                <option value="received_date">Order Received Date</option>
+                                                <option value="reserved_date">Order Reserved Date</option>
+                                                <option value="confirmed_date">Order Confirmed Date</option>
+                                            </select>
+                                        </div>
+                                        <div class="tp_adv_field">
+                                            <label>End date</label>
+                                            <div class="tp_date_wrap">
+                                                <input type="text" class="tp_date_input" placeholder="End date..." t-att-value="state.ordersAdv.endDate" t-on-click="() => this.openJobSheetCal('ordersAdv.endDate')" t-on-focus="() => this.openJobSheetCal('ordersAdv.endDate')" t-on-input="(ev) => this.onOrdersAdvValue('endDate', ev)"/>
+                                                <div t-if="state.jobSheetCalField === 'ordersAdv.endDate'" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
+                                                <t t-if="state.jobSheetCalField === 'ordersAdv.endDate'"><t t-call="tp_jobsheet_cal"/></t>
+                                            </div>
+                                        </div>
+                                        <div class="tp_adv_field">
+                                            <label>Salesperson</label>
+                                            <select multiple="multiple" size="5" t-on-change="(ev) => this.onOrdersAdvMulti('salesperson', ev)">
+                                                <option value="" t-att-selected="!state.ordersAdv.salesperson.length">No default</option>
+                                                <option value="Unassigned" t-att-selected="state.ordersAdv.salesperson.includes('Unassigned')">Unassigned</option>
+                                                <t t-foreach="ordersSalespeople" t-as="sp" t-key="sp">
+                                                    <option t-att-value="sp" t-att-selected="state.ordersAdv.salesperson.includes(sp)"><t t-esc="sp"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                        <div class="tp_adv_field tp_adv_tags_mode">
+                                            <label class="tp_adv_radio"><input type="radio" name="tp_adv_tags" value="all" t-att-checked="state.ordersAdv.tagsMode === 'all'" t-on-change="() => this.setOrdersAdv('tagsMode', 'all')"/> ALL TAGS</label>
+                                            <label class="tp_adv_radio"><input type="radio" name="tp_adv_tags" value="any" t-att-checked="state.ordersAdv.tagsMode === 'any'" t-on-change="() => this.setOrdersAdv('tagsMode', 'any')"/> ANY TAGS</label>
+                                        </div>
+                                        <div class="tp_adv_field tp_adv_tags_input">
+                                            <input type="text" placeholder="Search tags..." t-att-value="state.ordersAdv.tags" t-on-input="(ev) => this.onOrdersAdvValue('tags', ev)"/>
+                                        </div>
+                                        <div class="tp_adv_field">
+                                            <label>Customer</label>
+                                            <input type="text" placeholder="Customer..." t-att-value="state.ordersAdv.customer" t-on-input="(ev) => this.onOrdersAdvValue('customer', ev)"/>
+                                        </div>
+                                        <div class="tp_adv_field">
+                                            <label>Instant Priced</label>
+                                            <select t-on-change="(ev) => this.onOrdersAdvValue('instantPriced', ev)">
+                                                <option value="" t-att-selected="!state.ordersAdv.instantPriced">All orders</option>
+                                                <option value="any_instant" t-att-selected="state.ordersAdv.instantPriced === 'any_instant'">Any instant</option>
+                                                <option value="standard" t-att-selected="state.ordersAdv.instantPriced === 'standard'">Standard</option>
+                                                <option value="ai" t-att-selected="state.ordersAdv.instantPriced === 'ai'">AI</option>
+                                                <option value="not_instant" t-att-selected="state.ordersAdv.instantPriced === 'not_instant'">Not instant</option>
+                                                <option value="withheld" t-att-selected="state.ordersAdv.instantPriced === 'withheld'">Withheld (no instant price)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="tp_adv_actions">
+                                        <button type="button" class="tp_adv_clear" t-on-click="clearOrdersAdv">Clear filters</button>
+                                    </div>
+                                </div>
                                 <div class="tp_table_scroll">
                                     <div class="tp_table_inner">
                                         <div class="tp_orders_table_controls">
@@ -384,6 +589,7 @@
                                                         <option value="10">10</option>
                                                         <option value="25">25</option>
                                                         <option value="50">50</option>
+                                                        <option value="100">100</option>
                                                     </select>
                                                     entries
                                                 </label>
@@ -393,7 +599,10 @@
                                                 </span>
                                                 <select class="tp_bulk_action_select" t-on-change="onOrdersBulkActionChange">
                                                     <option value="">Select Action</option>
-                                                    <option value="delete">Delete</option>
+                                                    <option value="cancelled">Cancel</option>
+                                                    <option value="unconfirmed">Reserved</option>
+                                                    <option value="confirmed">Confirmed</option>
+                                                    <option value="completed">Completed</option>
                                                 </select>
                                                 <button type="button" class="tp_bulk_go_btn" t-on-click="onOrdersBulkGo">Go</button>
                                             </div>
@@ -416,13 +625,13 @@
                                                     <th t-on-click="() => this.onOrdersSortClick('amount_total')">VALUE<span t-att-class="sortIconClass('amount_total')"/></th>
                                                     <th>STAFF</th>
                                                     <th class="tp_col_star">
-                                                        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9"/></svg>
+                                                        <button type="button" class="tp_orders_star" title="Save as favourite search" t-on-click="addOrdersFav"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9"/></svg></button>
                                                     </th>
                                                     <th class="tp_col_actions"/>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                <tr t-if="!pagedOrdersRows.length"><td colspan="11" class="tp_empty">No orders yet</td></tr>
+                                                <tr t-if="!pagedOrdersRows.length"><td colspan="11" class="tp_empty">No matching records found</td></tr>
                                                 <t t-foreach="pagedOrdersRows" t-as="row" t-key="row.id">
                                                     <tr class="tp_row_clickable" t-on-click="() => this.openRecordDialog('transporters.order', row.id)">
                                                         <td class="tp_col_checkbox" t-on-click.stop="() => {}">
@@ -463,9 +672,25 @@
                                                     </tr>
                                                 </t>
                                             </tbody>
+                                            <tfoot>
+                                                <tr>
+                                                    <th class="tp_col_checkbox"/>
+                                                    <th>ID</th>
+                                                    <th>CUSTOMER</th>
+                                                    <th>SALES</th>
+                                                    <th>STATUS</th>
+                                                    <th>JOURNEY</th>
+                                                    <th>TRAVEL DATE</th>
+                                                    <th>CARGO</th>
+                                                    <th>VALUE</th>
+                                                    <th>STAFF</th>
+                                                    <th class="tp_col_star"/>
+                                                    <th class="tp_col_actions"/>
+                                                </tr>
+                                            </tfoot>
                                         </table>
                                         <div class="tp_table_pagination">
-                                            <span class="tp_pg_info">Showing <t t-esc="ordersFromRecord"/> to <t t-esc="ordersToRecord"/> of <t t-esc="ordersTotal"/> entries</span>
+                                            <span class="tp_pg_info">Showing <t t-esc="ordersFromRecord"/> to <t t-esc="ordersToRecord"/> of <t t-esc="ordersTotal"/> entries<t t-if="ordersAllTotal !== ordersTotal"> (filtered from <t t-esc="ordersAllTotal"/> total entries)</t></span>
                                             <div class="tp_pg_buttons">
                                                 <button type="button" class="tp_pg_btn" t-att-disabled="state.ordersPage &lt;= 1" t-on-click="onOrdersPrevPage">Previous</button>
                                                 <t t-foreach="ordersPageNumbers" t-as="num" t-key="num">
@@ -492,7 +717,7 @@
                             </div>
                         </div>
                         <div class="tp_table_outer">
-                            <div class="tp_table_card">
+                            <div class="tp_table_card tp_repeats_box">
                                 <div class="tp_table_scroll">
                                     <div class="tp_table_inner">
                                         <div class="tp_table_controls tp_repeats_controls">
@@ -546,36 +771,42 @@
 
                     <!-- ═══════════ NEW ORDER (full-page create) ═══════════ -->
                     <t t-if="state.activePage === 'order_new'">
-                        <div class="tp_neworder_crumb">Orders <span class="tp_bc_sep">/</span> #New</div>
                         <div class="tp_neworder_titlebar">
                             <div class="tp_neworder_title_left">
                                 <button type="button" class="tp_icon_btn tp_neworder_back" title="Back" t-on-click="onCancelNewOrder">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
                                 </button>
-                                <h2>New order</h2>
+                                <div class="tp_neworder_title_text">
+                                    <div class="tp_neworder_crumb">Orders <span class="tp_bc_sep">/</span> #New</div>
+                                    <h2>New order</h2>
+                                </div>
                             </div>
                             <div class="tp_neworder_title_actions">
-                                <button type="button" class="tp_btn_outline" t-on-click="onCancelNewOrder">Cancel</button>
-                                <button type="button" class="tp_primary_btn" t-att-disabled="state.orderNewSaving" t-on-click="onCreateOrder">Create order</button>
+                                <button type="button" class="tp_btn_outline tp_neworder_cancel_btn" t-on-click="onCancelNewOrder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Cancel</button>
+                                <button type="button" class="tp_primary_btn tp_neworder_create_btn" t-att-disabled="state.orderNewSaving" t-on-click="onCreateOrder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Create order</button>
                             </div>
                         </div>
 
+                        <div class="tp_neworder_top">
                         <div class="tp_neworder_card">
-                            <div class="tp_neworder_card_title">Customer</div>
+                            <div class="tp_neworder_card_title"><svg class="tp_neworder_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Customer</div>
                             <div class="tp_neworder_row">
                                 <label class="tp_neworder_field">
                                     <span>Company Name</span>
-                                    <input type="text" t-att-value="state.orderNewDraft.company_name" t-on-input="(ev) => this.onOrderNewFieldInput('company_name', ev)"/>
+                                    <input type="text" t-attf-class="{{ state.orderNewTried and orderNewErrors.name ? 'tp_neworder_invalid' : '' }}" t-att-value="state.orderNewDraft.company_name" t-on-input="(ev) => this.onOrderNewFieldInput('company_name', ev)"/>
+                                    <small t-if="state.orderNewTried and orderNewErrors.name" class="tp_neworder_err"><t t-esc="orderNewErrors.name"/></small>
                                 </label>
                                 <label class="tp_neworder_field">
                                     <span>Customer Name</span>
-                                    <input type="text" t-att-value="state.orderNewDraft.customer_name" t-on-input="(ev) => this.onOrderNewFieldInput('customer_name', ev)"/>
+                                    <input type="text" t-attf-class="{{ state.orderNewTried and orderNewErrors.name ? 'tp_neworder_invalid' : '' }}" t-att-value="state.orderNewDraft.customer_name" t-on-input="(ev) => this.onOrderNewFieldInput('customer_name', ev)"/>
+                                    <small t-if="state.orderNewTried and orderNewErrors.name" class="tp_neworder_err"><t t-esc="orderNewErrors.name"/></small>
                                 </label>
                             </div>
                             <div class="tp_neworder_row">
                                 <label class="tp_neworder_field">
                                     <span>Email Address</span>
-                                    <input type="email" t-att-value="state.orderNewDraft.customer_email" t-on-input="(ev) => this.onOrderNewFieldInput('customer_email', ev)"/>
+                                    <input type="email" t-attf-class="{{ state.orderNewTried and orderNewErrors.email ? 'tp_neworder_invalid' : '' }}" t-att-value="state.orderNewDraft.customer_email" t-on-input="(ev) => this.onOrderNewFieldInput('customer_email', ev)"/>
+                                    <small t-if="state.orderNewTried and orderNewErrors.email" class="tp_neworder_err"><t t-esc="orderNewErrors.email"/></small>
                                 </label>
                                 <label class="tp_neworder_field">
                                     <span>Phone</span>
@@ -599,7 +830,7 @@
                         </div>
 
                         <div class="tp_neworder_card">
-                            <div class="tp_neworder_card_title">Lead passenger</div>
+                            <div class="tp_neworder_card_title"><svg class="tp_neworder_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v6M7 11l5-1 5 1M9 21l3-7 3 7"/></svg>Lead passenger</div>
                             <div class="tp_neworder_row">
                                 <label class="tp_neworder_field">
                                     <span>Name</span>
@@ -621,18 +852,20 @@
                                 </label>
                             </div>
                         </div>
+                        </div>
 
                         <div class="tp_neworder_card">
                             <div class="tp_neworder_card_title_row">
-                                <div class="tp_neworder_card_title">Itinerary</div>
+                                <div class="tp_neworder_card_title"><svg class="tp_neworder_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L4 21h16L16 3z"/><path d="M12 5v2M12 10v3M12 16v3"/></svg>Itinerary</div>
                                 <div class="tp_neworder_card_actions">
-                                    <button type="button" class="tp_btn_outline" t-on-click="openLineForm">Add product</button>
-                                    <button type="button" class="tp_btn_outline" t-on-click="openLegForm">+ Add transport leg</button>
+                                    <button type="button" class="tp_btn_outline" t-on-click="openLineForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg>Add product</button>
+                                    <button type="button" class="tp_btn_outline tp_neworder_leg_btn" t-on-click="openLegForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add transport leg</button>
                                 </div>
                             </div>
 
                             <div t-if="!orderNewHasItinerary and !state.orderNewLegFormOpen and !state.orderNewLineFormOpen" class="tp_neworder_empty">
-                                No transport legs or products yet — they'll be saved together with the order.
+                                <svg class="tp_neworder_empty_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L4 21h16L16 3z"/><path d="M12 5v2M12 10v3M12 16v3"/></svg>
+                                <div>No transport legs or products yet — they'll be saved together with the order.</div>
                             </div>
 
                             <t t-if="state.orderNewDraft.legs.length">
@@ -667,77 +900,172 @@
                                 </t>
                             </t>
 
-                            <!-- ── Add transport leg mini-form ─────────────────── -->
-                            <div t-if="state.orderNewLegFormOpen" class="tp_neworder_miniform">
-                                <div class="tp_neworder_miniform_title">Add transport leg</div>
-                                <div class="tp_neworder_row">
-                                    <label class="tp_neworder_field">
-                                        <span>Pickup Location</span>
-                                        <input type="text" t-att-value="state.orderNewLegDraft.pickup_location" t-on-input="(ev) => this.onLegDraftFieldInput('pickup_location', ev)"/>
-                                    </label>
-                                    <label class="tp_neworder_field">
-                                        <span>Drop Location</span>
-                                        <input type="text" t-att-value="state.orderNewLegDraft.drop_location" t-on-input="(ev) => this.onLegDraftFieldInput('drop_location', ev)"/>
-                                    </label>
+                            <!-- ── Add Transport popup (matches reference) ──────── -->
+                            <div t-if="state.orderNewLegFormOpen" class="tp_ap_back" t-on-click="cancelLegForm"></div>
+                            <div t-if="state.orderNewLegFormOpen" class="tp_at_modal" role="dialog">
+                                <div class="tp_ap_head">
+                                    <span class="tp_ap_title">Add Transport</span>
+                                    <span class="tp_ap_head_btns">
+                                        <button type="button" class="tp_ap_x" title="Collapse">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                                        </button>
+                                        <button type="button" class="tp_ap_x" title="Close" t-on-click="cancelLegForm">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                        </button>
+                                    </span>
                                 </div>
-                                <div class="tp_neworder_row">
-                                    <label class="tp_neworder_field">
-                                        <span>Travel Date</span>
-                                        <input type="date" t-att-value="state.orderNewLegDraft.travel_date" t-on-input="(ev) => this.onLegDraftFieldInput('travel_date', ev)"/>
-                                    </label>
-                                    <label class="tp_neworder_field">
-                                        <span>Travel Time</span>
-                                        <input type="text" placeholder="e.g. 09:30 AM" t-att-value="state.orderNewLegDraft.travel_time" t-on-input="(ev) => this.onLegDraftFieldInput('travel_time', ev)"/>
-                                    </label>
+                                <div class="tp_at_body">
+                                    <div class="tp_at_main">
+                                        <div class="tp_at_sec">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L4 21h16L16 3z"/><path d="M12 5v2M12 10v3M12 16v3"/></svg>
+                                            Transport
+                                        </div>
+                                        <div class="tp_at_box">
+                                            <div class="tp_at_grid">
+                                                <div class="tp_at_locs">
+                                                    <div class="tp_at_loc">
+                                                        <div class="tp_at_lab">START LOCATION</div>
+                                                        <div class="tp_at_locwrap">
+                                                            <input type="text" class="tp_at_search" placeholder="Enter a location" t-att-value="state.orderNewLegDraft.pickup_location" t-on-input="(ev) => this.onLegLocInput('pickup_location', 'start', ev)"/>
+                                                            <div t-if="state.legSuggest.start.length" class="tp_at_sugg">
+                                                                <div t-foreach="state.legSuggest.start" t-as="p" t-key="p.key" class="tp_at_sugg_item" t-on-mousedown.prevent="() => this.pickLegLoc('pickup_location', 'start', p)"><t t-esc="p.name"/></div>
+                                                            </div>
+                                                        </div>
+                                                        <iframe class="tp_at_mapframe" title="Start location map" t-att-src="state.legMap.start"></iframe>
+                                                    </div>
+                                                    <div class="tp_at_loc">
+                                                        <div class="tp_at_lab">END LOCATION <span class="tp_at_via">+ Add Via Stop</span></div>
+                                                        <div class="tp_at_locwrap">
+                                                            <input type="text" class="tp_at_search" placeholder="Enter a location" t-att-value="state.orderNewLegDraft.drop_location" t-on-input="(ev) => this.onLegLocInput('drop_location', 'end', ev)"/>
+                                                            <div t-if="state.legSuggest.end.length" class="tp_at_sugg">
+                                                                <div t-foreach="state.legSuggest.end" t-as="p" t-key="p.key" class="tp_at_sugg_item" t-on-mousedown.prevent="() => this.pickLegLoc('drop_location', 'end', p)"><t t-esc="p.name"/></div>
+                                                            </div>
+                                                        </div>
+                                                        <iframe class="tp_at_mapframe" title="End location map" t-att-src="state.legMap.end"></iframe>
+                                                    </div>
+                                                </div>                                                <div class="tp_at_side">
+                                                    <div class="tp_at_row2">
+                                                        <div class="tp_at_dt">
+                                                            <div class="tp_at_lab">START DATE</div>
+                                                            <div class="tp_date_wrap">
+                                                                <input type="text" class="tp_at_input tp_date_input" placeholder="dd/mm/yyyy" t-att-value="state.orderNewLegDraft.travel_date" t-on-click="() => this.openJobSheetCal('orderNewLegDraft.travel_date')" t-on-focus="() => this.openJobSheetCal('orderNewLegDraft.travel_date')" t-on-input="(ev) => this.onLegDraftFieldInput('travel_date', ev)"/>
+                                                                <div t-if="state.jobSheetCalField === 'orderNewLegDraft.travel_date'" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
+                                                                <t t-if="state.jobSheetCalField === 'orderNewLegDraft.travel_date'"><t t-call="tp_jobsheet_cal"/></t>
+                                                            </div>
+                                                        </div>
+                                                        <div class="tp_at_tm">
+                                                            <div class="tp_at_lab">START TIME</div>
+                                                            <input type="text" class="tp_at_input" placeholder="0:00" t-att-value="state.orderNewLegDraft.travel_time" t-on-input="(ev) => this.onLegDraftFieldInput('travel_time', ev)"/>
+                                                        </div>
+                                                    </div>
+                                                    <label class="tp_at_check"><input type="checkbox" t-att-checked="state.orderNewLegDraft.fixed_end" t-on-change="(ev) => this.onLegDraftCheck('fixed_end', ev)"/> FIXED END TIME</label>
+                                                    <div class="tp_at_lab">DISTANCE</div>
+                                                    <div class="tp_at_money"><span class="tp_at_ro">0.00</span><i>KILOMETRE</i></div>
+                                                    <div class="tp_at_lab">DURATION</div>
+                                                    <div class="tp_at_money"><span class="tp_at_ro">0 minutes</span><i>MINUTE</i></div>
+                                                    <label class="tp_at_check"><input type="checkbox" t-att-checked="state.orderNewLegDraft.return_journey" t-on-change="(ev) => this.onLegDraftCheck('return_journey', ev)"/> RETURN JOURNEY NEEDED?</label>
+                                                </div>
+                                            </div>
+                                            <div class="tp_at_bottom">
+                                                <div class="tp_at_col">
+                                                    <div class="tp_at_lab">VEHICLE</div>
+                                                    <div class="tp_at_lab2">VEHICLE TYPE</div>
+                                                    <select class="tp_at_input" t-on-change="(ev) => this.onLegDraftFieldInput('vehicle_id', ev)">
+                                                        <option value="">Select...</option>
+                                                        <t t-foreach="vehicleOptions" t-as="v" t-key="v.id">
+                                                            <option t-att-value="v.id" t-att-selected="state.orderNewLegDraft.vehicle_id == v.id"><t t-esc="v.name"/></option>
+                                                        </t>
+                                                    </select>
+                                                </div>
+                                                <div class="tp_at_col">
+                                                    <div class="tp_at_lab">PRICE</div>
+                                                    <div class="tp_at_lab2">JOURNEY PRICE</div>
+                                                    <div class="tp_at_pricerow">
+                                                        <input type="number" step="0.01" class="tp_at_input" t-att-value="state.orderNewLegDraft.journey_price" t-on-input="(ev) => this.onLegDraftFieldInput('journey_price', ev)"/>
+                                                        <button type="button" class="tp_at_icon_btn" title="Recalculate">
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg>
+                                                        </button>
+                                                        <button type="button" class="tp_at_icon_btn" title="Help">?</button>
+                                                    </div>
+                                                </div>
+                                                <div class="tp_at_col tp_at_notes">
+                                                    <div class="tp_at_lab tp_at_notes_head"><span>TRANSPORT NOTES</span><button type="button" class="tp_at_icon_btn tp_at_expand" title="Expand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button></div>
+                                                    <textarea rows="3" t-on-input="(ev) => this.onLegDraftFieldInput('notes', ev)"><t t-esc="state.orderNewLegDraft.notes"/></textarea>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="tp_at_side_cargo">
+                                        <div class="tp_at_sec">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg>
+                                            Cargo
+                                        </div>
+                                        <div class="tp_at_box">
+                                            <input type="text" class="tp_at_input" placeholder="Cargo" t-att-value="state.orderNewLegDraft.cargo" t-on-input="(ev) => this.onLegDraftFieldInput('cargo', ev)"/>
+                                        </div>
+                                        <div class="tp_at_box">
+                                            <div class="tp_at_lab">Cargo Manifest</div>
+                                            <div class="tp_at_manifest">
+                                                <select class="tp_at_input" t-on-change="(ev) => this.onLegDraftFieldInput('manifest', ev)">
+                                                    <option value="default">No default</option>
+                                                </select>
+                                                <button type="button" class="tp_at_view_btn">View Manifest</button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="tp_neworder_row">
-                                    <label class="tp_neworder_field">
-                                        <span>Vehicle</span>
-                                        <select t-att-value="state.orderNewLegDraft.vehicle_id" t-on-change="(ev) => this.onLegDraftFieldInput('vehicle_id', ev)">
-                                            <option value="">Select...</option>
-                                            <t t-foreach="vehicleOptions" t-as="v" t-key="v.id">
-                                                <option t-att-value="v.id"><t t-esc="v.name"/></option>
-                                            </t>
-                                        </select>
-                                    </label>
-                                    <label class="tp_neworder_field">
-                                        <span>Driver</span>
-                                        <select t-att-value="state.orderNewLegDraft.driver_id" t-on-change="(ev) => this.onLegDraftFieldInput('driver_id', ev)">
-                                            <option value="">Select...</option>
-                                            <t t-foreach="driverOptions" t-as="d" t-key="d.id">
-                                                <option t-att-value="d.id"><t t-esc="d.name"/></option>
-                                            </t>
-                                        </select>
-                                    </label>
-                                </div>
-                                <div class="tp_neworder_miniform_actions">
-                                    <button type="button" class="tp_btn_outline" t-on-click="cancelLegForm">Cancel</button>
-                                    <button type="button" class="tp_primary_btn" t-on-click="saveLegForm">Save leg</button>
+                                <div class="tp_at_foot">
+                                    <button type="button" class="tp_at_confirm" t-on-click="saveLegForm">Confirm</button>
+                                    <button type="button" class="tp_at_cancel" t-on-click="cancelLegForm">Cancel</button>
                                 </div>
                             </div>
 
                             <!-- ── Add product mini-form ───────────────────────── -->
-                            <div t-if="state.orderNewLineFormOpen" class="tp_neworder_miniform">
-                                <div class="tp_neworder_miniform_title">Add product</div>
-                                <div class="tp_neworder_row">
-                                    <label class="tp_neworder_field tp_neworder_field_wide">
-                                        <span>Description</span>
+                            <!-- ── Add Product popup (matches reference) ───────── -->
+                            <div t-if="state.orderNewLineFormOpen" class="tp_ap_back" t-on-click="cancelLineForm"></div>
+                            <div t-if="state.orderNewLineFormOpen" class="tp_ap_modal" role="dialog">
+                                <div class="tp_ap_head">
+                                    <span class="tp_ap_title">Add Product</span>
+                                    <span class="tp_ap_head_btns">
+                                        <button type="button" class="tp_ap_x" title="Collapse">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                                        </button>
+                                        <button type="button" class="tp_ap_x" title="Close" t-on-click="cancelLineForm">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                        </button>
+                                    </span>
+                                </div>
+                                <div class="tp_ap_body">
+                                    <label class="tp_ap_field">
+                                        <span>PRODUCT CATEGORY</span>
+                                        <input type="text" t-att-value="state.orderNewLineDraft.category" t-on-input="(ev) => this.onLineDraftFieldInput('category', ev)"/>
+                                    </label>
+                                    <label class="tp_ap_field">
+                                        <span>PRODUCT</span>
                                         <input type="text" t-att-value="state.orderNewLineDraft.name" t-on-input="(ev) => this.onLineDraftFieldInput('name', ev)"/>
                                     </label>
-                                </div>
-                                <div class="tp_neworder_row">
-                                    <label class="tp_neworder_field">
-                                        <span>Quantity</span>
-                                        <input type="number" step="0.01" t-att-value="state.orderNewLineDraft.quantity" t-on-input="(ev) => this.onLineDraftFieldInput('quantity', ev)"/>
+                                    <div class="tp_ap_row2">
+                                        <label class="tp_ap_field">
+                                            <span>QTY</span>
+                                            <input type="number" step="0.01" t-att-value="state.orderNewLineDraft.quantity" t-on-input="(ev) => this.onLineDraftFieldInput('quantity', ev)"/>
+                                        </label>
+                                        <label class="tp_ap_field">
+                                            <span>UNIT PRICE</span>
+                                            <div class="tp_ap_money"><i>₹</i><input type="number" step="0.01" t-att-value="state.orderNewLineDraft.price_unit" t-on-input="(ev) => this.onLineDraftFieldInput('price_unit', ev)"/><i>INR</i></div>
+                                        </label>
+                                    </div>
+                                    <label class="tp_ap_field">
+                                        <span>PRICE</span>
+                                        <div class="tp_ap_money"><i>₹</i><input type="text" readonly="readonly" t-att-value="lineDraftAmount"/><i>INR</i></div>
                                     </label>
-                                    <label class="tp_neworder_field">
-                                        <span>Unit Price</span>
-                                        <input type="number" step="0.01" t-att-value="state.orderNewLineDraft.price_unit" t-on-input="(ev) => this.onLineDraftFieldInput('price_unit', ev)"/>
+                                    <label class="tp_ap_field">
+                                        <span>NOTES</span>
+                                        <textarea rows="3" t-on-input="(ev) => this.onLineDraftFieldInput('notes', ev)"><t t-esc="state.orderNewLineDraft.notes"/></textarea>
                                     </label>
                                 </div>
-                                <div class="tp_neworder_miniform_actions">
-                                    <button type="button" class="tp_btn_outline" t-on-click="cancelLineForm">Cancel</button>
-                                    <button type="button" class="tp_primary_btn" t-on-click="saveLineForm">Save product</button>
+                                <div class="tp_ap_foot">
+                                    <button type="button" class="tp_ap_confirm" t-on-click="saveLineForm">Confirm</button>
+                                    <button type="button" class="tp_ap_close" t-on-click="cancelLineForm">Close</button>
                                 </div>
                             </div>
                         </div>
@@ -1377,7 +1705,11 @@ QR-AAA-112,Bob Jones,3C</div>
                                         </div>
                                         <div class="tp_cust_field tp_cust_g_sd">
                                             <label>Start date</label>
-                                            <input type="date" class="tp_cust_input" t-att-value="state.customersDateStart" t-on-change="onCustomersDateStart"/>
+                                            <div class="tp_date_wrap">
+                                                <input type="text" class="tp_cust_input" placeholder="dd/mm/yyyy" t-att-value="state.customersDateStart" t-on-click="() => this.openJobSheetCal('customersDateStart')" t-on-focus="() => this.openJobSheetCal('customersDateStart')" t-on-input="onCustomersDateStart"/>
+                                                <div t-if="state.jobSheetCalField === 'customersDateStart'" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
+                                                <t t-if="state.jobSheetCalField === 'customersDateStart'"><t t-call="tp_jobsheet_cal"/></t>
+                                            </div>
                                         </div>
                                         <div class="tp_cust_field tp_cust_g_cat">
                                             <label>Category</label>
@@ -1422,7 +1754,11 @@ QR-AAA-112,Bob Jones,3C</div>
                                         </div>
                                         <div class="tp_cust_field tp_cust_g_ed">
                                             <label>End date</label>
-                                            <input type="date" class="tp_cust_input" t-att-value="state.customersDateEnd" t-on-change="onCustomersDateEnd"/>
+                                            <div class="tp_date_wrap">
+                                                <input type="text" class="tp_cust_input" placeholder="dd/mm/yyyy" t-att-value="state.customersDateEnd" t-on-click="() => this.openJobSheetCal('customersDateEnd')" t-on-focus="() => this.openJobSheetCal('customersDateEnd')" t-on-input="onCustomersDateEnd"/>
+                                                <div t-if="state.jobSheetCalField === 'customersDateEnd'" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
+                                                <t t-if="state.jobSheetCalField === 'customersDateEnd'"><t t-call="tp_jobsheet_cal"/></t>
+                                            </div>
                                         </div>
                                         <div class="tp_cust_field tp_cust_g_contacts">
                                             <label>Contacts</label>
