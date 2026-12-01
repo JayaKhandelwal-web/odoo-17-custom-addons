@@ -190,7 +190,23 @@ class KredilyLeaveApplication(models.Model):
                 'note': '%s %s to %s' % (self.leave_type, self.start_date, self.end_date),
             })
         self.write(vals)
+        if decision == 'approved':
+            self._create_leave_approval_letter()
         return None
+
+    def _create_leave_approval_letter(self):
+        """Once a leave is approved, raise a 'Leave Approval Letter' request for the employee
+        in the Letters module. One request per leave application (marker in the reason)."""
+        self.ensure_one()
+        Req = self.env['kredily.letter.request'].sudo()
+        marker = 'Leave application #%d' % self.id
+        if Req.search_count([('letter_type', '=', 'leave_approval'), ('reason', 'like', marker)]):
+            return
+        Req.create({
+            'employee_id': self.employee_id.id,
+            'letter_type': 'leave_approval',
+            'reason': '%s: %s from %s to %s (%s days)' % (marker, self.leave_type, self.start_date, self.end_date, self.total_days),
+        })
 
     def _to_dict(self):
         status_label = dict(self._fields['status'].selection).get(self.status, self.status)

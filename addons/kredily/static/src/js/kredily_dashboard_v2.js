@@ -371,6 +371,21 @@ function generateTillMonths(fromYear, fromMonth) {
     return months;
 }
 
+// Load Inter once so all Kredily screens use the same font as the live app.
+(function loadKredilyFont() {
+    try {
+        if (!document.getElementById('kd-inter-font')) {
+            const link = document.createElement('link');
+            link.id = 'kd-inter-font';
+            link.rel = 'stylesheet';
+            link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';
+            document.head.appendChild(link);
+        }
+    } catch (e) {
+        // Font is optional; the system font is the fallback.
+    }
+})();
+
 export class KredilyDashboard extends Component {
     static template = "kredily.Dashboard";
     static components = { KredilyExpenseAdmin, KredilyAssetsHub, KredilyTimesheet, KredilyPeopleXP };
@@ -1417,7 +1432,7 @@ export class KredilyDashboard extends Component {
             letterTab: 'hub',
             letterDataLoaded: false,
             letterStudioOpen: false,
-            myLetters: { tab: 'mine', rows: [], types: [], loaded: false, loading: false, letterType: '', reason: '', sending: false, msg: '', team: [], teamLoaded: false, teamLoading: false },
+            myLetters: { tab: 'mine', rows: [], types: [], loaded: false, loading: false, letterType: '', reason: '', sending: false, msg: '', team: [], teamLoaded: false, teamLoading: false, teamForm: { open: false, loaded: false, members: [], memberId: "", letterType: "", reason: "" } },
             letterRequests: [],
             letterTemplates: [],
             letterTypes: [],
@@ -17465,7 +17480,8 @@ export class KredilyDashboard extends Component {
             const res = await this.rpc('/kredily/letter/my_requests', {});
             m.rows = (res && res.rows) || [];
             m.types = (res && res.types) || [];
-            if (!m.letterType && m.types.length) m.letterType = m.types[0].id;
+            const choices = this.myLetterTypeChoices;
+            if (!choices.some((t) => t.id === m.letterType) && choices.length) m.letterType = choices[0].id;
             m.loaded = true;
         } catch (e) {
             console.error('My letters load error:', e);
@@ -17484,6 +17500,8 @@ export class KredilyDashboard extends Component {
 
     async sendMyLetterRequest() {
         const m = this.state.myLetters;
+        const choices = this.myLetterTypeChoices;
+        if (!choices.some((t) => t.id === m.letterType) && choices.length) m.letterType = choices[0].id;
         if (!m.letterType) return;
         m.sending = true;
         m.msg = '';
@@ -17503,6 +17521,99 @@ export class KredilyDashboard extends Component {
             m.msg = 'Could not send the request. Please try again.';
         } finally {
             m.sending = false;
+        }
+    }
+
+    async releaseTeamLetter(row) {
+        try {
+            const res = await this.rpc('/kredily/letter/requests/release', { record_id: row.id });
+            if (res) {
+                Object.assign(row, res, { status: 'Released' });
+            }
+        } catch (e) {
+            console.error('Release letter error:', e);
+        }
+    }
+
+    get myLetterTypeChoices() {
+        const all = this.state.myLetters.types || [];
+        if (this.state.dashRole === 'ceo') return all;
+        const allowed = ['address_proof', 'employment', 'leave_approval'];
+        return all.filter((t) => allowed.includes(t.id));
+    }
+
+    onLetterTypeChange(ev) {
+        this.state.myLetters.letterType = ev.target.value;
+    }
+
+    trackLetter(row) {
+        this.state.myLetters.msg = row.released
+            ? 'Your ' + row.letter_type_label + ' is released. You can download it from the list.'
+            : 'Your request is with HR for approval. Current status: ' + row.status + '.';
+    }
+
+    initialsOf(name) {
+        const parts = (name || '').trim().split(/\s+/).filter((p) => p);
+        if (!parts.length) return '?';
+        const first = parts[0][0] || '';
+        const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+        return (first + last).toUpperCase();
+    }
+
+    openTeamRequestHint() {
+        this.state.myLetters.msg = 'Choosing a team member to request for is not set up yet. Requests for your team will show here.';
+    }
+
+    async openTeamRequestForm() {
+        const m = this.state.myLetters;
+        const f = m.teamForm;
+        f.open = !f.open;
+        m.msg = '';
+        if (!f.open) return;
+        const choices = this.myLetterTypeChoices;
+        if (!choices.some((t) => t.id === f.letterType) && choices.length) f.letterType = choices[0].id;
+        if (!f.loaded) {
+            try {
+                const res = await this.rpc('/kredily/letter/team_members', {});
+                f.members = (res && res.rows) || [];
+                if (f.members.length && !f.memberId) f.memberId = f.members[0].id;
+                f.loaded = true;
+            } catch (e) {
+                console.error('Team members load error:', e);
+            }
+        }
+    }
+
+    onTeamMemberChange(ev) {
+        this.state.myLetters.teamForm.memberId = Number(ev.target.value);
+    }
+
+    onTeamLetterTypeChange(ev) {
+        this.state.myLetters.teamForm.letterType = ev.target.value;
+    }
+
+    async sendTeamRequest() {
+        const m = this.state.myLetters;
+        const f = m.teamForm;
+        if (!f.memberId) {
+            m.msg = 'Please choose a team member.';
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/letter/team_request/create', {
+                member_id: f.memberId, letter_type: f.letterType, reason: f.reason,
+            });
+            if (res && res.error) {
+                m.msg = res.error;
+            } else if (res && res.row) {
+                m.team = [res.row, ...m.team];
+                f.reason = '';
+                f.open = false;
+                m.msg = 'Request sent to HR for ' + res.row.employee_name + '.';
+            }
+        } catch (e) {
+            console.error('Team request error:', e);
+            m.msg = 'Could not send the request. Please try again.';
         }
     }
 
@@ -17630,6 +17741,40 @@ export class KredilyDashboard extends Component {
             if (days > max) max = days;
         });
         return max;
+    }
+
+    get letterInsightStats() {
+        const rows = this.state.letterRequests || [];
+        const total = rows.length;
+        const released = rows.filter((r) => r.released).length;
+        const pending = total - released;
+        const rate = total ? Math.round((released / total) * 100) : 0;
+        return { total, released, pending, overWeek: this.letterPendingOverWeek, rate };
+    }
+
+    get letterInsightByType() {
+        const map = {};
+        (this.state.letterRequests || []).forEach((r) => {
+            const k = r.letter_type_label || 'Other';
+            map[k] = (map[k] || 0) + 1;
+        });
+        const entries = Object.entries(map).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+        const max = Math.max(1, ...entries.map((e) => e.count));
+        return entries.map((e) => ({ ...e, pct: Math.max(4, (e.count / max) * 100) }));
+    }
+
+    get letterInsightByMonth() {
+        const map = {};
+        (this.state.letterRequests || []).forEach((r) => {
+            const d = this._letterParseDMY(r.generated_date_display);
+            if (!d) return;
+            const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+            if (!map[key]) map[key] = { key, label: d.toLocaleString('en-US', { month: 'short', year: '2-digit' }), count: 0 };
+            map[key].count += 1;
+        });
+        const entries = Object.values(map).sort((a, b) => a.key.localeCompare(b.key));
+        const max = Math.max(1, ...entries.map((e) => e.count));
+        return entries.map((e) => ({ ...e, pct: Math.max(4, (e.count / max) * 100) }));
     }
 
     get letterReleasedCount() {
