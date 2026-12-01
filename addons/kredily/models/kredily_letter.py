@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 from xml.sax.saxutils import escape as xml_escape
 
 from odoo import models, fields, api
+from odoo.exceptions import UserError
 
 from .kredily_salary_formula import standard_breakup, esi_wage_eligible, pf_ceiling_applies, breakup_kwargs, pay_base_days, cycle_dates
 
@@ -612,6 +613,11 @@ class KredilyLetterRequest(models.Model):
         })
 
     def release_letter(self):
+        # The PDF password is first-4-letters + date of birth, so a letter can't be released
+        # without the employee's date of birth (it would get a weak, incomplete password).
+        if not self.employee_id.birthday:
+            raise UserError('Add the date of birth for %s in the employee record before releasing this letter. '
+                            'The PDF password needs it.' % (self.employee_id.name or 'this employee'))
         self._ensure_pdf()
         self.write({'released': True, 'release_date': fields.Datetime.now()})
         return self._to_dict()
@@ -681,6 +687,17 @@ class KredilyLetterRequest(models.Model):
     _FOOTER_PHONE = 'Mob.: 9827054100, 9669154100'
     _FOOTER_EMAIL = 'Email : annapurnatravelsbpl@yahoo.com / annapurnatour@gmail.com'
     _FOOTER_WEBSITE = 'Website : annapurnatravelsbhopal.in'
+
+    def _letter_pdf_password(self):
+        """Password for the released PDF, as shown on the Letters screen:
+        first 4 letters of the first name in CAPITALS (whole first name if shorter)
+        followed by the date of birth as DDMMYYYY, e.g. SASI01011990."""
+        emp = self.employee_id
+        words = (emp.name or '').strip().split()
+        first = ''.join(ch for ch in (words[0] if words else '') if ch.isalpha())
+        prefix = first.upper()[:4]
+        dob = emp.birthday.strftime('%d%m%Y') if emp.birthday else ''
+        return prefix + dob
 
     def _generate_pdf(self, rendered_html):
         from reportlab.lib.pagesizes import A4
@@ -755,8 +772,10 @@ class KredilyLetterRequest(models.Model):
             canvas.restoreState()
 
         buf = io.BytesIO()
+        from reportlab.lib.pdfencrypt import StandardEncryption
         doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=38 * mm, bottomMargin=30 * mm,
-                                 leftMargin=20 * mm, rightMargin=20 * mm)
+                                 leftMargin=20 * mm, rightMargin=20 * mm,
+                                 encrypt=StandardEncryption(self._letter_pdf_password(), canPrint=1, canModify=0, canCopy=0, canAnnotate=0, strength=128))
         elements = [Paragraph(company.name or 'Company', title_style), Spacer(1, 16)]
         for line in lines:
             try:

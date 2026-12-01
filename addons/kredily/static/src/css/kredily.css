@@ -22096,11 +22096,11 @@ body.kredily-show-home.kredily-force-fullscreen .o_main_navbar {
 .knd2-home[data-theme="dark"] .knd2-nav-item:hover { color: #ff6b6b; border-color: transparent; background: linear-gradient(90deg, rgba(239, 68, 68, 0.22), rgba(239, 68, 68, 0.04)); }
 .knd2-home[data-theme="dark"] .knd2-nav-item:hover i, .knd2-home[data-theme="dark"] .knd2-nav-item:hover svg { color: #ff6b6b; }
 
-/* Sidebar footer profile card: same blue hover as the menu items */
+/* Sidebar footer profile card: same lavender hover as the menu items (no border) */
 .knd2-profile-card { border: 1px solid transparent; cursor: pointer; transition: color .15s ease, border-color .15s ease, background-color .15s ease; }
-.knd2-profile-card:hover { border-color: #2563eb; background: #dbeafe; }
-.knd2-profile-card:hover .knd2-profile-info, .knd2-profile-card:hover .knd2-profile-info * { color: #2563eb; }
-.knd2-home[data-theme="dark"] .knd2-profile-card:hover { border-color: #ff6b6b; background: rgba(255,107,107,.16); }
+.knd2-profile-card:hover { border-color: transparent; background: #f5f3fc; }
+.knd2-profile-card:hover .knd2-profile-info, .knd2-profile-card:hover .knd2-profile-info * { color: #6d3fe0; }
+.knd2-home[data-theme="dark"] .knd2-profile-card:hover { border-color: transparent; background: linear-gradient(90deg, rgba(239, 68, 68, 0.22), rgba(239, 68, 68, 0.04)); }
 .knd2-home[data-theme="dark"] .knd2-profile-card:hover .knd2-profile-info, .knd2-home[data-theme="dark"] .knd2-profile-card:hover .knd2-profile-info * { color: #ff6b6b; }
 
 /* Company Profile stat cards: hover effect */
@@ -24581,6 +24581,166 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-hol { display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
 .knd2-hol-head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
 .knd2-hol-title { font-size: 28px; font-weight: 800; color: var(--ink, #1f1f2b); }
+/* Attendance Command Center title: same size as Holiday/Kredily page titles */
+.knd2-ppl-title.knd2-att-cc-title { font-size: 28px; font-weight: 800; }
+.knd2-home[data-theme="dark"] .knd2-ppl-title.knd2-att-cc-title { font-size: 20px; }
+
+/* Attendance Command Center: full layout matched to Holiday Calendar page */
+.knd2-att-cc { display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+.knd2-att-cc .knd2-ppl-header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.knd2-att-cc .knd2-cp2-badge { display: none; }
+.knd2-att-cc .knd2-att-sub { font-size: 15px; color: rgba(14, 17, 22, 0.7); }
+.knd2-att-cc .knd2-att-cc-title, .knd2-ppl-title.knd2-att-cc-title { font-family: inherit; color: var(--ink, #1f1f2b); }
+.knd2-att-cc .knd2-att-tabs.knd2-att-tabs { display: inline-flex; gap: 2px; padding: 4px; background: rgba(255,255,255,.7); border: 1px solid #ece9fb; border-radius: 14px; align-self: flex-start; flex-wrap: wrap; margin-top: 0; }
+.knd2-att-cc .knd2-att-tabs .knd2-att-tab { border: none; background: none; padding: 6px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #4a4458; cursor: pointer; }
+.knd2-att-cc .knd2-att-tabs .knd2-att-tab.active { background: #fff; color: #1f1f2b; box-shadow: 0 1px 4px rgba(20,20,40,.1); }
+.knd2-att-cc .knd2-cpv2-card { background: rgba(255,255,255,.9); border-radius: 22px; padding: 24px; border: 1px solid #fff; box-shadow: none; }
+.knd2-att-cc .knd2-att-cc-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 0; }
+.knd2-att-cc .knd2-att-cc-stat { background: rgba(255,255,255,.8); border: 1px solid #fff; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(20,20,40,.05); }
+.knd2-att-cc .knd2-att-cc-stat .knd2-cpv2-label { font-size: 13px; font-weight: 800; letter-spacing: .6px; color: #5b5560; }
+.knd2-att-cc .knd2-att-cc-stat .knd2-mp-exp-num { font-size: 36px; font-weight: 800; line-height: 1.2; margin: 6px 0 2px; }
+.knd2-att-cc .knd2-att-cc-stat .knd2-mp-lb-sub { font-size: 14px; color: #6b6e78; }
+.knd2-att-cc .knd2-att-cc-stat:hover { transform: none; box-shadow: 0 1px 3px rgba(20,20,40,.05); }
+.knd2-att-cc .knd2-att-cc-live { display: none; }
+.knd2-att-cc .knd2-att-cc-spark, .knd2-att-cc .knd2-att-cc-stat-ico { display: none; }
+.knd2-att-cc .knd2-att-cc-stat .knd2-mp-lb-sub { font-size: 14px; color: #6b6e78; }
+
+/* Letters (self-service): Holiday-page look */
+.knd2-lm-hol { display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+.knd2-lm-hol .knd2-lm-title-row { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin: 0; }
+.knd2-lm-hol .knd2-lm-title { font-size: 28px; font-weight: 800; letter-spacing: 0; color: var(--ink, #1f1f2b); font-family: inherit; }
+.knd2-lm-hol .knd2-lm-pill { display: inline-flex; align-items: center; background: #ede9fe; color: #6d28d9; font-size: 12px; font-weight: 700; letter-spacing: .06em; padding: 6px 14px; border-radius: 999px; }
+.knd2-lm-hol .knd2-lm-sub { font-size: 15px; color: rgba(14, 17, 22, 0.7); margin: 0; }
+.knd2-lm-hol .knd2-lm-toggle { display: inline-flex; gap: 2px; padding: 4px; background: rgba(255,255,255,.7); border: 1px solid #ece9fb; border-radius: 14px; align-self: flex-start; margin: 0; }
+.knd2-lm-hol .knd2-lm-toggle-btn { padding: 6px 16px; border-radius: 10px; font-size: 14px; color: #4a4458; }
+.knd2-lm-hol .knd2-lm-toggle-btn.active { background: #fff; color: #1f1f2b; box-shadow: 0 1px 4px rgba(20,20,40,.1); }
+.knd2-lm-hol .knd2-lm-card { background: rgba(255,255,255,.9); border: 1px solid #fff; border-radius: 22px; padding: 24px; margin: 0; }
+.knd2-lm-hol .knd2-lm-sec-title { font-size: 20px; font-weight: 800; color: #1f1f2b; }
+.knd2-lm-hol .knd2-lm-label { font-size: 13px; font-weight: 800; letter-spacing: .4px; color: #5b5560; margin-bottom: 6px; }
+.knd2-lm-hol .knd2-lm-input { border: 1px solid #ece9fb; border-radius: 12px; padding: 10px 14px; font-size: 14px; background: #fff; color: #1f1f2b; }
+.knd2-lm-hol .knd2-lm-send { background: linear-gradient(90deg, #6d4cf5, #7b2ff7); border-radius: 999px; padding: 9px 20px; font-weight: 700; font-size: 14px; }
+.knd2-lm-hol .knd2-lm-studio-btn { border: 1px solid #ece9fb; border-style: solid; border-radius: 999px; background: #fff; color: #1f1f2b; font-size: 14px; font-weight: 700; padding: 9px 18px; }
+.knd2-lm-hol .knd2-lm-table th { font-size: 13px; letter-spacing: .6px; color: #5b5560; background: transparent; padding: 14px 12px; border-bottom: 1px solid #f0eef8; font-weight: 700; }
+.knd2-lm-hol .knd2-lm-table td { padding: 14px 12px; border-bottom: 1px solid #f6f5fa; font-size: 14px; }
+
+/* Letter Studio (HR): Holiday-page look */
+.knd2-lm-studio { display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+.knd2-lm-studio .onb-hdr { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.knd2-lm-studio .knd2-ppl-title { font-family: inherit; color: var(--ink, #1f1f2b); }
+.knd2-lm-studio .p2-pill, .knd2-lm-studio .onb-export-chip { display: none; }
+.knd2-lm-studio .onb-tabs { display: inline-flex; gap: 2px; padding: 4px; background: rgba(255,255,255,.7); border: 1px solid #ece9fb; border-radius: 14px; align-self: flex-start; flex-wrap: wrap; }
+.knd2-lm-studio .onb-tabs .onb-tab { border: none; background: none; padding: 6px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #4a4458; }
+.knd2-lm-studio .onb-tabs .onb-tab.active { background: #fff; color: #1f1f2b; box-shadow: 0 1px 4px rgba(20,20,40,.1); }
+.knd2-lm-studio .p2-kpi-tile { background: rgba(255,255,255,.8); border: 1px solid #fff; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(20,20,40,.05); }
+.knd2-lm-studio .p2-kpi-lbl { font-size: 13px; font-weight: 800; letter-spacing: .6px; color: #5b5560; text-transform: uppercase; }
+.knd2-lm-studio .p2-kpi-val { font-size: 36px; font-weight: 800; line-height: 1.2; }
+.knd2-lm-studio .p2-kpi-sub { font-size: 14px; color: #6b6e78; }
+.knd2-lm-studio .p2-card { background: rgba(255,255,255,.9); border: 1px solid #fff; border-radius: 22px; padding: 24px; box-shadow: none; }
+.knd2-lm-studio .p2-card-title { font-size: 20px; font-weight: 800; color: #1f1f2b; }
+.knd2-lm-studio .knd2-lm-back { align-self: flex-start; width: auto; display: inline-flex; background: #fff; border: 1px solid #ece9fb; border-radius: 999px; padding: 8px 18px; font-size: 14px; font-weight: 700; color: #1f1f2b; cursor: pointer; }
+.knd2-lm-studio .btn.bp, .knd2-lm-studio .knd2-lm-send { background: linear-gradient(90deg, #6d4cf5, #7b2ff7); border-radius: 999px; font-weight: 700; }
+
+/* Letter Management (generate / requests / settings screens): Holiday-page look */
+.knd2-ltr-hol .kd-ltr-heading { font-size: 28px; font-weight: 800; color: var(--ink, #1f1f2b); font-family: inherit; letter-spacing: 0; }
+.knd2-ltr-hol .kd-ltr-subtitle { font-size: 15px; color: rgba(14, 17, 22, 0.7); }
+.knd2-ltr-hol .kd-ltr-card { background: rgba(255,255,255,.9); border: 1px solid #fff; border-radius: 22px; padding: 24px; box-shadow: none; }
+.knd2-ltr-hol .kd-ltr-table th { font-size: 13px; letter-spacing: .6px; color: #5b5560; background: transparent; padding: 14px 12px; border-bottom: 1px solid #f0eef8; font-weight: 700; }
+.knd2-ltr-hol .kd-ltr-table td { padding: 14px 12px; border-bottom: 1px solid #f6f5fa; font-size: 14px; }
+.knd2-ltr-hol .kd-ltr-field label { font-size: 13px; font-weight: 800; letter-spacing: .4px; color: #5b5560; }
+.knd2-ltr-hol .kd-ltr-field select, .knd2-ltr-hol .kd-ltr-field input { border: 1px solid #ece9fb; border-radius: 12px; background: #fff; }
+.knd2-ltr-hol .btn.bp { background: linear-gradient(90deg, #6d4cf5, #7b2ff7); border-radius: 999px; font-weight: 700; }
+/* Global Kredily type scale: title 28/800, subtitle 15, card heading 20/800, label & table header 13, body 14 */
+.knd2-home .knd2-ppl-title, .knd2-home .knd2-hol-title, .knd2-home .knd2-lm-title, .knd2-home .kd-ltr-heading, .knd2-home .p2-title { font-size: 28px; font-weight: 800; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.knd2-home .knd2-lm-sub, .knd2-home .knd2-hol-sub, .knd2-home .knd2-att-sub, .knd2-home .kd-ltr-subtitle { font-size: 15px; }
+.knd2-home .knd2-lm-sec-title, .knd2-home .p2-card-title, .knd2-home .knd2-hol-card-t { font-size: 20px; font-weight: 800; }
+.knd2-home .knd2-lm-label, .knd2-home .knd2-lm-field > span, .knd2-home .knd2-lm-table th, .knd2-home .knd2-hol-table th { font-size: 13px; }
+.knd2-home .knd2-lm-table td, .knd2-home .knd2-hol-table td { font-size: 14px; }
+/* Payroll page: title is an h2 inside .p2-title, subtitle is a p; card titles use :has() rules */
+.knd2-home .p2-title h2, .knd2-home .p2-title:has(.p2-pill) h2 { font-size: 28px; font-weight: 800; }
+.knd2-home .p2-title p, .knd2-home .p2-title:has(.p2-pill) p { font-size: 15px; }
+.knd2-home .p2-card > .p2-card-title, .knd2-home .p2-card:has(> .p2-ps-row) > .p2-card-title { font-size: 20px; font-weight: 800; }
+
+/* Leave Operations page: Holiday-page tabs and table */
+.knd2-lv-hol .knd2-att-tabs { display: inline-flex; gap: 2px; padding: 4px; background: rgba(255,255,255,.7); border: 1px solid #ece9fb; border-radius: 14px; align-self: flex-start; flex-wrap: wrap; margin-top: 0; }
+.knd2-lv-hol .knd2-att-tabs .knd2-att-tab { border: none; background: none; padding: 6px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #4a4458; }
+.knd2-lv-hol .knd2-att-tabs .knd2-att-tab.active { background: #fff; color: #1f1f2b; box-shadow: 0 1px 4px rgba(20,20,40,.1); }
+.knd2-lv-hol table th { font-size: 13px; font-weight: 700; letter-spacing: .6px; color: #5b5560; text-transform: none; }
+.knd2-lv-hol table td { font-size: 14px; }
+/* Leave Hub: Holiday stat tiles (4 across) and cards (22px radius, 24px padding) */
+.knd2-lv-hol .knd2-att-stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.knd2-lv-hol .knd2-att-stat { background: rgba(255,255,255,.8); border: 1px solid #fff; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(20,20,40,.05); }
+.knd2-lv-hol .knd2-att-stat-top span { font-size: 13px; font-weight: 800; letter-spacing: .6px; color: #5b5560; }
+.knd2-lv-hol .knd2-att-stat-value { font-size: 36px; font-weight: 800; line-height: 1.2; }
+.knd2-lv-hol .knd2-att-stat-sub { font-size: 14px; color: #6b6e78; }
+.knd2-lv-hol .p2-card, .knd2-lv-hol .knd2-lv-org-card { background: rgba(255,255,255,.9); border: 1px solid #fff; border-radius: 22px; padding: 24px; box-shadow: none; }
+.knd2-lv-hol .p2-card-title { font-size: 20px; font-weight: 800; color: #1f1f2b; }
+/* Leave Hub insight bars: Holiday-style pill track with purple gradient fill */
+.knd2-lv-hol .knd2-cp2-bar-track { flex: 1; height: 10px; border-radius: 999px; background: #f0eef8; overflow: hidden; }
+.knd2-lv-hol .knd2-cp2-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6d4cf5, #7b2ff7); }
+.knd2-lv-hol .knd2-insight-bar-row { gap: 12px; margin-bottom: 14px; }
+.knd2-lv-hol .knd2-insight-bar-lbl { font-size: 13px; font-weight: 700; color: #1f1f2b; }
+.knd2-lv-hol .knd2-insight-bar-val { font-size: 14px; font-weight: 800; color: #1f1f2b; }
+
+/* Letter Studio Insights tab: Holiday-style tiles, cards and bars */
+.knd2-lm-ins { display: flex; flex-direction: column; gap: 16px; }
+.knd2-lm-ins .knd2-lm-ins-tiles { grid-template-columns: repeat(5, 1fr); }
+.knd2-lm-ins .knd2-att-stat { background: rgba(255,255,255,.8); border: 1px solid #fff; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(20,20,40,.05); }
+.knd2-lm-ins .knd2-att-stat-top span { font-size: 13px; font-weight: 800; letter-spacing: .6px; color: #5b5560; }
+.knd2-lm-ins .knd2-att-stat-value { font-size: 36px; font-weight: 800; line-height: 1.2; }
+.knd2-lm-ins .knd2-att-stat-sub { font-size: 14px; color: #6b6e78; }
+.knd2-lm-ins-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.knd2-lm-ins .p2-card { background: rgba(255,255,255,.9); border: 1px solid #fff; border-radius: 22px; padding: 24px; box-shadow: none; }
+.knd2-lm-ins .p2-card-title { font-size: 20px; font-weight: 800; color: #1f1f2b; margin-bottom: 16px; }
+.knd2-lm-ins .knd2-insight-bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.knd2-lm-ins .knd2-insight-bar-lbl { font-size: 13px; font-weight: 700; color: #1f1f2b; flex-shrink: 0; }
+.knd2-lm-ins .knd2-insight-bar-val { font-size: 14px; font-weight: 800; color: #1f1f2b; width: 32px; text-align: right; flex-shrink: 0; }
+.knd2-lm-ins .knd2-cp2-bar-track { flex: 1; height: 10px; border-radius: 999px; background: #f0eef8; overflow: hidden; }
+.knd2-lm-ins .knd2-cp2-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6d4cf5, #7b2ff7); }
+@media (max-width: 900px) { .knd2-lm-ins-cols { grid-template-columns: 1fr; } .knd2-lm-ins .knd2-lm-ins-tiles { grid-template-columns: repeat(2, 1fr); } }
+
+/* Dark mode: Payroll Payout (and shared pills/tabs) readable — no white cards with light text */
+.knd2-home[data-theme="dark"] .kd-po-wrapper,
+.knd2-home[data-theme="dark"] .kd-po-kyc-banner { background: #1c1f2b !important; color: #f0f0f8; border-color: #2e3145 !important; }
+.knd2-home[data-theme="dark"] .kd-po-mode-btn,
+.knd2-home[data-theme="dark"] .kd-po-bulk-btn,
+.knd2-home[data-theme="dark"] .kd-po-show-btn { background: #232636 !important; color: #f0f0f8 !important; border-color: #3a3d52 !important; }
+.knd2-home[data-theme="dark"] .kd-po-wrapper button:disabled { opacity: .55; }
+.knd2-home[data-theme="dark"] .p2-stab { color: #d6d8e6; }
+.knd2-home[data-theme="dark"] .p2-stab.active, .knd2-home[data-theme="dark"] .p2-stab[aria-selected="true"] { color: #ffffff; }
+.knd2-home[data-theme="dark"] .p2-btn-coral, .knd2-home[data-theme="dark"] button.knd2-run-payroll { background: #d94848 !important; color: #ffffff !important; }
+.knd2-home[data-theme="dark"] .kd-pr-table-wrap, .knd2-home[data-theme="dark"] .kd-pr-table-wrap td, .knd2-home[data-theme="dark"] .kd-pr-table-wrap th { color: #e8e9f3 !important; }
+.knd2-home[data-theme="dark"] .p2-stab-amber { color: #fcd34d !important; }
+.knd2-home[data-theme="dark"] button.btn.bp { background: #b83232 !important; color: #ffffff !important; }
+/* Payroll Declarations and People & Salaries: dark cards with light text */
+.knd2-home[data-theme="dark"] .kd-decl-page, .knd2-home[data-theme="dark"] .kd-cs-outer { background: #1c1f2b !important; color: #e8e9f3 !important; }
+.knd2-home[data-theme="dark"] .kd-cs-outer span, .knd2-home[data-theme="dark"] .kd-cs-outer div, .knd2-home[data-theme="dark"] .kd-cs-outer td, .knd2-home[data-theme="dark"] .kd-cs-outer th, .knd2-home[data-theme="dark"] .kd-cs-outer label { color: #e8e9f3; }
+.knd2-home[data-theme="dark"] .kd-comp2-card, .knd2-home[data-theme="dark"] .kd-comp2-audit { background: #1c1f2b !important; border-color: #2e3145 !important; }
+.knd2-home[data-theme="dark"] .kd-comp2-card div, .knd2-home[data-theme="dark"] .kd-comp2-audit div, .knd2-home[data-theme="dark"] .kd-comp2-audit td, .knd2-home[data-theme="dark"] .kd-comp2-audit th { color: #e8e9f3; }
+.knd2-home[data-theme="dark"] .kd-comp2-audit thead, .knd2-home[data-theme="dark"] .kd-comp2-audit thead th { background: #232636 !important; }
+.knd2-home[data-theme="dark"] .kex.kex .kex-stat-l, .knd2-home[data-theme="dark"] .kex.kex .kex-table th { color: #aeb1c2 !important; }
+.knd2-home[data-theme="dark"] .kd-decl-reject-btn { background: #2a2d3f !important; color: #f0f0f8 !important; border-color: #3a3d52 !important; }
+.knd2-home[data-theme="dark"] .kd-decl-page td, .knd2-home[data-theme="dark"] .kd-decl-page label, .knd2-home[data-theme="dark"] .kd-decl-page h1, .knd2-home[data-theme="dark"] .kd-decl-page h2, .knd2-home[data-theme="dark"] .kd-decl-page h3 { color: #e8e9f3; }
+.knd2-home[data-theme="dark"] .kd-decl-page thead, .knd2-home[data-theme="dark"] .kd-decl-page thead th { background: #232636 !important; color: #d6d8e6 !important; }
+.knd2-home[data-theme="dark"] .kd-decl-regime-pill { color: #c7c9ff !important; }
+
+/* Attendance employee view: Holiday-page banner, tabs, cards and radii */
+.knd2-att-emp { display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+.knd2-att-emp .knd2-cp2-badge { display: none; }
+.knd2-att-emp .knd2-att-tabs { border-radius: 14px; padding: 4px; }
+.knd2-att-emp .knd2-att-tabs .knd2-att-tab { border-radius: 10px; }
+.knd2-att-emp .knd2-att-clockcard { border-radius: 22px; }
+.knd2-att-emp .knd2-att-stat { border-radius: 16px; padding: 18px 20px; }
+.knd2-att-emp .knd2-att-stat-value { font-size: 36px; font-weight: 800; line-height: 1.2; }
+.knd2-att-emp .knd2-cpv2-card, .knd2-att-emp .knd2-cpv2-card.knd2-cpv2-card { border-radius: 22px !important; padding: 24px !important; }
+/* Clock hero card: match the real Kredily clock card (timer size, meta text, status pill) */
+.knd2-att-emp .knd2-att-clockcard { border: 2px solid #ffffff; }
+.knd2-att-emp .knd2-att-clockcard .knd2-att-timer { font-size: 56px; font-weight: 800; }
+.knd2-att-emp .knd2-att-clockcard .knd2-att-worked { font-size: 14px; color: #3d3570; }
+.knd2-att-emp .knd2-att-clockcard .knd2-att-status-pill { font-size: 12px; }
+
+.knd2-lm-track.knd2-lm-track-eye { width: 34px; height: 34px; min-width: 34px; padding: 0; border: none; border-radius: 10px; background: #ede9fe; color: #6d3fe0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; }
+.knd2-lm-track.knd2-lm-track-eye:hover { background: #ddd6fe; }
+.knd2-ltr-hol .kd-ltr-create-btn { background: linear-gradient(90deg, #6d4cf5, #7b2ff7); color: #fff; border: none; border-radius: 999px; padding: 9px 20px; font-weight: 700; font-size: 14px; }
 .knd2-hol-sub { font-size: 15px; color: var(--ink-muted, #6b6e78); }
 .knd2-hol-tabs { display: inline-flex; gap: 4px; padding: 6px; background: rgba(255,255,255,.7); border: 1px solid #ece9fb; border-radius: 18px; align-self: flex-start; }
 .knd2-hol-tab { border: none; background: none; padding: 10px 22px; border-radius: 12px; font-size: 16px; font-weight: 600; color: #4a4458; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
@@ -25059,3 +25219,15 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-lm-back { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 7px 12px; font-size: 13px; cursor: pointer; margin: 0 0 12px; }
 .knd2-lm-download { margin-left: 8px; font-size: 13px; color: #6d28d9; text-decoration: underline; }
 .knd2-lm-release { margin-left: 8px; background: #6d4aff; color: #fff; border: none; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.knd2-lm-sec-title { text-transform: none; font-size: 15px; color: #111827; letter-spacing: 0; }
+.knd2-lm-select { min-width: 280px; }
+.knd2-lm-track { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; color: #374151; }
+
+/* Consistent Kredily font: same family as the live app (Inter) */
+.kd-root, .knd2-home, .knd2-lm, .knd2-ppl-page, .kd-sidebar, .knd2-sidebar, .kd-home-layout, .kd-main {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.knd2-lm-av { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #e0e7ff; color: #4338ca; font-size: 12px; font-weight: 700; margin-right: 10px; vertical-align: middle; }
+.knd2-lm-footnote { color: #6b7280; font-size: 13px; margin-top: 14px; }
+.knd2-lm-team-btn { margin-left: auto; background: #6d4aff; color: #fff; border: none; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; text-transform: none; letter-spacing: 0; }
+.knd2-lm-teamform { background: #faf5ff; border: 1px solid #ede9fe; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
