@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Hub: clickable tiles and tabs that open each section -->
+    <record id="action_kredily_hiring_hub" model="ir.actions.client">
+        <field name="name">Hiring Hub</field>
+        <field name="tag">kredily_hiring_hub</field>
+    </record>
+
+    <!-- Requisitions: job positions, with open/close actions -->
+    <record id="kredily_hiring_job_tree" model="ir.ui.view">
+        <field name="name">kredily.hiring.job.tree</field>
+        <field name="model">hr.job</field>
+        <field name="arch" type="xml">
+            <tree string="Requisitions">
+                <field name="name"/>
+                <field name="department_id"/>
+                <field name="user_id" string="Recruiter"/>
+                <field name="no_of_recruitment" string="Headcount"/>
+                <field name="kredily_req_state"/>
+                <button name="action_kredily_close_requisition" type="object" string="Close"
+                        class="btn-secondary" invisible="kredily_req_state == 'closed'"/>
+                <button name="action_kredily_reopen_requisition" type="object" string="Reopen"
+                        class="btn-secondary" invisible="kredily_req_state == 'open'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_kredily_hiring_requisitions" model="ir.actions.act_window">
+        <field name="name">My Requisitions</field>
+        <field name="res_model">hr.job</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="kredily_hiring_job_tree"/>
+        <field name="domain">[('user_id', '=', uid)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No requisitions assigned to you yet.</p>
+        </field>
+    </record>
+
+    <!-- Pipeline: applicants with stage and offer status -->
+    <record id="kredily_hiring_applicant_tree" model="ir.ui.view">
+        <field name="name">kredily.hiring.applicant.tree</field>
+        <field name="model">hr.applicant</field>
+        <field name="arch" type="xml">
+            <tree string="Pipeline" decoration-success="kredily_offer_state == 'sent'">
+                <field name="partner_name" string="Candidate"/>
+                <field name="job_id"/>
+                <field name="stage_id"/>
+                <field name="kredily_avg_score" string="Avg Score" avg="Avg"/>
+                <field name="kredily_offer_state" string="Offer"/>
+                <button name="action_kredily_request_offer" type="object" string="Request Offer"
+                        class="btn-secondary" invisible="kredily_offer_state != 'none'"/>
+                <button name="action_kredily_approve_offer" type="object" string="Approve Offer"
+                        class="btn-primary" invisible="kredily_offer_state != 'pending'"/>
+                <button name="action_kredily_send_offer" type="object" string="Send Offer"
+                        class="btn-primary" invisible="kredily_offer_state != 'approved'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_kredily_hiring_pipeline" model="ir.actions.act_window">
+        <field name="name">Pipeline</field>
+        <field name="res_model">hr.applicant</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="kredily_hiring_applicant_tree"/>
+        <field name="context">{'group_by': 'stage_id'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No candidates in the pipeline yet.</p>
+        </field>
+    </record>
+
+    <record id="action_kredily_hiring_approvals" model="ir.actions.act_window">
+        <field name="name">Approvals</field>
+        <field name="res_model">hr.applicant</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="kredily_hiring_applicant_tree"/>
+        <field name="domain">[('kredily_offer_state', 'in', ['pending', 'approved'])]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No offers waiting for approval.</p>
+        </field>
+    </record>
+
+    <!-- Interviews -->
+    <record id="kredily_hiring_interview_tree" model="ir.ui.view">
+        <field name="name">kredily.hiring.interview.tree</field>
+        <field name="model">kredily.hiring.interview</field>
+        <field name="arch" type="xml">
+            <tree string="Interviews">
+                <field name="scheduled_at"/>
+                <field name="applicant_id" string="Candidate"/>
+                <field name="job_id"/>
+                <field name="round"/>
+                <field name="interviewer_id"/>
+                <field name="state"/>
+                <button name="action_kredily_mark_done" type="object" string="Mark Done"
+                        class="btn-primary" invisible="state != 'scheduled'"/>
+                <button name="action_kredily_cancel" type="object" string="Cancel"
+                        class="btn-secondary" invisible="state != 'scheduled'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="kredily_hiring_interview_form" model="ir.ui.view">
+        <field name="name">kredily.hiring.interview.form</field>
+        <field name="model">kredily.hiring.interview</field>
+        <field name="arch" type="xml">
+            <form string="Interview">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="applicant_id"/>
+                            <field name="job_id"/>
+                            <field name="round"/>
+                        </group>
+                        <group>
+                            <field name="scheduled_at"/>
+                            <field name="interviewer_id"/>
+                            <field name="state"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kredily_hiring_interviews" model="ir.actions.act_window">
+        <field name="name">Interviews</field>
+        <field name="res_model">kredily.hiring.interview</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No interviews scheduled.</p>
+        </field>
+    </record>
+
+    <!-- Scorecards -->
+    <record id="kredily_hiring_scorecard_tree" model="ir.ui.view">
+        <field name="name">kredily.hiring.scorecard.tree</field>
+        <field name="model">kredily.hiring.scorecard</field>
+        <field name="arch" type="xml">
+            <tree string="Scorecards">
+                <field name="applicant_id" string="Candidate"/>
+                <field name="round"/>
+                <field name="interviewer_id"/>
+                <field name="score" avg="Avg"/>
+                <field name="recommendation"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="kredily_hiring_scorecard_form" model="ir.ui.view">
+        <field name="name">kredily.hiring.scorecard.form</field>
+        <field name="model">kredily.hiring.scorecard</field>
+        <field name="arch" type="xml">
+            <form string="Scorecard">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="applicant_id"/>
+                            <field name="interview_id"/>
+                            <field name="round"/>
+                        </group>
+                        <group>
+                            <field name="interviewer_id"/>
+                            <field name="score"/>
+                            <field name="recommendation"/>
+                        </group>
+                    </group>
+                    <field name="notes" placeholder="Feedback for this round..."/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kredily_hiring_scorecards" model="ir.actions.act_window">
+        <field name="name">Scorecards</field>
+        <field name="res_model">kredily.hiring.scorecard</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No scorecards submitted yet.</p>
+        </field>
+    </record>
+</odoo>
