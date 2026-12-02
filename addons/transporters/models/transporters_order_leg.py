@@ -17,7 +17,9 @@ class TransportersOrderLeg(models.Model):
     driver_id = fields.Many2one('transporters.driver', string='Driver')
 
     vehicle_type = fields.Char(string='Vehicle Type')
-    base_location = fields.Char(string='Base Location')
+    return_journey = fields.Boolean(string='Return Journey Needed')
+    return_date = fields.Date(string='Return Start Date')
+    return_time = fields.Char(string='Return Start Time')
     fixed_end = fields.Boolean(string='Fixed End Time')
     end_date = fields.Date(string='End Date')
     end_time = fields.Char(string='End Time')
