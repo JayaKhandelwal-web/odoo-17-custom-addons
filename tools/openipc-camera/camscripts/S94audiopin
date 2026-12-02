@@ -1,0 +1,27 @@
+#!/bin/sh
+# Speaker and microphone setup for the Xiongmai GK7205V200 G4-WQ-BL board (runs before majestic, S95).
+#  1. Amplifier pin: stock firmware AudioPowerCtrlGpio [5,0] = GPIO5_0 = gpio40. The pad powers up as the
+#     Ethernet link LED, so make it a plain GPIO; majestic then drives it high only while a message plays.
+#  2. Audio defaults: the image ships no majestic.yaml (OpenIPC removes it on purpose), so write our audio
+#     settings once, only if the camera has none yet. Existing audio settings are never overwritten.
+#     enabled: true is REQUIRED (it starts the audio chip), outputVolume 100 = hardware maximum,
+#     volume 65 = microphone input level.
+CFG=${MAJESTIC_CFG:-/etc/majestic.yaml}
+case "$1" in
+	start)
+		ipctool gpio mux 40 GPIO >/dev/null 2>&1
+		if ! grep -qs '^audio:' "$CFG"; then
+			[ -s "$CFG" ] && [ -n "$(tail -c1 "$CFG")" ] && echo >> "$CFG"
+			cat >> "$CFG" <<'YAML'
+audio:
+  outputEnabled: true
+  srate: 8000
+  outputVolume: 100
+  enabled: true
+  speakerPin: 40
+  volume: 65
+YAML
+		fi
+		;;
+esac
+exit 0

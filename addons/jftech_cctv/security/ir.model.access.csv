@@ -7,3 +7,4 @@ access_jftech_recording_manager,jftech.recording manager,model_jftech_recording,
 access_jftech_camera_import_manager,jftech.camera.import manager,model_jftech_camera_import,group_jftech_cctv_manager,1,1,1,1
 access_jftech_site_user,jftech.site viewer,model_jftech_site,group_jftech_cctv_user,1,0,0,0
 access_jftech_site_manager,jftech.site manager,model_jftech_site,group_jftech_cctv_manager,1,1,1,1
+access_jftech_camera_wifi_manager,jftech.camera.wifi manager,model_jftech_camera_wifi,group_jftech_cctv_manager,1,1,1,1

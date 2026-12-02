@@ -74,15 +74,30 @@ def probe_fps(url, default=12.0):
 
 
 _FPS_CACHE = {}
+FPS_WAIT = 8          # seconds to wait for the first measurement of a camera
+FPS_REFRESH = 600     # measure again this often (a camera's frame rate can be changed)
 
 
 def fps_for(key, url, default=12.0):
-    """Frame rate to use right now. Measuring it takes 8-17 s on these cameras, so start with the usual 12 fps
-    and learn the real value in the background for the next request."""
-    if key not in _FPS_CACHE:
-        _FPS_CACHE[key] = default
-        threading.Thread(target=lambda: _FPS_CACHE.__setitem__(key, probe_fps(url, default)), daemon=True).start()
-    return _FPS_CACHE[key]
+    """Frame rate to use right now. The first time a camera is seen we wait a few seconds for the real
+    measurement (OpenIPC cameras answer in 1-3 s and send 30 fps, so assuming 12 would stamp their video
+    2.5x too slow). Cofe cameras take 8-17 s to answer, so for them we give up waiting and use the usual
+    12 fps; the real value is still learned in the background. It is re-measured every FPS_REFRESH s."""
+    ent = _FPS_CACHE.get(key)
+
+    def learn(e):
+        e['fps'] = probe_fps(url, default)
+        e['at'] = time.time()
+        e['done'].set()
+
+    if ent is None:
+        ent = _FPS_CACHE[key] = {'fps': default, 'at': time.time(), 'done': threading.Event()}
+        threading.Thread(target=learn, args=(ent,), daemon=True).start()
+        ent['done'].wait(FPS_WAIT)
+    elif ent['done'].is_set() and time.time() - ent['at'] > FPS_REFRESH:
+        ent['done'].clear()
+        threading.Thread(target=learn, args=(ent,), daemon=True).start()
+    return ent['fps']
 
 
 def local_ts_filter(fps):
@@ -155,7 +170,7 @@ class CameraWorker(threading.Thread):
             log.warning('%s: could not register trip start yet: %s', self.name, e)
 
     # ---- one ffmpeg run ---------------------------------------------------------
-    def record_part(self, url):
+    def record_part(self, url, af=''):
         local = url.startswith('rtsp://')    # a camera on our own network (no cloud): RTSP, G.711 audio
         if local:
             codec = probe(url, 'stream=codec_name', '-select_streams', 'v:0', '-rtsp_transport', 'tcp', timeout=25)
@@ -166,7 +181,7 @@ class CameraWorker(threading.Thread):
         part = os.path.join(self.active, 'part_%s.mp4' % datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S'))
         if local:
             src = ['-rtsp_transport', 'tcp', '-timeout', '15000000', '-i', url]
-            audio = ['-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k']   # browsers cannot play G.711
+            audio = (['-af', af] if af else []) + ['-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k']   # browsers cannot play G.711; af = per-camera microphone clean-up
             tag += ['-bsf:v', local_ts_filter(fps_for((self.cam['id'], 'rec'), url))]
         else:
             src = ['-rw_timeout', '15000000', '-i', url]
@@ -175,6 +190,8 @@ class CameraWorker(threading.Thread):
                '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'copy', *audio, *tag,
                '-f', 'mp4', '-movflags', '+frag_keyframe+empty_moov+default_base_moof', part]
         errlog = os.path.join(self.active, 'ffmpeg.log')
+        if local:
+            time.sleep(2)   # the probes above just opened RTSP sessions: OpenIPC's server refuses a quick 3rd one
         self.proc = subprocess.Popen(cmd, stderr=open(errlog, 'w'), stdout=subprocess.DEVNULL)
         log.info('%s: recording', self.name)
         grew = 0
@@ -266,7 +283,7 @@ class CameraWorker(threading.Thread):
                     else:
                         self.try_register_start()
                     began = time.time()
-                    self.record_part(res['url'])
+                    self.record_part(res['url'], res.get('af') or '')
                     self.last_seen = time.time()
                     if self.session:
                         self.save_state()
@@ -274,6 +291,9 @@ class CameraWorker(threading.Thread):
                         # JFTECH cut the stream almost at once: do not hammer it with new requests
                         self.failures += 1
                         wait = min(BACKOFF_START * 2 ** (self.failures - 1), BACKOFF_MAX)
+                        if res['url'].startswith('rtsp://'):
+                            # a camera on our own network is not rate-limited like the cloud: retry soon (5 s, 10 s, ... max 60 s)
+                            wait = min(5 * 2 ** (self.failures - 1), 60)
                         log.info('%s: stream ended after %ss - waiting %ss before asking again',
                                  self.name, int(time.time() - began), wait)
                         self.stop.wait(wait)
@@ -326,14 +346,16 @@ class LiveHandler(BaseHTTPRequestHandler):
         proc, first = None, b''
         for s_try in (stream, '0' if stream == '1' else '1'):
             try:
-                rtsp = rpc('/jftech_cctv/rec/local_source', camera_id=cam_id, stream=s_try)['rtsp']
+                src = rpc('/jftech_cctv/rec/local_source', camera_id=cam_id, stream=s_try)
+                rtsp, af = src['rtsp'], (src.get('af') or '')
             except Exception as e:
                 log.warning('live %s: %s', cam_id, e)
                 return self.deny(502)
             cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error',
                    '-rtsp_transport', 'tcp', '-timeout', '8000000', '-i', rtsp, '-map', '0:v:0', '-map', '0:a:0?',
-                   '-c:v', 'copy', '-bsf:v', local_ts_filter(fps_for((cam_id, s_try), rtsp)), '-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k',
-                   '-f', 'mpegts', 'pipe:1']   # G.711 -> AAC for browsers
+                   '-c:v', 'copy', '-bsf:v', local_ts_filter(fps_for((cam_id, s_try), rtsp)),
+                   *(['-af', af] if af else []), '-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k',
+                   '-f', 'mpegts', 'pipe:1']   # G.711 -> AAC for browsers; af = per-camera microphone clean-up
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             threading.Thread(target=lambda p=proc, u=rtsp: [log.warning('live %s ffmpeg: %s', cam_id, l.decode(errors='ignore').replace(u, '<camera url>').strip()) for l in p.stderr], daemon=True).start()
             first = proc.stdout.read1(65536)

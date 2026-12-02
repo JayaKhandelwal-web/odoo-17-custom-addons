@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import ipaddress
 from concurrent.futures import ThreadPoolExecutor
 import json
 import logging
@@ -7,6 +8,7 @@ import socket
 import time
 from datetime import timedelta
 from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
@@ -41,6 +43,39 @@ class JftechCamera(models.Model):
                                   default='local', required=True, tracking=True,
                                   help='Local: Odoo reaches the camera by its IP address (same network or VPN). '
                                        'Cloud: through the JFTECH Open Platform account.')
+    camera_family = fields.Selection([('xm', 'Cofe / XMEye (stock firmware)'), ('openipc', 'OpenIPC firmware')],
+                                     string='Camera firmware', default='xm', required=True, tracking=True,
+                                     help='Stock Cofe / XMEye cameras are checked on their control port and use the XMEye '
+                                          'stream address. OpenIPC cameras are checked on their RTSP port and use the '
+                                          'OpenIPC stream address (rtsp://login@ip/stream=0). Use the camera\'s own login '
+                                          '(user "root" and the password set on its setup page).')
+    audio_cleanup = fields.Selection([('off', 'Off (sound as the camera sends it)'),
+                                      ('standard', 'Standard (cuts hum and hiss, quiets the pauses)'),
+                                      ('strong', 'Strong (standard plus noise reduction)')],
+                                     string='Microphone clean-up', default='off', required=True, tracking=True,
+                                     help='Applied to live view and to recordings. The camera\'s microphone input has a steady '
+                                          'hum and hiss outside the voice range; this removes them so distant voices are easier '
+                                          'to hear. Use Standard for OpenIPC cameras.')
+    enroll_state = fields.Selection([('none', 'Added by hand'), ('pending', 'Waiting for approval'),
+                                     ('approved', 'Approved (tunnel)')], string='Enrolment', default='none',
+                                    required=True, copy=False, tracking=True,
+                                    help='Cameras with the Annapurna OpenIPC firmware enrol themselves: they call the server '
+                                         'with their serial number, get a private tunnel address and appear here.')
+    enroll_pubkey = fields.Char(string='Tunnel key', copy=False, readonly=True,
+                                help='The camera\'s public WireGuard key (the private key never leaves the camera).')
+    enroll_pending_pubkey = fields.Char(copy=False, readonly=True,
+                                        help='A different key was presented for an already enrolled camera '
+                                             '(for example after it was re-flashed). Needs approval.')
+    enroll_mac = fields.Char(string='Camera MAC', copy=False, readonly=True)
+    enroll_seen = fields.Datetime(string='Last enrolment request', copy=False, readonly=True)
+    wifi_change_state = fields.Selection([('none', 'None'), ('pending', 'Waiting for the camera'),
+                                          ('applied', 'Applied'), ('failed', 'Failed')],
+                                         string='WiFi change', default='none', copy=False, readonly=True, tracking=True)
+    wifi_change_ssid = fields.Char(string='New WiFi name', copy=False, readonly=True)
+    wifi_change_pass = fields.Char(copy=False, groups='jftech_cctv.group_jftech_cctv_manager',
+                                   help='Kept only until the camera has picked the change up, then erased.')
+    wifi_change_msg = fields.Char(string='WiFi change result', copy=False, readonly=True)
+    wifi_change_job = fields.Char(copy=False, readonly=True)
     local_ip = fields.Char(string='Camera IP', tracking=True, help='The camera\'s address on its network, e.g. 192.168.88.253.')
     mac_address = fields.Char(string='MAC Address', copy=False)
     rtsp_port = fields.Integer(string='RTSP Port', default=554)
@@ -132,14 +167,126 @@ class JftechCamera(models.Model):
         self.ensure_one()
         cam = self.sudo()
         user, pwd = cam.device_username or 'admin', cam.device_password or ''   # the camera's own login only
+        stream = stream if stream in ('0', '1') else cam.live_stream
+        if cam.camera_family == 'openipc':
+            # OpenIPC (majestic): rtsp://login@ip:port/stream=0 (main) or /stream=1 (sub); HTTP Basic login.
+            return 'rtsp://%s:%s@%s:%s/stream=%s' % (
+                quote(user, safe=''), quote(pwd, safe=''), cam.local_ip, cam.rtsp_port or 554, stream)
         return 'rtsp://%s:%s/user=%s&password=%s&channel=%s&stream=%s.sdp?real_stream' % (
             cam.local_ip, cam.rtsp_port or 554, quote(user, safe=''), quote(pwd, safe=''),
-            cam.channel + 1, stream if stream in ('0', '1') else cam.live_stream)
+            cam.channel + 1, stream)
+
+    def _audio_filter(self):
+        """ffmpeg -af chain for this camera's sound ('' = none). Measured on a real OpenIPC camera: a quiet voice
+        goes from ~4 dB to ~20 dB above the noise (standard) or ~21-37 dB (strong)."""
+        self.ensure_one()
+        band = 'highpass=f=250,lowpass=f=3800'
+        gate = 'agate=threshold=0.007:ratio=2:range=0.12:attack=15:release=300,volume=6dB,alimiter=limit=0.95'
+        mode = self.sudo().audio_cleanup
+        if mode == 'standard':
+            return '%s,%s' % (band, gate)
+        if mode == 'strong':
+            return '%s,afftdn=nr=14:nf=-38:tn=1,%s' % (band, gate)
+        return ''
+
+    # -- Self-enrolment (zero-touch) ------------------------------------------------
+    def _gateway_call(self, method, path, body=None):
+        """Call the CCTV gateway's management API. Returns the decoded JSON or raises UserError."""
+        icp = self.env['ir.config_parameter'].sudo()
+        url = (icp.get_param('jftech_cctv.gateway_url') or '').rstrip('/')
+        token = icp.get_param('jftech_cctv.recorder_token') or ''
+        if not url or not token:
+            raise UserError(_('The CCTV gateway is not configured (gateway address or token missing).'))
+        req = Request(url + path, method=method, data=json.dumps(body).encode() if body is not None else None,
+                      headers={'X-Token': token, 'Content-Type': 'application/json'})
+        try:
+            with urlopen(req, timeout=8) as r:
+                return json.load(r)
+        except Exception as e:
+            raise UserError(_('The CCTV gateway did not answer: %s') % e)
+
+    def _enroll_provision(self):
+        """Give an approved camera its tunnel address (idempotent) and turn it into a ready OpenIPC camera.
+        Returns the tunnel address."""
+        self.ensure_one()
+        cam = self.sudo()
+        res = cam._gateway_call('POST', '/peers', {'pubkey': cam.enroll_pubkey, 'name': cam.serial_number})
+        vals = {'local_ip': res['ip'], 'connection': 'local', 'camera_family': 'openipc',
+                'device_username': 'root', 'enroll_state': 'approved'}
+        if cam.audio_cleanup == 'off':
+            vals['audio_cleanup'] = 'standard'
+        if not cam.name or cam.name.startswith('New camera'):
+            vals['name'] = 'Camera %s' % cam.serial_number[-6:].upper()
+        cam.write(vals)
+        return res['ip']
+
+    def action_change_wifi(self):
+        self.ensure_one()
+        return {'type': 'ir.actions.act_window', 'name': _('Change WiFi'), 'res_model': 'jftech.camera.wifi',
+                'view_mode': 'form', 'target': 'new', 'context': {'default_camera_id': self.id}}
+
+    def action_approve_enrollment(self):
+        """Approve a camera that is waiting. If it came back with a different key (re-flashed), the old key is replaced."""
+        for cam in self.sudo():
+            if cam.enroll_state != 'pending' and not cam.enroll_pending_pubkey:
+                continue
+            if cam.enroll_pending_pubkey:
+                if cam.enroll_pubkey:
+                    try:
+                        from urllib.parse import quote as _q
+                        cam._gateway_call('DELETE', '/peers/' + _q(cam.enroll_pubkey, safe=''))
+                    except UserError:
+                        pass          # the old key was already gone
+                cam.write({'enroll_pubkey': cam.enroll_pending_pubkey, 'enroll_pending_pubkey': False})
+            cam.write({'enroll_state': 'approved'})
+            cam._enroll_provision()
+            cam.message_post(body=_('Camera approved. Tunnel address %s.') % cam.local_ip)
+        return True
+
+    @api.onchange('camera_family')
+    def _onchange_camera_family(self):
+        # an OpenIPC camera's microphone input is noisy: clean the sound up by default
+        if self.camera_family == 'openipc' and self.audio_cleanup == 'off':
+            self.audio_cleanup = 'standard'
+
+    def _local_port(self):
+        """The port that tells us the camera is up: the stock control port, or RTSP on an OpenIPC camera."""
+        self.ensure_one()
+        cam = self.sudo()
+        return (cam.rtsp_port or 554) if cam.camera_family == 'openipc' else CONTROL_PORT
+
+    def _gateway_for(self, ip):
+        """(gateway_url, token) when this address is a tunnel address, else None.
+        Cameras behind the CCTV gateway's WireGuard tunnel cannot be reached from Odoo directly:
+        the gateway (which sits inside the tunnel network) answers the 'is it up?' question for us."""
+        icp = self.env['ir.config_parameter'].sudo()
+        url = (icp.get_param('jftech_cctv.gateway_url') or '').rstrip('/')
+        token = icp.get_param('jftech_cctv.recorder_token') or ''
+        net = icp.get_param('jftech_cctv.tunnel_subnet') or '10.10.0.0/24'
+        try:
+            inside = bool(ip) and ipaddress.ip_address(ip) in ipaddress.ip_network(net)
+        except ValueError:
+            inside = False
+        return (url, token) if (url and token and inside) else None
+
+    @staticmethod
+    def _gateway_probe(gw, ip, port):
+        url, token = gw
+        try:
+            req = Request('%s/probe?host=%s&port=%s' % (url, ip, port), headers={'X-Token': token})
+            with urlopen(req, timeout=5) as r:
+                return bool(json.load(r).get('up'))
+        except Exception:                      # gateway unreachable counts as 'cannot tell': offline
+            return False
 
     def _local_is_up(self):
         self.ensure_one()
+        cam = self.sudo()
+        gw = self._gateway_for(cam.local_ip)
+        if gw:
+            return self._gateway_probe(gw, cam.local_ip, self._local_port())
         try:
-            with socket.create_connection((self.sudo().local_ip, CONTROL_PORT), timeout=2):
+            with socket.create_connection((cam.local_ip, self._local_port()), timeout=2):
                 return True
         except OSError:
             return False
@@ -256,22 +403,28 @@ class JftechCamera(models.Model):
                 cam._notify_managers(_('%s went offline') % cam.name, 'warning')
 
     @staticmethod
-    def _probe_local(ip, was_online):
-        """True if the camera answers. A camera that was online gets 2 more tries before it counts as offline."""
+    def _probe_local(ip, was_online, port=CONTROL_PORT, gw=None):
+        """True if the camera answers. A camera that was online gets 2 more tries before it counts as offline.
+        gw = (gateway_url, token) for a camera behind the CCTV gateway's tunnel."""
         for attempt in range(3 if was_online else 1):
-            try:
-                with socket.create_connection((ip, CONTROL_PORT), timeout=2):
+            if gw:
+                if JftechCamera._gateway_probe(gw, ip, port):
                     return True
-            except OSError:
-                if attempt < 2 and was_online:
-                    time.sleep(2)
+            else:
+                try:
+                    with socket.create_connection((ip, port), timeout=2):
+                        return True
+                except OSError:
+                    pass
+            if attempt < 2 and was_online:
+                time.sleep(2)
         return False
 
     @api.model
     def _refresh_local_statuses(self):
         now = fields.Datetime.now()
         cams = self.sudo().search([('connection', '=', 'local'), ('local_ip', '!=', False)])
-        jobs = [(c.local_ip, c.online_status == 'online') for c in cams]
+        jobs = [(c.local_ip, c.online_status == 'online', c._local_port(), c._gateway_for(c.local_ip)) for c in cams]
         with ThreadPoolExecutor(max_workers=32) as pool:
             results = list(pool.map(lambda j: self._probe_local(*j), jobs))
         for cam, up in zip(cams, results):
