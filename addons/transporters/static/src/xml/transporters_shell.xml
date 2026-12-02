@@ -703,6 +703,163 @@
                         </t>
                     </t>
 
+                    <!-- ═══════════ REPORTS › SUMMARY ═══════════ -->
+                    <t t-if="state.activePage === 'report_summary'">
+                        <div class="tp_sum_page">
+                            <div class="tp_sum_head">
+                                <div>
+                                    <h2 class="tp_sum_title"><svg class="tp_sum_gauge" viewBox="0 0 24 24"><path d="M2 18a10 10 0 0 1 20 0z" fill="currentColor"/><circle cx="5.5" cy="15.5" r="1.2" fill="#fff"/><circle cx="8" cy="10.5" r="1.2" fill="#fff"/><circle cx="12" cy="8.5" r="1.2" fill="#fff"/><circle cx="16" cy="10.5" r="1.2" fill="#fff"/><circle cx="18.5" cy="15.5" r="1.2" fill="#fff"/><path d="M11 17L15 9" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="11.5" cy="17" r="2" fill="#fff"/></svg>Quick Summary<span class="tp_sum_meta"> · <t t-esc="sumPeriodLabel"/> · Fixed period</span></h2>
+                                    <div class="tp_sum_sub">Headline KPIs with comparison vs the prior period of the same length.</div>
+                                </div>
+                                <div class="tp_sum_tabs">
+                                    <button type="button" t-attf-class="tp_sum_tab {{ sumPeriod === 'daily' ? 'tp_sum_tab_on' : '' }}" t-on-click="() => this.setSumPeriod('daily')">Daily</button>
+                                    <button type="button" t-attf-class="tp_sum_tab {{ sumPeriod === 'weekly' ? 'tp_sum_tab_on' : '' }}" t-on-click="() => this.setSumPeriod('weekly')">Weekly</button>
+                                    <button type="button" t-attf-class="tp_sum_tab {{ sumPeriod === 'monthly' ? 'tp_sum_tab_on' : '' }}" t-on-click="() => this.setSumPeriod('monthly')">Monthly</button>
+                                    <button type="button" t-attf-class="tp_sum_tab {{ (sumPeriod === 'fixed' || sumPeriod === 'monthly') ? 'tp_sum_tab_on' : '' }}" t-on-click="() => this.setSumPeriod('fixed')">Fixed</button>
+                                    <button type="button" t-attf-class="tp_sum_tab {{ sumPeriod === 'rolling' ? 'tp_sum_tab_on' : '' }}" t-on-click="() => this.setSumPeriod('rolling')">Rolling</button>
+                                </div>
+                            </div>
+                            <div class="tp_sum_ranges">
+                                <div><div class="tp_sum_k">Current period</div><div class="tp_sum_v"><t t-esc="sumRangeLabels.cur"/></div></div>
+                                <div><div class="tp_sum_k">Previous period</div><div class="tp_sum_v tp_sum_v_prev"><t t-esc="sumRangeLabels.prev"/></div></div>
+                            </div>
+                            <div class="tp_sum_kpis">
+                                <t t-foreach="sumKpis" t-as="k" t-key="k.label">
+                                    <div t-attf-class="tp_sum_kpi {{ k.icon === 'bookmark' ? 'tp_sum_kpi_hi' : '' }}">
+                                        <div class="tp_sum_kpi_top">
+                                            <div class="tp_sum_kpi_label"><t t-esc="k.label"/></div>
+                                            <span class="tp_sum_kpi_ico">
+                                                <svg t-if="k.icon === 'question'" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#9fc3f7"/><text x="12" y="17" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">?</text></svg>
+                                                <svg t-if="k.icon === 'bookmark'" viewBox="0 0 24 24" fill="none" stroke="#f5d08a" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+                                                <svg t-if="k.icon === 'check'" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#bfe6c2"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                                <svg t-if="k.icon === 'flag'" viewBox="0 0 24 24" fill="none" stroke="#a9dbb0" stroke-width="1.8" stroke-linejoin="round"><path d="M4 21V4"/><path d="M4 4h16l-3 4 3 4H4"/></svg>
+                                                <svg t-if="k.icon === 'doc'" viewBox="0 0 24 24" fill="none" stroke="#bcd6f5" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/></svg>
+                                                <svg t-if="k.icon === 'cancel'" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#f5c3c3"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+                                            </span>
+                                        </div>
+                                        <div class="tp_sum_kpi_n"><t t-esc="k.n"/><t t-if="k.sub"> <span class="tp_sum_new">new</span></t></div>
+                                        <div class="tp_sum_kpi_amt"><t t-if="k.sub"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(k.amount)"/> INR</t><t t-else="">—</t></div>
+                                        <div class="tp_sum_kpi_prev">PREVIOUS <t t-esc="k.prev"/> · <t t-if="k.change === null">—</t><t t-else=""><t t-esc="k.change"/>%</t></div>
+                                    </div>
+                                </t>
+                            </div>
+
+                            <div class="tp_sum_row">
+                            <div class="tp_sum_card tp_sum_graph">
+                                <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><b>Period Graph</b><span>trend across the comparable periods</span></div>
+                                <div class="tp_sum_chart_wrap">
+                                    <div class="tp_sum_legend">
+                                        <t t-foreach="sumLine.series" t-as="s" t-key="s.key"><span><i t-attf-style="background:{{ s.color }}"></i><t t-esc="s.label"/></span></t>
+                                    </div>
+                                    <svg class="tp_sum_svg" viewBox="0 0 523 348" width="100%" height="348">
+                                        <t t-foreach="sumLine.ticks" t-as="tk" t-key="tk.label">
+                                            <line x1="36" x2="513" t-attf-y1="{{ tk.y }}" t-attf-y2="{{ tk.y }}" stroke="#e0e0e0" stroke-width="1"/>
+                                            <text x="22" t-attf-y="{{ tk.y + 4 }}" text-anchor="end" class="tp_sum_tick"><t t-esc="tk.label"/></text>
+                                        </t>
+                                        <t t-foreach="sumLine.bars" t-as="b" t-key="b_index">
+                                            <rect t-attf-x="{{ b.x }}" t-attf-y="{{ b.y }}" t-attf-width="{{ b.w }}" t-attf-height="{{ b.h }}" t-attf-fill="{{ b.color }}" opacity="0.85"/>
+                                        </t>
+                                        <t t-foreach="sumLine.xs" t-as="xl" t-key="xl.key">
+                                            <text t-attf-x="{{ xl.x }}" y="322" text-anchor="middle" class="tp_sum_tick"><t t-esc="xl.month"/></text>
+                                            <text t-attf-x="{{ xl.x }}" y="338" text-anchor="middle" class="tp_sum_tick"><t t-esc="xl.year"/></text>
+                                        </t>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <div class="tp_sum_card tp_sum_cancel">
+                                <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 8l8 8M16 8l-8 8"/></svg><b>Cancelled Reasons</b><span>enquiry vs confirmed</span></div>
+                                <table class="tp_table tp_sum_table">
+                                    <thead><tr><th>CANCELLED ENQUIRIES<span class="tp_sort_icon">▲</span></th><th>CANCELLED CONFIRMED</th></tr></thead>
+                                    <tbody>
+                                        <t t-if="!sumCancelledRows.length"><tr><td colspan="2" class="tp_empty" style="text-align:center">No matching records found</td></tr></t>
+                                        <t t-foreach="sumCancelledRows" t-as="cr" t-key="cr_index"><tr><td><t t-esc="cr.enq"/></td><td><t t-esc="cr.conf"/></td></tr></t>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            </div>
+
+                            <div class="tp_sum_card">
+                                <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><b>Period Stats</b><span>period-by-period roll-up</span></div>
+                                <div class="tp_ps_showing">Showing 1 to <t t-esc="sumPeriodStats.length"/> of <t t-esc="sumPeriodStats.length"/> entries</div>
+                                <div class="tp_sum_scroll">
+                                    <table class="tp_table tp_sum_table">
+                                        <thead class="tp_ps_head"><tr><th>PERIOD<span class="tp_sort_icon">▼</span></th><th>NEW ENQUIRY</th><th>NEW RESERVATIONS</th><th>NEW CONFIRMED</th><th>CANCELLED</th><th>OPEN QUOTE</th><th>ACTIVE JOBS</th><th>PAYMENTS</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="sumPeriodStats" t-as="p" t-key="p.label">
+                                                <tr>
+                                                    <td><b><t t-esc="p.label"/></b></td>
+                                                    <td><t t-esc="p.enquiry"/> Enquiry<br/><span class="tp_sum_money">Total <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(p.enquiryAmt)"/> INR</span><br/><span class="tp_sum_money">Average <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(p.enquiry ? p.enquiryAmt / p.enquiry : 0)"/> INR</span></td>
+                                                    <td><t t-if="p.reservations"><t t-esc="p.reservations"/> Reservation</t><t t-else="">No Reservation</t></td>
+                                                    <td><t t-if="p.confirmed"><t t-esc="p.confirmed"/> Confirmed</t><t t-else="">No Confirmed</t></td>
+                                                    <td><t t-if="p.cancelled"><t t-esc="p.cancelled"/> Cancelled</t><t t-else="">No Cancelled</t></td>
+                                                    <td><t t-esc="p.openQuotes"/> Open Quotes</td>
+                                                    <td><t t-if="p.activeJobs"><t t-esc="p.activeJobs"/> Jobs</t><t t-else="">No Jobs</t></td>
+                                                    <td><t t-if="p.payments"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(p.payments)"/> INR</t><t t-else="">No Payments</t></td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="tp_sum_card tp_sum_staff">
+                                <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/><circle cx="17" cy="8" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/></svg><b>Sales Staff Performance</b></div>
+                                <div class="tp_sum_controls">
+                                    <label>Show <select><option>10</option><option>25</option><option>50</option><option>100</option></select> entries</label>
+                                </div>
+                                <div class="tp_sum_scroll">
+                                    <table class="tp_table tp_sum_table">
+                                        <thead class="tp_staff_head"><tr><th>SALES PERSON<span class="tp_sort_icon">▼</span></th><th>NEW ENQUIRY</th><th>NEW RESERVATIONS</th><th>NEW CONFIRMED</th><th>CANCELLED</th><th>OPEN QUOTE</th><th>ACTIVE JOBS</th><th>CONVERSION</th></tr></thead>
+                                        <tbody>
+                                            <t t-if="!sumStaff.length"><tr><td colspan="8" class="tp_empty">No data for this period.</td></tr></t>
+                                            <t t-foreach="sumStaff" t-as="r" t-key="r.name">
+                                                <tr><td><t t-esc="r.name"/></td><td><t t-esc="r.enquiry"/></td><td><t t-esc="r.reservations"/></td><td><t t-esc="r.confirmed"/></td><td><t t-esc="r.cancelled"/></td><td><t t-esc="r.openQuotes"/></td><td><t t-esc="r.activeJobs"/></td><td><t t-esc="r.conversion"/>%</td></tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="tp_staff_foot">
+                                    <div class="tp_staff_foot_top">
+                                        <span class="tp_staff_showing">Showing <t t-esc="sumStaff.length ? 1 : 0"/> to <t t-esc="sumStaff.length"/> of <t t-esc="sumStaff.length"/> entries</span>
+                                        <label class="tp_staff_search">Search: <input type="text" placeholder="Search" t-att-value="state.sumStaffSearch || ''" t-on-input="(ev) => { this.state.sumStaffSearch = ev.target.value; }"/></label>
+                                    </div>
+                                    <div class="tp_staff_pager">
+                                        <button type="button" class="tp_pg_btn" disabled="disabled">Previous</button>
+                                        <button type="button" class="tp_pg_btn" disabled="disabled">Next</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tp_sum_two">
+                                <div class="tp_sum_card">
+                                    <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg><b>Top Vehicle Types</b></div>
+                                    <div class="tp_vj_showing">Showing <t t-esc="sumVehicles.length ? 1 : 0"/> to <t t-esc="sumVehicles.length"/> of <t t-esc="sumVehicles.length"/> entries</div>
+                                    <table class="tp_table tp_sum_table">
+                                        <thead><tr><th></th><th>ENQUIRY</th><th>CONFIRMED</th></tr></thead>
+                                        <tbody>
+                                            <t t-if="!sumVehicles.length"><tr><td colspan="3" class="tp_empty">No data for this period.</td></tr></t>
+                                            <t t-foreach="sumVehicles" t-as="v" t-key="v.name">
+                                                <tr><td><t t-esc="v.name"/> (<t t-esc="v.enquiry + v.confirmed"/>)</td><td><t t-esc="v.enquiry"/></td><td><t t-esc="v.confirmed"/></td></tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="tp_sum_card">
+                                    <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><b>Top Journey Types</b></div>
+                                    <div class="tp_vj_showing">Showing 1 to <t t-esc="sumJourneyNotSet.enquiry + sumJourneyNotSet.confirmed ? 1 : 0"/> of <t t-esc="sumJourneyNotSet.enquiry + sumJourneyNotSet.confirmed ? 1 : 0"/> entries</div>
+                                    <table class="tp_table tp_sum_table">
+                                        <thead><tr><th></th><th>ENQUIRY</th><th>CONFIRMED</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>Not Set (<t t-esc="sumJourneyNotSet.enquiry + sumJourneyNotSet.confirmed"/>)</td><td><t t-esc="sumJourneyNotSet.enquiry"/></td><td><t t-esc="sumJourneyNotSet.confirmed"/></td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
                     <!-- ═══════════ FOLLOWUPS ═══════════ -->
                     <t t-if="state.activePage === 'followups'">
                         <div class="tp_fu_top">

@@ -79,7 +79,7 @@ const SIDEBAR_ITEMS = [
     {
         key: 'reports', label: 'Reports', icon: 'chart', children: [
             { heading: 'Performance & Sales' },
-            { label: 'Summary' }, { label: 'Margin & Profitability' }, { label: 'Customer Performance' },
+            { label: 'Summary', target: 'report_summary' }, { label: 'Margin & Profitability' }, { label: 'Customer Performance' },
             { label: 'Conversion Rates' }, { label: 'Volume & Passengers' }, { label: 'Sales Pipeline' },
             { label: 'Order Graphs' }, { label: 'Regional' }, { label: 'Traffic Source' },
             { heading: 'Operations' },
@@ -381,6 +381,7 @@ export class TransportersShell extends Component {
         if (key === 'orders') return this.fetchOrders();
         if (key === 'repeats') return;
         if (key === 'followups') return this.fetchFollowups();
+        if (key === 'report_summary') return this.fetchReportSummary();
         if (key === 'order_new') {
             if (!this.state.vehiclesRows.length) await this.fetchVehicles();
             if (!this.state.driversRows.length) await this.fetchDrivers();
@@ -830,6 +831,222 @@ export class TransportersShell extends Component {
             salesperson: [], tagsMode: 'any', tags: '', customer: '', instantPriced: '',
         };
         this.state.ordersPage = 1;
+    }
+
+    // ── Reports > Summary: headline KPIs vs the previous period, period graph, period stats,
+    //    sales staff performance and top vehicle / journey types, as on the reference. ──
+    async fetchReportSummary() {
+        const orders = await this.orm.searchRead('transporters.order', [],
+            ['name', 'customer_id', 'state', 'stage', 'create_date', 'amount_total', 'amount_paid', 'user_id', 'leg_ids'], { limit: 5000 });
+        const ids = orders.reduce((acc, o) => acc.concat(o.leg_ids || []), []);
+        const legs = ids.length ? await this.orm.searchRead('transporters.order.leg', [['id', 'in', ids]], ['order_id', 'vehicle_type'], { limit: 10000 }) : [];
+        this.state.sumOrders = orders.map((o) => ({ ...o, created: o.create_date ? new Date(o.create_date.replace(' ', 'T') + 'Z') : null }));
+        const vt = {};
+        legs.forEach((l) => { if (l.order_id && l.vehicle_type) vt[l.order_id[0]] = l.vehicle_type; });
+        this.state.sumVehicle = vt;
+    }
+
+    get sumPeriod() { return this.state.sumPeriodKey || 'monthly'; }
+
+    setSumPeriod(key) { this.state.sumPeriodKey = key; }
+
+    get sumPeriodLabel() {
+        return { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', fixed: 'Fixed', rolling: 'Rolling' }[this.sumPeriod] || 'Monthly';
+    }
+
+    // Current and previous ranges for the chosen period (local time).
+    get sumRanges() {
+        const now = new Date();
+        const day = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+        const today = day(now, 0);
+        const weekday = (today.getDay() + 6) % 7;
+        const monday = day(today, -weekday);
+        const month = new Date(now.getFullYear(), now.getMonth(), 1);
+        let cur, prev;
+        switch (this.sumPeriod) {
+            case 'daily': cur = [today, day(today, 1)]; prev = [day(today, -1), today]; break;
+            case 'weekly': cur = [monday, day(monday, 7)]; prev = [day(monday, -7), monday]; break;
+            case 'rolling': cur = [day(today, -29), day(today, 1)]; prev = [day(today, -59), day(today, -29)]; break;
+            default: cur = [month, new Date(now.getFullYear(), now.getMonth() + 1, 1)];
+                prev = [new Date(now.getFullYear(), now.getMonth() - 1, 1), month];
+        }
+        return { cur, prev };
+    }
+
+    sumIn(range, o) { return !!o.created && o.created >= range[0] && o.created < range[1]; }
+
+    get sumKpis() {
+        const { cur, prev } = this.sumRanges;
+        const rows = this.state.sumOrders || [];
+        const metric = (fn) => {
+            const c = rows.filter((o) => this.sumIn(cur, o) && fn(o));
+            const p = rows.filter((o) => this.sumIn(prev, o) && fn(o));
+            const amount = c.reduce((s, o) => s + (o.amount_total || 0), 0);
+            const change = p.length ? Math.round(((c.length - p.length) / p.length) * 100) : null;
+            return { n: c.length, amount, prev: p.length, change };
+        };
+        return [
+            { label: 'New enquiries', icon: 'question', ...metric(() => true), sub: true },
+            { label: 'Reservations', icon: 'bookmark', ...metric((o) => o.state === 'unconfirmed') },
+            { label: 'Confirmed', icon: 'check', ...metric((o) => o.state === 'confirmed') },
+            { label: 'Jobs done', icon: 'flag', ...metric((o) => o.state === 'completed') },
+            { label: 'Invoices', icon: 'doc', ...metric((o) => (o.amount_total || 0) > 0) },
+            { label: 'Cancelled', icon: 'cancel', ...metric((o) => o.state === 'cancelled') },
+        ];
+    }
+
+    get sumRangeLabels() {
+        // Reference format: "Tue 1st Dec 2026 → Thu 31st Dec 2026".
+        const ord = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+        const f = (d) => `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${ord(d.getDate())} ${d.toLocaleDateString('en-GB', { month: 'short' })} ${d.getFullYear()}`;
+        const { cur, prev } = this.sumRanges;
+        const end = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+        return { cur: `${f(cur[0])} → ${f(end(cur[1]))}`, prev: `${f(prev[0])} → ${f(end(prev[1]))}` };
+    }
+
+    // Monthly buckets for the period graph (last three months).
+    get sumGraph() {
+        const rows = this.state.sumOrders || [];
+        const now = new Date();
+        const months = [2, 1, 0].map((k) => new Date(now.getFullYear(), now.getMonth() - k, 1));
+        const series = [
+            { key: 'quote', label: 'Quotes', color: '#f0962d', fn: (o) => o.state === 'quote' },
+            { key: 'confirmed', label: 'Confirmed', color: '#22c55e', fn: (o) => o.state === 'confirmed' },
+            { key: 'reserved', label: 'Reserved', color: '#6366f1', fn: (o) => o.state === 'unconfirmed' },
+            { key: 'done', label: 'Jobs Done', color: '#0ea5e9', fn: (o) => o.state === 'completed' },
+        ];
+        const cells = months.map((m) => {
+            const next = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+            const inMonth = rows.filter((o) => this.sumIn([m, next], o));
+            return { label: m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), vals: series.map((s) => inMonth.filter(s.fn).length) };
+        });
+        const max = Math.max(1, ...cells.flatMap((c) => c.vals));
+        return { series, cells, max };
+    }
+
+    // Period graph: a line chart over the last six months, one line per stage, as on the reference.
+    get sumLine() {
+        const rows = this.state.sumOrders || [];
+        const now = new Date();
+        const months = [5, 4, 3, 2, 1, 0].map((k) => new Date(now.getFullYear(), now.getMonth() - k, 1));
+        const series = [
+            { key: 'quote', label: 'Quotes', color: '#5d9cec', fn: (o) => o.state === 'quote' },
+            { key: 'confirmed', label: 'Confirmed', color: '#5cb85c', fn: (o) => o.state === 'confirmed' },
+            { key: 'reserved', label: 'Reserved', color: '#f0ad4e', fn: (o) => o.state === 'unconfirmed' },
+            { key: 'done', label: 'Jobs Done', color: '#3aa05c', fn: (o) => o.state === 'completed' },
+        ];
+        const counts = series.map((s) => months.map((m) => {
+            const next = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+            return rows.filter((o) => this.sumIn([m, next], o) && s.fn(o)).length;
+        }));
+        // Grouped bars: one group per month, one bar per stage, as on the reference chart.
+        const top = Math.max(3, ...counts.flat());
+        const yMax = Math.ceil(top);
+        const x0 = 36, x1 = 513, y0 = 40, y1 = 300;
+        const group = (x1 - x0) / months.length;
+        const barW = (group * 0.7) / series.length;
+        const Y = (v) => y1 - (v / yMax) * (y1 - y0);
+        const ticks = Array.from({ length: yMax + 1 }, (_, i) => ({ label: String(i), y: Y(i) }));
+        // Month name and year on two lines, so the six labels never run into each other.
+        const xs = months.map((m, i) => ({
+            key: m.getFullYear() + '-' + m.getMonth(),
+            month: m.toLocaleDateString('en-GB', { month: 'long' }),
+            year: String(m.getFullYear()),
+            x: x0 + i * group + group / 2,
+        }));
+        // Stacked columns: one column per month, split by stage, as on the reference chart.
+        const colW = group * 0.55;
+        const bars = [];
+        months.forEach((m, mi) => {
+            let base = 0;
+            series.forEach((s, si) => {
+                const v = counts[si][mi];
+                if (!v) return;
+                bars.push({
+                    x: x0 + mi * group + (group - colW) / 2,
+                    y: Y(base + v),
+                    w: colW,
+                    h: Y(base) - Y(base + v),
+                    color: s.color,
+                });
+                base += v;
+            });
+        });
+        return { series, ticks, xs, bars };
+    }
+
+    // Cancelled Reasons rows: cancelled orders in the current period, split into enquiries and confirmed ones.
+    get sumCancelledRows() {
+        const { cur } = this.sumRanges;
+        const rows = (this.state.sumOrders || []).filter((o) => o.state === "cancelled" && this.sumIn(cur, o));
+        const label = (o) => "#" + o.name + " · " + this.m2oName(o.customer_id);
+        const enq = rows.filter((o) => o.stage !== "won").map(label);
+        const conf = rows.filter((o) => o.stage === "won").map(label);
+        const n = Math.max(enq.length, conf.length);
+        return Array.from({ length: n }, (_, i) => ({ enq: enq[i] || "", conf: conf[i] || "" }));
+    }
+
+    get sumPeriodStats() {
+        const rows = this.state.sumOrders || [];
+        const now = new Date();
+        const windows = [['24 Hours', 1], ['7 Days', 7], ['30 Days', 30], ['90 Days', 90]];
+        return windows.map(([label, days]) => {
+            const from = new Date(now.getTime() - days * 86400000);
+            const w = rows.filter((o) => o.created && o.created >= from && o.created <= now);
+            const amt = (list) => list.reduce((s, o) => s + (o.amount_total || 0), 0);
+            const cnt = (fn) => w.filter(fn);
+            const enq = cnt(() => true);
+            return {
+                label, enquiry: enq.length, enquiryAmt: amt(enq),
+                reservations: cnt((o) => o.state === 'unconfirmed').length,
+                confirmed: cnt((o) => o.state === 'confirmed').length,
+                cancelled: cnt((o) => o.state === 'cancelled').length,
+                openQuotes: cnt((o) => o.state === 'quote').length,
+                activeJobs: cnt((o) => o.state === 'confirmed').length,
+                payments: w.reduce((s, o) => s + (o.amount_paid || 0), 0),
+            };
+        });
+    }
+
+    get sumStaff() {
+        const { cur } = this.sumRanges;
+        const rows = (this.state.sumOrders || []).filter((o) => this.sumIn(cur, o));
+        const by = {};
+        rows.forEach((o) => {
+            const name = o.user_id ? o.user_id[1] : 'Unassigned';
+            by[name] = by[name] || { name, enquiry: 0, reservations: 0, confirmed: 0, cancelled: 0, openQuotes: 0, activeJobs: 0 };
+            const r = by[name];
+            r.enquiry += 1;
+            if (o.state === 'unconfirmed') r.reservations += 1;
+            if (o.state === 'confirmed') r.confirmed += 1;
+            if (o.state === 'cancelled') r.cancelled += 1;
+            if (o.state === 'quote') r.openQuotes += 1;
+            if (o.state === 'confirmed') r.activeJobs += 1;
+        });
+        const q = (this.state.sumStaffSearch || '').toLowerCase().trim();
+        return Object.values(by)
+            .filter((r) => !q || r.name.toLowerCase().includes(q))
+            .map((r) => ({ ...r, conversion: r.enquiry ? Math.round((r.confirmed / r.enquiry) * 100) : 0 }));
+    }
+
+    get sumVehicles() {
+        const { cur } = this.sumRanges;
+        const rows = (this.state.sumOrders || []).filter((o) => this.sumIn(cur, o));
+        const vt = this.state.sumVehicle || {};
+        const by = {};
+        rows.forEach((o) => {
+            const v = vt[o.id];
+            if (!v) return;
+            by[v] = by[v] || { name: v, enquiry: 0, confirmed: 0 };
+            if (o.state === 'confirmed' || o.state === 'completed') by[v].confirmed += 1; else by[v].enquiry += 1;
+        });
+        return Object.values(by).sort((a, b) => (b.enquiry + b.confirmed) - (a.enquiry + a.confirmed));
+    }
+
+    get sumJourneyNotSet() {
+        const { cur } = this.sumRanges;
+        const rows = (this.state.sumOrders || []).filter((o) => this.sumIn(cur, o));
+        return { enquiry: rows.filter((o) => o.state !== 'confirmed' && o.state !== 'completed').length, confirmed: rows.filter((o) => o.state === 'confirmed' || o.state === 'completed').length };
     }
 
     // ── Followups: orders grouped by the follow-up stage they need, as on the reference ──
