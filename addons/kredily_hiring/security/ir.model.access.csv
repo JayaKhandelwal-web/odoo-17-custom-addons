@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_kredily_hiring_interview_user,kredily.hiring.interview user,model_kredily_hiring_interview,hr_recruitment.group_hr_recruitment_user,1,1,1,0
+access_kredily_hiring_interview_manager,kredily.hiring.interview manager,model_kredily_hiring_interview,hr_recruitment.group_hr_recruitment_manager,1,1,1,1
+access_kredily_hiring_scorecard_user,kredily.hiring.scorecard user,model_kredily_hiring_scorecard,hr_recruitment.group_hr_recruitment_user,1,1,1,0
+access_kredily_hiring_scorecard_manager,kredily.hiring.scorecard manager,model_kredily_hiring_scorecard,hr_recruitment.group_hr_recruitment_manager,1,1,1,1
