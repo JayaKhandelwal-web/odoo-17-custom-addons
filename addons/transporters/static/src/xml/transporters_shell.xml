@@ -611,7 +611,7 @@
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                                             </label>
                                         </div>
-                                        <table class="tp_table tp_orders_table">
+                                        <div class="tp_orders_scroll"><table class="tp_table tp_orders_table">
                                             <thead>
                                                 <tr>
                                                     <th class="tp_col_checkbox"/>
@@ -639,14 +639,13 @@
                                                         </td>
                                                         <td><span class="tp_link_text">#<t t-esc="row.id"/></span></td>
                                                         <td><span class="tp_link_text"><t t-esc="m2oName(row.customer_id)"/></span></td>
-                                                        <td><t t-esc="m2oName(row.user_id)"/></td>
                                                         <td>
-                                                            <div class="tp_status_stack">
-                                                                <span class="tp_status_pill"><t t-esc="(row.stage || 'enquiry').toUpperCase()"/></span>
-                                                                <span class="tp_status_warn">⚠ <t t-esc="daysInStage(row)"/></span>
-                                                                <span t-attf-class="tp_status_pill tp_status_pill_outline {{ row.is_opened ? 'tp_status_pill_opened' : '' }}"><t t-esc="openedLabel(row)"/></span>
+                                                            <div class="tp_sales_stack">
+                                                                <span class="tp_status_pill tp_stage_pill"><t t-esc="(row.stage || 'enquiry').toUpperCase()"/></span>
+                                                                <span class="tp_days_stage"><t t-esc="daysInStage(row)"/> in stage</span>
                                                             </div>
                                                         </td>
+                                                        <td><span class="tp_state_btn"><t t-esc="stateLabel(row.state)"/></span></td>
                                                         <td>
                                                             <div class="tp_journey_cell">
                                                                 <div class="tp_journey_line tp_journey_line_bold"><t t-esc="row.pickup_location || 'N/A'"/></div>
@@ -654,13 +653,11 @@
                                                                 <div t-if="vehicleLabel(row)" class="tp_journey_line">Vehicle: <t t-esc="vehicleLabel(row)"/></div>
                                                             </div>
                                                         </td>
-                                                        <td><t t-esc="formatTravelDate(row) || row.travel_date"/></td>
+                                                        <td class="tp_bold_cell"><t t-esc="formatTravelDate(row) || row.travel_date || 'N/A'"/></td>
                                                         <td><t t-esc="cargoLabel(row)"/></td>
                                                         <td><t t-esc="valueLabel(row)"/></td>
                                                         <td><t t-esc="staffLabel(row)"/></td>
-                                                        <td class="tp_col_star">
-                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9"/></svg>
-                                                        </td>
+                                                        <td class="tp_col_star"></td>
                                                         <td class="tp_col_actions">
                                                             <button type="button" class="tp_row_action_btn tp_row_action_edit" title="Edit" t-on-click="(ev) => this.onEditOrderRow(row.id, ev)">
                                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
@@ -672,7 +669,8 @@
                                                     </tr>
                                                 </t>
                                             </tbody>
-                                            <tfoot>
+                                        </table></div>
+                                        <table class="tp_table tp_orders_table tp_orders_foot"><tbody>
                                                 <tr>
                                                     <th class="tp_col_checkbox"/>
                                                     <th>ID</th>
@@ -687,7 +685,7 @@
                                                     <th class="tp_col_star"/>
                                                     <th class="tp_col_actions"/>
                                                 </tr>
-                                            </tfoot>
+                                            </tbody>
                                         </table>
                                         <div class="tp_table_pagination">
                                             <span class="tp_pg_info">Showing <t t-esc="ordersFromRecord"/> to <t t-esc="ordersToRecord"/> of <t t-esc="ordersTotal"/> entries<t t-if="ordersAllTotal !== ordersTotal"> (filtered from <t t-esc="ordersAllTotal"/> total entries)</t></span>
@@ -705,18 +703,287 @@
                         </t>
                     </t>
 
+                    <!-- ═══════════ FOLLOWUPS ═══════════ -->
+                    <t t-if="state.activePage === 'followups'">
+                        <div class="tp_fu_top">
+                            <h2 class="tp_fu_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/><circle cx="17" cy="8" r="2.8"/><path d="M16.5 13.6c3 .2 5 2.6 5 5.4"/></svg>Followups</h2>
+                            <div class="tp_fu_top_right">
+                                <select class="tp_fu_select tp_fu_stage" t-on-change="setFollowupsStage">
+                                    <t t-foreach="followupsStages" t-as="st" t-key="st.key">
+                                        <option t-att-value="st.key" t-att-selected="(state.followupsStage || 'all') === st.key"><t t-esc="st.label"/><t t-if="st.key !== 'all'"> (<t t-esc="st.count"/>)</t></option>
+                                    </t>
+                                </select>
+                                <a class="tp_fu_gear" href="javascript:;" title="Followup stages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+                                <select class="tp_fu_select tp_fu_staff" t-on-change="setFollowupsStaff">
+                                    <option value="mine" t-att-selected="(state.followupsStaff || 'mine') === 'mine'">My orders</option>
+                                    <option value="all" t-att-selected="state.followupsStaff === 'all'">All staff</option>
+                                    <t t-foreach="followupsStaffOptions" t-as="sn" t-key="sn">
+                                        <option t-att-value="sn" t-att-selected="state.followupsStaff === sn"><t t-esc="sn"/></option>
+                                    </t>
+                                </select>
+                                <button type="button" class="tp_fu_bulk" t-att-disabled="followupsSelectedCount ? null : 'disabled'" t-on-click="openFuBulk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Bulk Send<t t-if="followupsSelectedCount"> (<t t-esc="followupsSelectedCount"/>)</t></button>
+                            </div>
+                        </div>
+                        <div class="tp_table_outer">
+                            <div class="tp_table_card tp_fu_box">
+                                <div class="tp_table_scroll">
+                                    <div class="tp_table_inner">
+                                        <div class="tp_table_controls tp_fu_controls">
+                                            <label>Show
+                                                <select class="tp_fu_size" t-on-change="setFollowupsSize">
+                                                    <option value="10" t-att-selected="(state.followupsPageSize || 25) === 10">10</option>
+                                                    <option value="25" t-att-selected="(state.followupsPageSize || 25) === 25">25</option>
+                                                    <option value="50" t-att-selected="(state.followupsPageSize || 25) === 50">50</option>
+                                                    <option value="100" t-att-selected="(state.followupsPageSize || 25) === 100">100</option>
+                                                </select>
+                                                entries
+                                            </label>
+                                            <div t-if="followupsSelectedCount" class="tp_fu_bulk_set">
+                                                <span class="tp_fu_sel_lbl"><t t-esc="followupsSelectedCount"/> selected — set to:</span>
+                                                <button type="button" class="tp_fu_chan" t-on-click="() => this.setFuBulkChannel('email')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>Email</button>
+                                                <button type="button" class="tp_fu_chan" t-on-click="() => this.setFuBulkChannel('sms')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>SMS</button>
+                                                <button type="button" class="tp_fu_chan" t-on-click="() => this.setFuBulkChannel('none')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>None</button>
+                                            </div>
+                                            <label class="tp_search_label">Search:
+                                                <input type="text" placeholder="Search" t-att-value="state.followupsSearch || ''" t-on-input="setFollowupsSearch"/>
+                                            </label>
+                                        </div>
+                                        <table class="tp_table tp_fu_table">
+                                            <thead>
+                                                <tr>
+                                                    <th class="tp_col_checkbox"><input type="checkbox" t-on-change="toggleFollowupAll"/></th>
+                                                    <th>ACTION</th>
+                                                    <th>CUSTOMER / ORDER</th>
+                                                    <th>STATUS</th>
+                                                    <th>PRICE</th>
+                                                    <th>PAID</th>
+                                                    <th>BALANCE</th>
+                                                    <th>DRIVERS</th>
+                                                    <th>RECENT ACTIVITY</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <t t-if="!followupsPaged.length">
+                                                    <tr><td colspan="9" class="tp_empty">No data available in table</td></tr>
+                                                </t>
+                                                <t t-foreach="followupsPaged" t-as="fr" t-key="fr.id">
+                                                    <tr>
+                                                        <td class="tp_col_checkbox"><input type="checkbox" t-att-checked="isFollowupSelected(fr.id)" t-on-change="(ev) => this.toggleFollowup(fr.id, ev)"/></td>
+                                                        <td><button type="button" t-attf-class="tp_fu_act {{ (state.fuChannelMap || {})[fr.id] === 'email' ? 'tp_fu_act_email' : ((state.fuChannelMap || {})[fr.id] === 'sms' ? 'tp_fu_act_sms' : '') }}"><t t-if="(state.fuChannelMap || {})[fr.id] === 'email'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>Email</t><t t-elif="(state.fuChannelMap || {})[fr.id] === 'sms'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>SMS</t><t t-else="">— —</t></button></td>
+                                                        <td>
+                                                            <div class="tp_fu_cust"><t t-esc="m2oName(fr.customer_id)"/></div>
+                                                            <div class="tp_fu_ord">#<t t-esc="fr.name"/></div>
+                                                        </td>
+                                                        <td><span class="tp_fu_status"><t t-esc="stateLabel(fr.state)"/></span></td>
+                                                        <td class="tp_fu_money"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_total || 0)"/> INR</td>
+                                                        <td class="tp_fu_money"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_paid || 0)"/> INR</td>
+                                                        <td class="tp_fu_money"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_due || 0)"/> INR</td>
+                                                        <td class="tp_fu_driver"><t t-if="fr.driver"><t t-esc="fr.driver"/></t><t t-else="">No driver</t></td>
+                                                        <td class="tp_fu_act_cell">
+                                                            <span class="tp_fu_act_txt"><t t-if="(state.fuCallLogs || {})[fr.id]">Call logged</t><t t-else="">No activity</t></span>
+                                                            <span class="tp_fu_icons">
+                                                                <button type="button" t-attf-class="tp_fu_icon {{ state.fuExpanded === fr.id ? 'tp_fu_icon_on' : '' }}" title="Expand details" t-on-click="() => this.toggleFuExpand(fr.id)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                                                                <button type="button" t-attf-class="tp_fu_icon tp_fu_icon_phone {{ state.fuCall === fr.id ? 'tp_fu_icon_phone_on' : '' }}" title="Phone / call" t-on-click="() => this.toggleFuCall(fr.id)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></button>
+                                                                <button type="button" class="tp_fu_icon" title="Email customer" t-on-click="() => this.openFuEmail(fr)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg></button>
+                                                                <button type="button" class="tp_fu_icon" title="Open order" t-on-click="() => this.openRecordDialog('transporters.order', fr.id)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                    <t t-if="state.fuExpanded === fr.id">
+                                                        <tr class="tp_fu_panel_row"><td colspan="9">
+                                                            <div class="tp_fu_panel">
+                                                                <div class="tp_fu_cols">
+                                                                    <div class="tp_fu_col">
+                                                                        <div class="tp_fu_head tp_fu_head_i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Order #<t t-esc="fr.name"/> — <span class="tp_fu_code"><t t-esc="m2oName(fr.customer_id)"/></span></div>
+                                                                        <div class="tp_fu_k">Tags</div>
+                                                                        <input type="text" class="tp_fu_tag_input" placeholder="Add a tag and press Save tags" t-att-value="state.fuTagText || ''" t-on-input="setFuTagText"/>
+                                                                        <div class="tp_fu_tag_chips"><t t-foreach="fuTagsFor(fr.id)" t-as="tg" t-key="tg_index"><span class="tp_fu_chip"><t t-esc="tg"/></span></t></div>
+                                                                        <button type="button" class="tp_fu_save_tags" t-on-click="() => this.saveFuTags(fr.id)">Save tags</button>
+                                                                        <table class="tp_fu_kv">
+                                                                            <tr><td>Customer</td><td><t t-esc="m2oName(fr.customer_id)"/></td></tr>
+                                                                            <tr><td>Status</td><td><span class="tp_fu_status"><t t-esc="stateLabel(fr.state)"/></span></td></tr>
+                                                                            <tr><td>Created</td><td><t t-esc="fuCreatedLabel(fr)"/></td></tr>
+                                                                        </table>
+                                                                        <div class="tp_fu_fin">
+                                                                            <div class="tp_fu_k">Financials</div>
+                                                                            <div class="tp_fu_fin_row">
+                                                                                <div><div class="tp_fu_k2">Total Price</div><div class="tp_fu_fin_v"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_total || 0)"/> INR</div></div>
+                                                                                <div><div class="tp_fu_k2">Balance</div><div class="tp_fu_fin_v tp_fu_green"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_due || 0)"/> INR</div></div>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="tp_fu_col">
+                                                                        <div class="tp_fu_head tp_fu_head_g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Drivers</div>
+                                                                        <div class="tp_fu_it"><t t-if="fr.driver"><t t-esc="fr.driver"/></t><t t-else="">No drivers assigned yet</t></div>
+                                                                    </div>
+                                                                    <div class="tp_fu_col">
+                                                                        <div class="tp_fu_head tp_fu_head_i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>Notes (<t t-esc="fuNotesFor(fr.id).length"/>)</div>
+                                                                        <textarea class="tp_fu_note_ta" rows="3" placeholder="Add an internal note…" t-att-value="state.fuNoteText || ''" t-on-input="setFuNoteText"/>
+                                                                        <button type="button" class="tp_fu_save_note" t-on-click="() => this.saveFuNote(fr.id)">Save note</button>
+                                                                        <div t-if="!fuNotesFor(fr.id).length" class="tp_fu_it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg> No notes yet</div>
+                                                                        <t t-foreach="fuNotesFor(fr.id)" t-as="nt" t-key="nt_index"><div class="tp_fu_note_item"><t t-esc="nt"/></div></t>
+                                                                        <hr class="tp_fu_hr"/>
+                                                                        <button type="button" class="tp_fu_open_full" t-on-click="() => this.openRecordDialog('transporters.order', fr.id)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Open Full Order</button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </td></tr>
+                                                    </t>
+                                                </t>
+                                            </tbody>
+                                            <tfoot>
+                                                <tr>
+                                                    <th class="tp_col_checkbox"/>
+                                                    <th>ACTION</th>
+                                                    <th>CUSTOMER / ORDER</th>
+                                                    <th>STATUS</th>
+                                                    <th>PRICE</th>
+                                                    <th>PAID</th>
+                                                    <th>BALANCE</th>
+                                                    <th>DRIVERS</th>
+                                                    <th>RECENT ACTIVITY</th>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                        <div class="tp_table_pagination">
+                                            <span class="tp_pg_info">Showing <t t-esc="followupsFrom"/> to <t t-esc="followupsTo"/> of <t t-esc="followupsFiltered.length"/> entries</span>
+                                            <div class="tp_pg_buttons">
+                                                <button type="button" class="tp_pg_btn" t-att-disabled="(state.followupsPage || 1) &lt;= 1 ? 'disabled' : null" t-on-click="prevFollowupsPage">Previous</button>
+                                                <button type="button" class="tp_pg_btn tp_pg_btn_active"><t t-esc="followupsCurrentPage"/></button>
+                                                <button type="button" class="tp_pg_btn" t-att-disabled="(state.followupsPage || 1) &gt;= followupsTotalPages ? 'disabled' : null" t-on-click="nextFollowupsPage">Next</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- Followups "Send Email" dialog, opened by the envelope button on a row -->
+                    <t t-if="state.fuEmail and fuEmailRow">
+                        <div class="tp_fu_modal_back" t-on-click="closeFuEmail"></div>
+                        <div class="tp_fu_mail" role="dialog">
+                            <div class="tp_fu_mail_main">
+                                <div class="tp_fu_modal_head">
+                                    <span class="tp_fu_modal_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>Send Email</span>
+                                    <button type="button" class="tp_fu_modal_x" title="Close" t-on-click="closeFuEmail">×</button>
+                                </div>
+                                <div class="tp_fu_mail_body">
+                                    <div class="tp_fu_mail_row">
+                                        <div class="tp_fu_modal_lbl">To</div>
+                                        <label class="tp_fu_mail_cc"><input type="checkbox" t-att-checked="(state.fuEmailDraft || {}).cc" t-on-change="(ev) => this.setFuEmailField('cc', ev)"/> CC</label>
+                                    </div>
+                                    <div class="tp_fu_mail_to">
+                                        <input type="checkbox" checked="checked" class="tp_fu_mail_chk"/>
+                                        <input type="email" class="tp_fu_mail_input" placeholder="No email address on this order" t-att-value="(state.fuEmailDraft || {}).to || ''" t-on-input="(ev) => this.setFuEmailField('to', ev)"/>
+                                    </div>
+                                    <div t-if="(state.fuEmailDraft || {}).cc" class="tp_fu_mail_to">
+                                        <span class="tp_fu_cc_ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M8 10.5a2 2 0 1 0 0 3"/><path d="M14 10.5a2 2 0 1 0 0 3"/></svg></span>
+                                        <input type="email" class="tp_fu_mail_input" placeholder="CC email address" t-att-value="(state.fuEmailDraft || {}).ccTo || ''" t-on-input="(ev) => this.setFuEmailField('ccTo', ev)"/>
+                                    </div>
+                                    <div class="tp_fu_modal_lbl">Subject</div>
+                                    <input type="text" class="tp_fu_mail_input" t-att-value="(state.fuEmailDraft || {}).subject || ''" t-on-input="(ev) => this.setFuEmailField('subject', ev)"/>
+                                    <div class="tp_fu_modal_lbl">Message</div>
+                                    <textarea class="tp_fu_mail_ta" rows="9" t-att-value="(state.fuEmailDraft || {}).body || ''" t-on-input="(ev) => this.setFuEmailField('body', ev)"></textarea>
+                                    <div class="tp_fu_mail_meta"><span><t t-esc="fuEmailWordCount"/> words</span><span>Type <b>/</b> for variables · Ctrl+Enter to send</span></div>
+                                    <button type="button" class="tp_fu_vars_btn">Show email variables</button>
+                                    <div class="tp_fu_modal_lbl">Add Tag</div>
+                                    <div class="tp_fu_mail_hint">Added to the order when this is sent. Search existing tags, or type a new one.</div>
+                                    <input type="text" class="tp_fu_mail_input" t-att-value="(state.fuEmailDraft || {}).tag || ''" t-on-input="(ev) => this.setFuEmailField('tag', ev)"/>
+                                    <label class="tp_fu_mail_opt"><input type="checkbox" t-att-checked="(state.fuEmailDraft || {}).orderLink !== false" t-on-change="(ev) => this.setFuEmailField('orderLink', ev)"/> Order Link</label>
+                                    <label class="tp_fu_mail_opt"><input type="checkbox" t-att-checked="(state.fuEmailDraft || {}).attach !== false" t-on-change="(ev) => this.setFuEmailField('attach', ev)"/> Attach Order</label>
+                                </div>
+                                <div class="tp_fu_mail_foot">
+                                    <button type="button" class="tp_fu_mail_send" t-on-click="() => this.saveFuEmail(fuEmailRow.id)">Send</button>
+                                    <button type="button" class="tp_fu_mail_close" t-on-click="closeFuEmail">Close</button>
+                                </div>
+                            </div>
+                            <div class="tp_fu_mail_side">
+                                <div class="tp_fu_side_head"><span>Recent emails</span><button type="button" class="tp_fu_modal_x" title="Close" t-on-click="closeFuEmail">×</button></div>
+                                <t t-if="!fuEmailsFor(fuEmailRow.id).length"><div class="tp_fu_side_empty">No previous emails on this order.</div></t>
+                                <t t-foreach="fuEmailsFor(fuEmailRow.id)" t-as="em" t-key="em_index">
+                                    <div class="tp_fu_side_item"><div><t t-esc="em.subject"/></div><div class="tp_fu_side_meta"><t t-esc="em.to"/> · <t t-esc="em.when"/> · not sent</div></div>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- Followups "Bulk Send" dialog -->
+                    <t t-if="state.fuBulkOpen">
+                        <div class="tp_fu_modal_back" t-on-click="closeFuBulk"></div>
+                        <div class="tp_fu_modal tp_fu_bulk_modal" role="dialog">
+                            <div class="tp_fu_modal_head">
+                                <span class="tp_fu_modal_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Bulk Send</span>
+                                <button type="button" class="tp_fu_modal_x" title="Close" t-on-click="closeFuBulk">×</button>
+                            </div>
+                            <div class="tp_fu_modal_body">
+                                <div class="tp_fu_bulk_groups">
+                                    <t t-foreach="fuBulkGroups" t-as="g" t-key="g.key">
+                                        <div><b><t t-esc="g.n"/></b> orders → <t t-esc="g.label"/></div>
+                                    </t>
+                                </div>
+                                <t t-if="fuBulkGroups.length === 1 and fuBulkGroups[0].key === 'none'">
+                                    <div class="tp_fu_bulk_hint">Choose Email or SMS for the selected orders first, using the buttons above the table.</div>
+                                </t>
+                                <t t-else="">
+                                    <div class="tp_fu_modal_lbl">Message</div>
+                                    <textarea class="tp_fu_modal_ta" rows="5" placeholder="Type your message (use placeholders such as [CUSTOMER_NAME])" t-att-value="state.fuBulkText || ''" t-on-input="setFuBulkText"></textarea>
+                                </t>
+                                <div t-if="state.fuBulkNotice" class="tp_fu_bulk_notice"><t t-esc="state.fuBulkNotice"/></div>
+                            </div>
+                            <div class="tp_fu_bulk_foot">
+                                <button type="button" class="tp_fu_mail_close" t-on-click="closeFuBulk">Cancel</button>
+                                <button type="button" class="tp_fu_mail_send" t-att-disabled="fuBulkGroups.length === 1 and fuBulkGroups[0].key === 'none' ? 'disabled' : null" t-on-click="confirmFuBulk">Confirm send</button>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- Followups "Call" dialog, opened by the phone button on a row -->
+                    <t t-if="state.fuCall and fuCallRow">
+                        <div class="tp_fu_modal_back" t-on-click="closeFuCall"></div>
+                        <div class="tp_fu_modal" role="dialog">
+                            <div class="tp_fu_modal_head">
+                                <span class="tp_fu_modal_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Call</span>
+                                <button type="button" class="tp_fu_modal_x" title="Close" t-on-click="closeFuCall">×</button>
+                            </div>
+                            <div class="tp_fu_modal_body">
+                                <div class="tp_fu_modal_order"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Order #<t t-esc="fuCallRow.name"/> — <span class="tp_fu_code"><t t-esc="m2oName(fuCallRow.customer_id)"/></span></div>
+                                <div t-if="fuCallRow.passenger_phone" class="tp_fu_modal_phone"><t t-esc="fuCallRow.passenger_phone"/></div>
+                                <div t-else="" class="tp_fu_modal_phone tp_fu_modal_nophone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="8"/></svg>No phone number on this order</div>
+                                <hr class="tp_fu_hr"/>
+                                <label class="tp_fu_modal_lbl">Log a call</label>
+                                <textarea class="tp_fu_modal_ta" rows="5" placeholder="Record the call result, e.g. spoke to the customer, asked to think about it…" t-att-value="state.fuCallText || ''" t-on-input="setFuCallText"></textarea>
+                                <button type="button" class="tp_fu_save_call" t-on-click="() => this.saveFuCall(fuCallRow.id)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Save call log</button>
+                            </div>
+                        </div>
+                    </t>
+
                     <!-- ═══════════ REPEATS ═══════════ -->
                     <t t-if="state.activePage === 'repeats'">
-                        <div class="tp_orders_header">
+                        <div t-if="!state.repeatsCreateOpen" class="tp_orders_header">
                             <div>
                                 <h2>Repeat jobs</h2>
                                 <div class="tp_orders_subtitle">Recurring orders generated on a schedule.</div>
                             </div>
                             <div class="tp_orders_header_right">
-                                <button type="button" class="tp_btn_amber">+ Add repeat</button>
+                                <button type="button" class="tp_btn_amber" t-on-click="openRepeatCreate">+ Add repeat</button>
                             </div>
                         </div>
-                        <div class="tp_table_outer">
+                        <div t-if="state.repeatsCreateOpen" class="tp_rep_create">
+                            <t t-if="!state.repeatsTemplates.length">
+                                <div class="tp_at_err tp_rep_err">
+                                    <span>You must make a template before setting up repeats.<br/>
+                                        <a href="javascript:;" class="tp_rep_link" t-on-click="goToNewOrder">Make an order</a> as normal, then click edit and change the status to "Template"</span>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="tp_rep_hint">Choose a template order to repeat:</div>
+                                <t t-foreach="state.repeatsTemplates" t-as="tpl" t-key="tpl.id">
+                                    <div class="tp_rep_tpl" t-on-click="() => this.openRecordDialog('transporters.order', tpl.id)"><t t-esc="tpl.name"/> · <t t-esc="m2oName(tpl.customer_id)"/></div>
+                                </t>
+                            </t>
+                        </div>
+                        <div t-if="!state.repeatsCreateOpen" class="tp_table_outer">
                             <div class="tp_table_card tp_repeats_box">
                                 <div class="tp_table_scroll">
                                     <div class="tp_table_inner">
@@ -726,11 +993,12 @@
                                                     <option value="10">10</option>
                                                     <option value="25">25</option>
                                                     <option value="50">50</option>
+                                                    <option value="100">100</option>
                                                 </select>
                                                 entries
                                             </label>
                                             <label class="tp_search_label">Search:
-                                                <input type="text"/>
+                                                <input type="text" placeholder="Search"/>
                                             </label>
                                         </div>
                                         <table class="tp_table">
@@ -861,9 +1129,7 @@
                                 <div class="tp_neworder_card_title"><svg class="tp_neworder_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L4 21h16L16 3z"/><path d="M12 5v2M12 10v3M12 16v3"/></svg>Itinerary</div>
                                 <div class="tp_neworder_card_actions">
                                     <button type="button" class="tp_btn_outline" t-on-click="openLineForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg>Add product</button>
-                                    <button type="button" class="tp_btn_outline tp_neworder_leg_btn" t-on-click="openLegForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add transport leg</button>
-                                    <a href="javascript:;" class="tp_neworder_viewroute" t-on-click="viewRoute">View Route</a>
-                                </div>
+                                    <button type="button" class="tp_btn_outline tp_neworder_leg_btn" t-on-click="openLegForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add transport leg</button>                                </div>
                             </div>
 
                             <div t-if="!orderNewHasItinerary and !state.orderNewLegFormOpen and !state.orderNewLineFormOpen" class="tp_neworder_empty">
@@ -871,46 +1137,60 @@
                                 <div>No transport legs or products yet — they'll be saved together with the order.</div>
                             </div>
 
-                            <t t-if="state.orderNewDraft.legs.length">
+                            <div t-if="orderNewHasItinerary" class="tp_itin_table">
+                                <div class="tp_itin_head">
+                                    <span class="tp_itin_span3">ITEM</span>
+                                    <span>PRICE</span>
+                                    <span>VAT</span>
+                                    <span>TOTAL</span>
+                                    <span class="tp_itin_act_h">ACTIONS</span>
+                                </div>
                                 <t t-foreach="state.orderNewDraft.legs" t-as="leg" t-key="leg_index">
-                                    <div class="tp_neworder_itin_row">
-                                        <div class="tp_neworder_itin_main">
-                                            <span class="tp_neworder_itin_badge">Leg <t t-esc="leg_index + 1"/></span>
-                                            <span class="tp_neworder_itin_text"><t t-esc="leg.pickup_location || 'N/A'"/> → <t t-esc="leg.drop_location || 'N/A'"/></span>
-                                            <span t-if="leg.travel_date" class="tp_neworder_itin_sub"><t t-esc="leg.travel_date"/><t t-if="leg.travel_time"> · <t t-esc="leg.travel_time"/></t></span>
-                                            <t t-foreach="leg.via_stops || []" t-as="vs" t-key="vs_index"><span class="tp_neworder_itin_sub">Via: <t t-esc="vs.name"/></span></t>
-                                            <span t-if="leg.fixed_end and leg.end_date" class="tp_neworder_itin_sub">Ends: <t t-esc="leg.end_date"/><t t-if="leg.end_time"> · <t t-esc="leg.end_time"/></t></span>
-                                            <span t-if="leg.duration_min" class="tp_neworder_itin_sub"><t t-esc="leg.distance_km"/> km · <t t-esc="leg.duration_min"/> min</span>
-                                            <span t-if="leg.vehicle_type" class="tp_neworder_itin_sub">Vehicle: <t t-esc="leg.vehicle_type"/></span>
-                                            <span t-if="legDriverLabel(leg)" class="tp_neworder_itin_sub">Driver: <t t-esc="legDriverLabel(leg)"/></span>
+                                    <div class="tp_itin_row">
+                                        <div class="tp_itin_item">
+                                            <div class="tp_itin_when"><t t-esc="legDateLabel(leg)"/></div>
+                                            <div class="tp_itin_veh"><t t-if="leg.vehicle_type"><t t-esc="leg.vehicle_type"/></t></div>
+                                            <svg class="tp_itin_car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5z"/><path d="M3 16h18"/><path d="M5 11h14"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>
                                         </div>
-                                        <button type="button" class="tp_neworder_itin_remove" t-on-click="() => this.removeLeg(leg_index)">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                        </button>
+                                        <div class="tp_itin_from"><b>From:</b> <t t-esc="leg.pickup_location || 'N/A'"/>
+                                            <t t-foreach="leg.via_stops || []" t-as="vs" t-key="vs_index"><div class="tp_itin_via">Via: <t t-esc="vs.name"/></div></t>
+                                        </div>
+                                        <div class="tp_itin_to"><b>To:</b> <t t-esc="leg.drop_location || 'N/A'"/></div>
+                                        <div></div>
+                                        <div></div>
+                                        <div class="tp_itin_total"><t t-esc="legTotalLabel(leg)"/></div>
+                                        <div class="tp_itin_actions">
+                                            <button type="button" class="tp_itin_btn tp_itin_edit" title="Edit transport leg" t-on-click="() => this.editLeg(leg_index)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+                                            <button type="button" class="tp_itin_btn tp_itin_del" title="Remove leg" t-on-click="() => this.removeLeg(leg_index)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                                        </div>
                                     </div>
                                 </t>
-                            </t>
 
-                            <t t-if="state.orderNewDraft.lines.length">
                                 <t t-foreach="state.orderNewDraft.lines" t-as="line" t-key="line_index">
-                                    <div class="tp_neworder_itin_row">
-                                        <div class="tp_neworder_itin_main">
-                                            <span class="tp_neworder_itin_badge">Product</span>
-                                            <span class="tp_neworder_itin_text"><t t-esc="line.name"/></span>
-                                            <span class="tp_neworder_itin_sub">Qty <t t-esc="line.quantity"/> × <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(line.price_unit)"/> = <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(lineAmount(line))"/></span>
+                                    <div class="tp_itin_row">
+                                        <div class="tp_itin_item tp_itin_span3">
+                                            <div class="tp_itin_when"><t t-esc="line.name"/></div>
+                                            <div class="tp_itin_veh">Qty <t t-esc="line.quantity"/> × <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(line.price_unit)"/></div>
                                         </div>
-                                        <button type="button" class="tp_neworder_itin_remove" t-on-click="() => this.removeLine(line_index)">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                        </button>
+                                        <div class="tp_itin_total"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(line.price_unit)"/></div>
+                                        <div></div>
+                                        <div class="tp_itin_total"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(lineAmount(line))"/></div>
+                                        <div class="tp_itin_actions">
+                                            <button type="button" class="tp_itin_btn tp_itin_del" title="Remove product" t-on-click="() => this.removeLine(line_index)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                                        </div>
                                     </div>
                                 </t>
-                            </t>
+                                <div class="tp_itin_foot">
+                                    <span>Total</span>
+                                    <span><t t-esc="currencySymbolDisplay"/><t t-esc="itinTotal"/></span>
+                                </div>
+                            </div>
 
                             <!-- ── Add Transport popup (matches reference) ──────── -->
                             <div t-if="state.orderNewLegFormOpen" class="tp_ap_back" t-on-click="cancelLegForm"></div>
                             <div t-if="state.orderNewLegFormOpen" t-attf-class="tp_at_modal {{ state.legMaxed ? 'tp_at_max' : '' }}" role="dialog">
                                 <div class="tp_ap_head">
-                                    <span class="tp_ap_title">Add Transport</span>
+                                    <span class="tp_ap_title" t-esc="state.legEditIndex === null || state.legEditIndex === undefined ? 'Add Transport' : 'Edit Transport'"/>
                                     <span class="tp_ap_head_btns">
                                         <button type="button" class="tp_ap_x" title="Collapse">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -919,6 +1199,12 @@
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                                         </button>
                                     </span>
+                                </div>
+                                <div t-if="legErrors.length" class="tp_at_errs">
+                                    <div t-foreach="legErrors" t-as="err" t-key="err.key" class="tp_at_err">
+                                        <span><t t-esc="err.msg"/></span>
+                                        <button type="button" class="tp_at_err_x" title="Dismiss" t-on-click="() => this.dismissLegError(err.key)">×</button>
+                                    </div>
                                 </div>
                                 <div class="tp_at_body">
                                     <div class="tp_at_main">
@@ -1008,7 +1294,7 @@
                                                         </div>
                                                     </div>
                                                     <label class="tp_at_check"><input type="checkbox" t-att-checked="state.orderNewLegDraft.fixed_end" t-on-change="(ev) => this.onLegDraftCheck('fixed_end', ev)"/> FIXED END TIME</label>
-                                                    <div t-if="state.orderNewLegDraft.fixed_end" class="tp_at_row2">
+                                                    <div t-attf-class="tp_at_row2 tp_shutter {{ state.orderNewLegDraft.fixed_end ? 'open' : '' }}">
                                                         <div class="tp_at_dt">
                                                             <div class="tp_at_lab">END DATE</div>
                                                             <div class="tp_date_wrap">
@@ -1041,40 +1327,71 @@
                                                         </div>
                                                     </div>
                                                     <div class="tp_at_lab">DISTANCE</div>
-                                                    <div class="tp_at_money"><span class="tp_at_ro"><t t-esc="state.orderNewLegDraft.distance_km"/></span><i>KILOMETRE</i></div>
+                                                    <div class="tp_at_money"><input type="text" class="tp_at_ro" t-att-value="state.orderNewLegDraft.distance_km" t-on-input="(ev) => this.onLegDistanceInput(ev)"/><i>KILOMETRE</i></div>
                                                     <div class="tp_at_lab">DURATION</div>
-                                                    <div class="tp_at_money"><span class="tp_at_ro"><t t-esc="legDurationValue"/></span><i>MINUTE</i></div>
+                                                    <div class="tp_at_money"><input type="text" class="tp_at_ro" t-att-value="legDurationLabel" t-on-change="(ev) => this.onLegDurationChange(ev)"/><i>MINUTE</i></div>
                                                     <label class="tp_at_check"><input type="checkbox" t-att-checked="state.orderNewLegDraft.return_journey" t-on-change="(ev) => this.onLegDraftCheck('return_journey', ev)"/> RETURN JOURNEY NEEDED?</label>
+                                                    <div t-attf-class="tp_at_row2 tp_at_row_ret tp_shutter {{ state.orderNewLegDraft.return_journey ? 'open' : '' }}">
+                                                        <div class="tp_at_dt">
+                                                            <div class="tp_at_lab">RETURN START DATE</div>
+                                                            <div class="tp_date_wrap">
+                                                                <input type="text" class="tp_at_input tp_date_input" placeholder="dd/mm/yyyy" t-att-value="state.orderNewLegDraft.return_date" t-on-click="() => this.openJobSheetCal('orderNewLegDraft.return_date')" t-on-focus="() => this.openJobSheetCal('orderNewLegDraft.return_date')" t-on-input="(ev) => this.onLegDraftFieldInput('return_date', ev)"/>
+                                                                <div t-if="state.jobSheetCalField === 'orderNewLegDraft.return_date'" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
+                                                                <t t-if="state.jobSheetCalField === 'orderNewLegDraft.return_date'"><t t-call="tp_jobsheet_cal"/></t>
+                                                            </div>
+                                                        </div>
+                                                        <div class="tp_at_tm">
+                                                            <div class="tp_at_lab">RETURN START TIME</div>
+                                                            <div class="tp_time_wrap">
+                                                                <input type="text" class="tp_at_input" placeholder="0:00" t-att-value="state.orderNewLegDraft.return_time" t-on-click="() => this.openLegTime('return_time')" t-on-focus="() => this.openLegTime('return_time')" t-on-input="(ev) => this.onLegDraftFieldInput('return_time', ev)"/>
+                                                                <t t-if="state.legTimeField === 'return_time'">
+                                                                    <div class="tp_jsx_cal_back" t-on-click="closeLegTime"></div>
+                                                                    <div class="tp_time_pop">
+                                                                        <div class="tp_time_col">
+                                                                            <button type="button" class="tp_time_arr" t-on-click="() => this.stepLegTime('return_time', 'h', 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></button>
+                                                                            <input type="text" class="tp_time_box" t-att-value="legTimeParts('return_time').h" t-on-change="(ev) => this.setLegTimePart('return_time', 'h', ev)"/>
+                                                                            <button type="button" class="tp_time_arr" t-on-click="() => this.stepLegTime('return_time', 'h', -1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+                                                                        </div>
+                                                                        <span class="tp_time_colon">:</span>
+                                                                        <div class="tp_time_col">
+                                                                            <button type="button" class="tp_time_arr" t-on-click="() => this.stepLegTime('return_time', 'm', 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></button>
+                                                                            <input type="text" class="tp_time_box" t-att-value="legTimeParts('return_time').m" t-on-change="(ev) => this.setLegTimePart('return_time', 'm', ev)"/>
+                                                                            <button type="button" class="tp_time_arr" t-on-click="() => this.stepLegTime('return_time', 'm', -1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+                                                                        </div>
+                                                                    </div>
+                                                                </t>
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                             <div class="tp_at_bottom">
                                                 <div class="tp_at_col">
-                                                    <div class="tp_at_lab">VEHICLE TYPE</div>
+                                                    <div class="tp_at_lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5z"/><path d="M3 16h18"/><path d="M5 11h14"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>VEHICLE</div>
+                                                    <div class="tp_at_lab2">VEHICLE TYPE</div>
                                                     <select class="tp_at_input" t-on-change="(ev) => this.onLegDraftFieldInput('vehicle_type', ev)">
                                                         <option value="">Select...</option>
                                                         <t t-foreach="vehicleTypeChoices" t-as="vt" t-key="vt">
                                                             <option t-att-value="vt" t-att-selected="state.orderNewLegDraft.vehicle_type === vt"><t t-esc="vt"/></option>
                                                         </t>
                                                     </select>
-                                                    <div class="tp_at_lab2">BASE LOCATION</div>
-                                                    <select class="tp_at_input" t-on-change="(ev) => this.onLegDraftFieldInput('base_location', ev)">
-                                                        <option value="">No base</option>
-                                                    </select>
                                                 </div>
                                                 <div class="tp_at_col">
-                                                    <div class="tp_at_lab">PRICE</div>
+                                                    <div class="tp_at_lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>PRICE</div>
                                                     <div class="tp_at_lab2">JOURNEY PRICE</div>
                                                     <div class="tp_at_pricerow">
-                                                        <input type="number" step="0.01" class="tp_at_input" t-att-value="state.orderNewLegDraft.journey_price" t-on-input="(ev) => this.onLegDraftFieldInput('journey_price', ev)"/>
-                                                        <button type="button" class="tp_at_icon_btn" title="Journey pricing (calculator not connected in this app yet)" disabled="disabled">
-                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="16" y2="18"/></svg>
-                                                        </button>
-                                                        <button type="button" class="tp_at_icon_btn" title="Print journey" t-on-click="printLegJourney"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
+                                                        <input type="text" inputmode="decimal" class="tp_at_input" placeholder="0.00" t-att-value="state.orderNewLegDraft.journey_price" t-on-input="(ev) => this.onLegDraftFieldInput('journey_price', ev)" t-on-change="formatLegJourneyPrice"/>
+                                                        <button type="button" class="tp_at_icon_btn" title="Refresh price (formats to 2 decimals)" t-on-click="formatLegJourneyPrice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg></button>
+                                                        <button type="button" class="tp_at_icon_btn" title="Help" t-on-click="() => {}">?</button>
                                                     </div>
                                                 </div>
                                                 <div class="tp_at_col tp_at_notes">
-                                                    <div class="tp_at_lab tp_at_notes_head"><span>TRANSPORT NOTES</span><button type="button" class="tp_at_icon_btn tp_at_expand" title="Maximize" t-on-click="toggleLegMax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button></div>
-                                                    <textarea rows="3" t-on-input="(ev) => this.onLegDraftFieldInput('notes', ev)"><t t-esc="state.orderNewLegDraft.notes"/></textarea>
+                                                    <div class="tp_at_lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>TRANSPORT NOTES</div>
+                                                    <div class="tp_at_lab2 tp_at_lab2_spacer">&#160;</div>
+                                                    <div class="tp_notes_wrap">
+                                                        <textarea rows="3" t-att-value="state.orderNewLegDraft.notes" t-on-input="(ev) => this.onLegDraftFieldInput('notes', ev)"></textarea>
+                                                        <button type="button" class="tp_notes_expand" title="Expand notes" t-on-click="openLegNotesFull"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1105,8 +1422,12 @@
                                     </div>
                                     <div t-foreach="legSearchResults.items" t-as="p" t-key="p.key" class="tp_at_searchres_item" t-on-click="() => this.pickLegLoc(legSearchResults.field, legSearchResults.key, p)"><t t-esc="p.name"/></div>
                                 </div>
+                                <div t-if="state.legNotesFull" class="tp_notes_full">
+                                    <button type="button" class="tp_notes_shrink" title="Minimise notes" t-on-click="closeLegNotesFull"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+                                    <textarea class="tp_notes_full_ta" t-att-value="state.orderNewLegDraft.notes" t-on-input="(ev) => this.onLegDraftFieldInput('notes', ev)"></textarea>
+                                </div>
                                 <div class="tp_at_foot">
-                                    <button type="button" class="tp_at_confirm" t-on-click="saveLegForm">Confirm</button>
+                                    <button type="button" t-attf-class="tp_at_confirm {{ state.legSaving ? 'tp_at_confirm_loading' : '' }}" t-att-disabled="state.legSaving ? 'disabled' : null" t-on-click="saveLegForm"><t t-if="state.legSaving">Loading...</t><t t-else="">Confirm</t></button>
                                     <button type="button" class="tp_at_cancel" t-on-click="cancelLegForm">Cancel</button>
                                 </div>
                             </div>

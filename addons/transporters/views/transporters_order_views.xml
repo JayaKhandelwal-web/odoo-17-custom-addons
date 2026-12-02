@@ -87,7 +87,6 @@
                                     <field name="travel_date"/>
                                     <field name="travel_time"/>
                                     <field name="vehicle_type" optional="show"/>
-                                    <field name="base_location" optional="hide"/>
                                     <field name="fixed_end" optional="show"/>
                                     <field name="end_date" optional="show"/>
                                     <field name="end_time" optional="show"/>

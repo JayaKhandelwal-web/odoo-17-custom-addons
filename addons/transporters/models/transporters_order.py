@@ -62,6 +62,7 @@ class TransportersOrder(models.Model):
         ('confirmed', 'Confirmed'),
         ('completed', 'Completed'),
         ('cancelled', 'Cancelled'),
+        ('template', 'Template'),
     ], string='Status', default='quote', tracking=True)
 
     # Sales-pipeline stage for the Orders Kanban board — deliberately separate

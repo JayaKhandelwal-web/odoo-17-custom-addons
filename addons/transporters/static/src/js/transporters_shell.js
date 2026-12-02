@@ -37,7 +37,7 @@ const SIDEBAR_ITEMS = [
             { label: 'View Orders', target: 'orders' },
             { label: 'Add Order', action: 'new_order' },
             { label: 'Repeats', target: 'repeats' },
-            { label: 'Followups' },
+            { label: 'Followups', target: 'followups' },
         ],
     },
     {
@@ -53,7 +53,6 @@ const SIDEBAR_ITEMS = [
             { label: 'Vehicles', target: 'transport' },
             { label: 'Daily Job Sheet', target: 'daily_jobsheet' },
             { label: 'Vehicle Check Forms', target: 'vehicle_checks' },
-            { label: 'Vehicle Checks', target: 'vehicle_checks_review' },
         ],
     },
     {
@@ -86,6 +85,7 @@ const SIDEBAR_ITEMS = [
             { heading: 'Operations' },
             { label: 'Driver Scorecard' }, { label: 'Driver Coverage' }, { label: 'Driver Allocation' },
             { label: 'Change Requests' }, { label: 'Audit Log' }, { label: 'Feedback' }, { label: 'Emails' },
+            { label: 'Email Delivery' },
             { heading: 'Finance' },
             { label: 'AR Aging' }, { label: 'Driver Invoices Not Received' }, { label: 'Invoice Exports' },
             { heading: 'Exports' },
@@ -380,6 +380,7 @@ export class TransportersShell extends Component {
         }
         if (key === 'orders') return this.fetchOrders();
         if (key === 'repeats') return;
+        if (key === 'followups') return this.fetchFollowups();
         if (key === 'order_new') {
             if (!this.state.vehiclesRows.length) await this.fetchVehicles();
             if (!this.state.driversRows.length) await this.fetchDrivers();
@@ -831,8 +832,253 @@ export class TransportersShell extends Component {
         this.state.ordersPage = 1;
     }
 
+    // ── Followups: orders grouped by the follow-up stage they need, as on the reference ──
+    async fetchFollowups() {
+        const rows = await this.orm.searchRead('transporters.order', [],
+            ['name', 'customer_id', 'state', 'amount_total', 'amount_paid', 'amount_due', 'leg_ids', 'user_id', 'create_date', 'passenger_phone', 'passenger_email'], { limit: 500 });
+        const ids = rows.reduce((acc, r) => acc.concat(r.leg_ids || []), []);
+        const legs = ids.length ? await this.orm.searchRead('transporters.order.leg', [['id', 'in', ids]], ['order_id', 'driver_id'], { limit: 2000 }) : [];
+        const driverByOrder = {};
+        legs.forEach((l) => {
+            if (l.driver_id && l.order_id && !driverByOrder[l.order_id[0]]) driverByOrder[l.order_id[0]] = l.driver_id[1];
+        });
+        this.state.followupsRows = rows.map((r) => ({
+            ...r, driver: driverByOrder[r.id] || '', staff: r.user_id ? r.user_id[1] : '',
+        }));
+    }
+
+    // Staff names from the orders, for the second dropdown (after "My orders" and "All staff").
+    get followupsStaffOptions() {
+        const names = [...new Set((this.state.followupsRows || []).map((r) => r.staff).filter(Boolean))];
+        return names.sort();
+    }
+
+    setFollowupsStaff(ev) { this.state.followupsStaff = ev.target.value; this.state.followupsPage = 1; }
+
+    // Row icons, as on the reference: + expands the order's details, phone opens "Log a call".
+    toggleFuExpand(id) {
+        this.state.fuExpanded = this.state.fuExpanded === id ? null : id;
+        this.state.fuCall = null;
+    }
+
+    toggleFuCall(id) {
+        this.state.fuCall = this.state.fuCall === id ? null : id;
+        this.state.fuExpanded = null;
+        this.state.fuCallText = '';
+    }
+
+    setFuCallText(ev) { this.state.fuCallText = ev.target.value; }
+
+    // The Call dialog shows the order picked by the phone button.
+    get fuCallRow() {
+        return (this.state.followupsRows || []).find((r) => r.id === this.state.fuCall) || null;
+    }
+
+    closeFuCall() { this.state.fuCall = null; this.state.fuCallText = ''; }
+
+    // Send Email dialog, opened by the envelope button. Sending needs a mail service this app doesn't have
+    // yet, so Send keeps the email in the order's Recent Emails and marks it as not sent.
+    get fuEmailRow() {
+        return (this.state.followupsRows || []).find((r) => r.id === this.state.fuEmail) || null;
+    }
+
+    fuEmailsFor(id) { return (this.state.fuEmailLog || {})[id] || []; }
+
+    openFuEmail(row) {
+        const d = this.state.fuEmailDraft || {};
+        this.state.fuEmailDraft = {
+            to: row.passenger_email || '',
+            cc: false,
+            subject: `Thank you for your enquiry #${row.name}`,
+            body: `Dear ${this.m2oName(row.customer_id) || 'customer'},\n\nThank you for your enquiry which has been received.\n\nOur staff are working on your quote which will be sent to you soon.\n\nYou can view the details of your trip on the link below.\n\n[ORDER_LINK]`,
+            tag: '',
+            orderLink: d.orderLink !== false,
+            attach: d.attach !== false,
+        };
+        this.state.fuEmail = row.id;
+    }
+
+    closeFuEmail() { this.state.fuEmail = null; }
+
+    setFuEmailField(field, ev) {
+        const v = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;
+        this.state.fuEmailDraft = { ...(this.state.fuEmailDraft || {}), [field]: v };
+    }
+
+    get fuEmailWordCount() {
+        const t = ((this.state.fuEmailDraft || {}).body || '').trim();
+        return t ? t.split(/\s+/).length : 0;
+    }
+
+    saveFuEmail(id) {
+        const d = this.state.fuEmailDraft || {};
+        if (!d.to) return;
+        const entry = {
+            when: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }),
+            to: d.to, subject: d.subject || '', sent: false,
+        };
+        this.state.fuEmailLog = { ...(this.state.fuEmailLog || {}), [id]: [entry, ...this.fuEmailsFor(id)] };
+        this.state.fuEmail = null;
+    }
+
+    // Expanded order panel: tags, notes and the created date.
+    fuTagsFor(id) { return (this.state.fuTagsMap || {})[id] || []; }
+
+    fuNotesFor(id) { return (this.state.fuNotesMap || {})[id] || []; }
+
+    fuCreatedLabel(row) {
+        if (!row.create_date) return '';
+        const d = new Date(row.create_date.replace(' ', 'T') + 'Z');
+        return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '');
+    }
+
+    setFuTagText(ev) { this.state.fuTagText = ev.target.value; }
+
+    saveFuTags(id) {
+        const text = (this.state.fuTagText || '').trim();
+        if (!text) return;
+        this.state.fuTagsMap = { ...(this.state.fuTagsMap || {}), [id]: [...this.fuTagsFor(id), text] };
+        this.state.fuTagText = '';
+    }
+
+    setFuNoteText(ev) { this.state.fuNoteText = ev.target.value; }
+
+    saveFuNote(id) {
+        const text = (this.state.fuNoteText || '').trim();
+        if (!text) return;
+        this.state.fuNotesMap = { ...(this.state.fuNotesMap || {}), [id]: [...this.fuNotesFor(id), text] };
+        this.state.fuNoteText = '';
+    }
+
+    saveFuCall(id) {
+        const text = (this.state.fuCallText || '').trim();
+        if (!text) return;
+        this.state.fuCallLogs = { ...(this.state.fuCallLogs || {}), [id]: text };
+        this.state.fuCallText = '';
+        this.state.fuCall = null;
+    }
+
+    // Stage counts. Set Price = not priced yet; Balance Payment Due = priced with money still owed.
+    // The other stages (sent price, 3/7 day follow-ups, driver details sent) need activity tracking,
+    // which this app doesn't record yet, so they stay at 0.
+    get followupsStages() {
+        const rows = this.state.followupsRows || [];
+        const count = (fn) => rows.filter(fn).length;
+        return [
+            { key: 'all', label: '— All orders (no stage filter) —', fn: () => true },
+            { key: 'set_price', label: 'Set Price', fn: (r) => !(r.amount_total > 0) },
+            { key: 'sent_price', label: 'Sent Price', fn: () => false },
+            { key: 'three_day', label: '3 Days Follow-up', fn: () => false },
+            { key: 'seven_day', label: '7 Days Follow-up', fn: () => false },
+            { key: 'balance_due', label: 'Balance Payment Due', fn: (r) => r.amount_total > 0 && r.amount_due > 0 },
+            { key: 'driver_details', label: 'Driver Details Sent', fn: () => false },
+        ].map((s) => ({ ...s, count: s.key === 'all' ? rows.length : count(s.fn) }));
+    }
+
+    get followupsSelectedStage() {
+        return this.followupsStages.find((s) => s.key === (this.state.followupsStage || 'all')) || this.followupsStages[0];
+    }
+
+    get followupsFiltered() {
+        const q = (this.state.followupsSearch || '').toLowerCase().trim();
+        const fn = this.followupsSelectedStage.fn;
+        const staff = this.state.followupsStaff || 'mine';
+        const byStaff = (r) => (staff === 'mine' || staff === 'all' ? true : r.staff === staff);
+        return (this.state.followupsRows || []).filter((r) => fn(r) && byStaff(r) && (!q
+            || (r.name || '').toLowerCase().includes(q)
+            || this.m2oName(r.customer_id).toLowerCase().includes(q)));
+    }
+
+    get followupsTotalPages() { return Math.max(1, Math.ceil(this.followupsFiltered.length / (this.state.followupsPageSize || 25))); }
+
+    get followupsCurrentPage() { return Math.min(this.state.followupsPage || 1, this.followupsTotalPages); }
+
+    get followupsPaged() {
+        const size = this.state.followupsPageSize || 25;
+        const page = Math.min(this.state.followupsPage || 1, this.followupsTotalPages);
+        return this.followupsFiltered.slice((page - 1) * size, page * size);
+    }
+
+    get followupsFrom() {
+        return this.followupsFiltered.length ? (Math.min(this.state.followupsPage || 1, this.followupsTotalPages) - 1) * (this.state.followupsPageSize || 25) + 1 : 0;
+    }
+
+    get followupsTo() {
+        return Math.min(this.followupsFiltered.length, (Math.min(this.state.followupsPage || 1, this.followupsTotalPages)) * (this.state.followupsPageSize || 25));
+    }
+
+    get followupsSelectedCount() { return (this.state.followupsSelected || []).length; }
+
+    setFollowupsStage(ev) { this.state.followupsStage = ev.target.value; this.state.followupsPage = 1; }
+
+    setFollowupsSize(ev) { this.state.followupsPageSize = parseInt(ev.target.value, 10) || 25; this.state.followupsPage = 1; }
+
+    setFollowupsSearch(ev) { this.state.followupsSearch = ev.target.value; this.state.followupsPage = 1; }
+
+    toggleFollowup(id, ev) {
+        const cur = this.state.followupsSelected || [];
+        this.state.followupsSelected = ev.target.checked ? [...cur, id] : cur.filter((x) => x !== id);
+    }
+
+    toggleFollowupAll(ev) {
+        this.state.followupsSelected = ev.target.checked ? this.followupsPaged.map((r) => r.id) : [];
+    }
+
+    isFollowupSelected(id) { return (this.state.followupsSelected || []).includes(id); }
+
+    // Bulk Send dialog: the ticked orders grouped by their chosen channel, one message to write per channel.
+    openFuBulk() {
+        if (!this.followupsSelectedCount) return;
+        this.state.fuBulkOpen = true;
+        this.state.fuBulkNotice = '';
+        this.state.fuBulkText = '';
+    }
+
+    closeFuBulk() { this.state.fuBulkOpen = false; }
+
+    get fuBulkGroups() {
+        const map = this.state.fuChannelMap || {};
+        const ids = this.state.followupsSelected || [];
+        const count = (ch) => ids.filter((id) => (map[id] || 'none') === ch).length;
+        return [
+            { key: 'email', label: 'Email', n: count('email') },
+            { key: 'sms', label: 'SMS', n: count('sms') },
+            { key: 'none', label: 'None', n: count('none') },
+        ].filter((g) => g.n > 0);
+    }
+
+    setFuBulkText(ev) { this.state.fuBulkText = ev.target.value; this.state.fuBulkNotice = ''; }
+
+    confirmFuBulk() {
+        // Sending needs an SMS / email service this app doesn't have yet, so nothing is sent.
+        this.state.fuBulkNotice = 'Not sent: message sending is not connected in this app yet.';
+    }
+
+    // "N selected — set to: Email / SMS / None" sets the follow-up channel of each ticked order.
+    setFuBulkChannel(channel) {
+        const map = { ...(this.state.fuChannelMap || {}) };
+        (this.state.followupsSelected || []).forEach((id) => { map[id] = channel; });
+        this.state.fuChannelMap = map;
+    }
+
+    prevFollowupsPage() { this.state.followupsPage = Math.max(1, (this.state.followupsPage || 1) - 1); }
+
+    nextFollowupsPage() { this.state.followupsPage = Math.min(this.followupsTotalPages, (this.state.followupsPage || 1) + 1); }
+
+    // ── Repeats: Add repeat needs a template order, as on the reference ──
+    async openRepeatCreate() {
+        // Load the templates first, then open the view, so the template never renders as undefined.
+        const templates = await this.orm.searchRead(
+            'transporters.order', [['state', '=', 'template']], ['name', 'customer_id'], { limit: 50 });
+        this.state.repeatsTemplates = templates || [];
+        this.state.repeatsCreateOpen = true;
+    }
+
+    closeRepeatCreate() { this.state.repeatsCreateOpen = false; }
+
     // ── New order (full-page create flow) ─────────────────────────
     async goToNewOrder() {
+        this.state.repeatsCreateOpen = false;
         this.resetOrderNewDraft();
         this.state.activePage = 'order_new';
         await this.loadPage('order_new');
@@ -870,12 +1116,15 @@ export class TransportersShell extends Component {
     openLegForm() {
         this.state.orderNewLegDraft = {
             pickup_location: '', drop_location: '', travel_date: '', travel_time: '00:00', vehicle_id: '', driver_id: '',
-            vehicle_type: '', base_location: '', end_time: '00:00',
+            vehicle_type: '', end_time: '00:00', return_date: '', return_time: '0:00',
             journey_price: '', notes: '', cargo: '', manifest: 'default', fixed_end: false, return_journey: false,
             distance_km: '0.00', duration_min: 0, via_stop: '', via_stops: [],
         };
         this.state.legCoords = { start: null, end: null, via: null };
         this.state.legSuggest = { start: [], end: [], via: [] };
+        this.state.legTried = false;
+        this.state.legErrHidden = {};
+        this.state.legEditIndex = null;
         this.state.orderNewLegFormOpen = true;
     }
 
@@ -885,7 +1134,10 @@ export class TransportersShell extends Component {
         this.state.orderNewLegDraft.via_open = !this.state.orderNewLegDraft.via_open;
     }
 
-    toggleLegMax() { this.state.legMaxed = !this.state.legMaxed; }
+    // Expand / minimise the TRANSPORT NOTES box to fill the popup.
+    openLegNotesFull() { this.state.legNotesFull = true; }
+
+    closeLegNotesFull() { this.state.legNotesFull = false; }
 
     // The SEARCH RESULT panel shows the results of whichever location search is active.
     get legSearchResults() {
@@ -979,19 +1231,36 @@ export class TransportersShell extends Component {
         return h ? `${h} hours ${rest} minutes` : `${rest} minutes`;
     }
 
+    // DISTANCE is typed in kilometres.
+    onLegDistanceInput(ev) {
+        this.state.orderNewLegDraft.distance_km = ev.target.value;
+    }
+
+    // DURATION accepts "45", "45 minutes" or "3 hours 37 minutes"; it is applied when the box loses focus.
+    onLegDurationChange(ev) {
+        const t = (ev.target.value || '').toLowerCase();
+        const h = /(\d+)\s*h/.exec(t);
+        const m = /(\d+)\s*m/.exec(t);
+        let mins;
+        if (h || m) {
+            mins = (h ? parseInt(h[1], 10) * 60 : 0) + (m ? parseInt(m[1], 10) : 0);
+        } else {
+            mins = parseInt(t, 10) || 0;
+        }
+        this.state.orderNewLegDraft.duration_min = mins;
+    }
+
     // Fixed vehicle types from the reference Add Transport popup.
     get vehicleTypeChoices() {
         return ['Saloon car', 'Executive car', 'MPV / People carrier', 'Minibus', 'Coach'];
     }
 
-    // DURATION is shown as a number of minutes with two decimals, as on the reference.
-    get legDurationValue() {
-        return Number(this.state.orderNewLegDraft.duration_min || 0).toFixed(2);
-    }
-
-    // Journey print: prints the current New Order page, which holds the itinerary.
-    printLegJourney() {
-        window.print();
+    // Refresh on JOURNEY PRICE: reads the typed amount (commas allowed) and shows it as 8,544.00.
+    formatLegJourneyPrice() {
+        const raw = String(this.state.orderNewLegDraft.journey_price || '').replace(/,/g, '').trim();
+        const n = parseFloat(raw);
+        if (raw === '' || isNaN(n)) return;
+        this.state.orderNewLegDraft.journey_price = n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     // View Route opens the first leg's route in OpenStreetMap directions (a new tab).
@@ -1018,6 +1287,11 @@ export class TransportersShell extends Component {
         }
         this.state.orderNewLegDraft[field] = p.name;
         this.state.legCoords[key] = { lat: parseFloat(p.lat), lon: parseFloat(p.lon) };
+        // Keep the map coordinates on the draft so Edit can redraw the map for a saved leg.
+        if (key === 'start' || key === 'end') {
+            this.state.orderNewLegDraft[`${key}_lat`] = parseFloat(p.lat);
+            this.state.orderNewLegDraft[`${key}_lon`] = parseFloat(p.lon);
+        }
         this.updateLegRoute();
         this.state.legSuggest[key] = [];
         this.state.legMap[key] = this.mapSrcFor(p.lat, p.lon);
@@ -1075,11 +1349,85 @@ export class TransportersShell extends Component {
         this.state.orderNewLegDraft[field] = `${nh}:${String(nm).padStart(2, '0')}`;
     }
 
-    saveLegForm() {
-        const draft = this.state.orderNewLegDraft;
-        if (!draft.pickup_location && !draft.drop_location) return;
-        this.state.orderNewDraft.legs = [...this.state.orderNewDraft.legs, { ...draft }];
+    async saveLegForm() {
+        this.state.legTried = true;
+        const v = this.state.orderNewLegDraft;
+        if (!v.pickup_location || !v.travel_date || !v.drop_location) return;
+        if (this.state.legSaving) return;
+        // Confirm shows "Loading..." briefly, then the leg is saved.
+        this.state.legSaving = true;
+        await new Promise((r) => setTimeout(r, 900));
+        const draft = { ...this.state.orderNewLegDraft };
+        const idx = this.state.legEditIndex;
+        if (idx === null || idx === undefined) {
+            this.state.orderNewDraft.legs = [...this.state.orderNewDraft.legs, { ...draft }];
+        } else {
+            this.state.orderNewDraft.legs = this.state.orderNewDraft.legs.map((l, i) => (i === idx ? { ...draft } : l));
+        }
         this.state.orderNewLegFormOpen = false;
+        this.state.legTried = false;
+        this.state.legErrHidden = {};
+        this.state.legEditIndex = null;
+        this.state.legSaving = false;
+    }
+
+    // The orange pencil reopens a saved leg in the Add Transport popup; Confirm then replaces it.
+    editLeg(index) {
+        const leg = this.state.orderNewDraft.legs[index];
+        if (!leg) return;
+        this.openLegForm();
+        this.state.orderNewLegDraft = { ...leg, via_open: (leg.via_stops || []).length > 0 };
+        this.state.legEditIndex = index;
+        this.state.legSuggest = { start: [], end: [], via: [] };
+        const hasPt = (la, lo) => la !== undefined && la !== null && lo !== undefined && lo !== null;
+        const s = hasPt(leg.start_lat, leg.start_lon) ? { lat: leg.start_lat, lon: leg.start_lon } : null;
+        const e = hasPt(leg.end_lat, leg.end_lon) ? { lat: leg.end_lat, lon: leg.end_lon } : null;
+        this.state.legCoords = { start: s, end: e, via: null };
+        this.state.legMap = {
+            start: s ? this.mapSrcFor(s.lat, s.lon) : '',
+            end: e ? this.mapSrcFor(e.lat, e.lon) : '',
+        };
+        this.updateLegRoute();
+    }
+
+    // Itinerary date label, e.g. "Thu, 10 Dec 2026 00:00".
+    legDateLabel(leg) {
+        const d = this.parseJobSheetDate(leg.travel_date);
+        const day = d ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';
+        const time = leg.travel_time || '';
+        return [day, time].filter(Boolean).join(' ');
+    }
+
+    // Leg TOTAL column: the journey price when one is entered, otherwise N/A.
+    legTotalLabel(leg) {
+        const n = parseFloat(String(leg.journey_price || '').replace(/,/g, ''));
+        return isNaN(n) || !leg.journey_price ? 'N/A' : this.formatAmount(n);
+    }
+
+    // Itinerary footer total: product amounts plus any leg journey prices.
+    get itinTotal() {
+        const lines = (this.state.orderNewDraft.lines || []).reduce((s, l) => s + this.lineAmount(l), 0);
+        const legs = (this.state.orderNewDraft.legs || []).reduce((s, l) => {
+            const n = parseFloat(String(l.journey_price || '').replace(/,/g, ''));
+            return s + (isNaN(n) ? 0 : n);
+        }, 0);
+        return this.formatAmount(lines + legs);
+    }
+
+    // Required-field messages shown after Confirm, as on the reference (start, start date, end).
+    get legErrors() {
+        if (!this.state.legTried) return [];
+        const d = this.state.orderNewLegDraft;
+        const hidden = this.state.legErrHidden || {};
+        const all = [];
+        if (!d.pickup_location) all.push({ key: 'start', msg: 'The transport leg start field is required.' });
+        if (!d.travel_date) all.push({ key: 'date', msg: 'The transport leg start date field is required.' });
+        if (!d.drop_location) all.push({ key: 'end', msg: 'The transport leg end field is required.' });
+        return all.filter((e) => !hidden[e.key]);
+    }
+
+    dismissLegError(key) {
+        this.state.legErrHidden = { ...(this.state.legErrHidden || {}), [key]: true };
     }
 
     removeLeg(index) {
@@ -1181,7 +1529,9 @@ export class TransportersShell extends Component {
                     vehicle_id: leg.vehicle_id ? parseInt(leg.vehicle_id, 10) : false,
                     driver_id: leg.driver_id ? parseInt(leg.driver_id, 10) : false,
                     vehicle_type: leg.vehicle_type || '',
-                    base_location: leg.base_location || '',
+                    return_journey: !!leg.return_journey,
+                    return_date: leg.return_journey ? (this.dmyToIso(leg.return_date) || false) : false,
+                    return_time: leg.return_journey ? (leg.return_time || '') : '',
                     fixed_end: !!leg.fixed_end,
                     end_date: leg.fixed_end ? (this.dmyToIso(leg.end_date) || false) : false,
                     end_time: leg.fixed_end ? (leg.end_time || '') : '',
