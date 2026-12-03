@@ -1012,3 +1012,5 @@ body:has(form.diesel_tanker_form_view) .o_control_panel {
 @media (min-width: 768px) {
     .sf-tk-root:has(.sf-mob-back-btn) .sf-form-card .sf-tk-full-field { grid-column: 1 / -1; }
 }
+
+.sf-tk-acc { font-weight: 700; }

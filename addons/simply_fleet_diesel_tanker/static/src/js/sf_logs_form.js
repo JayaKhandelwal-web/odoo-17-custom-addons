@@ -130,7 +130,7 @@ class SfRefillLogView extends Component {
                         <tr>
                             <th>Ref</th><th>Date</th><th>Tanker</th>
                             <th class="sf-tk-num">Before</th><th class="sf-tk-num">Refilled</th><th class="sf-tk-num">Gap</th><th class="sf-tk-num">After</th>
-                            <th>Vendor</th><th class="sf-tk-num">Cost</th><th>Files</th>
+                            <th>Vendor</th><th class="sf-tk-num">Cost</th><th>Files</th><th class="sf-tk-num">Tanker Accuracy</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -152,6 +152,11 @@ class SfRefillLogView extends Component {
                                         <span class="sf-tk-files"><t t-esc="savedT + pendT"/> file<t t-if="savedT + pendT > 1">s</t></span>
                                         <span class="sf-tk-att-uploading" t-if="pendT"> · uploading…</span>
                                     </t>
+                                    <t t-else=""><span class="sf-tk-muted">—</span></t>
+                                </td>
+                                <td class="sf-tk-num">
+                                    <t t-set="acc" t-value="this.tankerAccuracy(r)"/>
+                                    <t t-if="acc !== null"><strong class="sf-tk-acc"><t t-esc="acc"/></strong></t>
                                     <t t-else=""><span class="sf-tk-muted">—</span></t>
                                 </td>
                             </tr>
@@ -357,6 +362,16 @@ class SfRefillLogView extends Component {
     fmtL(n)    { return fmtL(n); }
     fmtCost(n) { return fmtCost(n); }
     fmtDate(dt){ return fmtDate(dt); }
+
+    /** Tanker accuracy of a full-tank refill = quantity delivered / balance space it had to fill.
+        Same as delivered / (delivered + gap). Only full-tank refills with a recorded balance can be
+        judged; the rest show a dash. A refill that is short by any gap never reads 100 %. */
+    tankerAccuracy(r) {
+        if (!r.is_full_refill || !(r.balance_quantity > 0)) return null;
+        const pct = Math.max(0, Math.min(100, (r.quantity / r.balance_quantity) * 100));
+        const shown = (r.gap_quantity > 0 && Math.round(pct) >= 100) ? 99 : Math.round(pct);
+        return shown + " %";
+    }
 
     get previewGap() {
         const f = this.state.form;
