@@ -24437,3 +24437,10 @@ body.knk_night_mode .sf-log-detail-edit-btn:hover {
 .sf-inspection-page .sf-row td.sf-td-eff {
     font-weight: 700 !important;
 }
+
+/* Fill-ups Date header: sort arrow is a bold chevron icon like the original */
+#sf_fillup_shell_root .sf-th-date .sf-sort-chev {
+    margin-left: 5px;
+    vertical-align: middle;
+    flex: none;
+}
