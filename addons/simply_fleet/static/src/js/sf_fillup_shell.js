@@ -337,16 +337,18 @@ class SfFillupShellView extends Component {
                             <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:30px;height:30px;"/>
                         </span>
                         <div class="sf-mfc-main">
-                            <div class="sf-mfc-vehicle"><t t-esc="f.vehicle_name"/></div>
-                            <div class="sf-mfc-line">
-                                <span class="sf-mfc-date"><t t-esc="f.date_display"/></span>
+                            <div class="sf-mfc-line sf-mfc-vline">
+                                <span class="sf-mfc-vehicle"><t t-esc="f.vehicle_name"/></span>
                                 <t t-if="f.efficiency_display !== '-'">
                                     <span class="sf-mfc-eff"><t t-esc="f.efficiency_display"/></span>
                                 </t>
                             </div>
-                            <div class="sf-mfc-line sf-mfc-line3">
-                                <span class="sf-mfc-qty"><t t-esc="f.quantity_display_mobile"/></span>
+                            <div class="sf-mfc-line">
+                                <span class="sf-mfc-date"><t t-esc="f.date_display"/></span>
                                 <span class="sf-mfc-dist"><t t-esc="f.distance_display"/></span>
+                            </div>
+                            <div class="sf-mfc-line">
+                                <span class="sf-mfc-qty"><t t-esc="f.quantity_display_mobile"/></span>
                                 <span class="sf-mfc-cost"><t t-esc="f.cost_display"/></span>
                             </div>
                         </div>
