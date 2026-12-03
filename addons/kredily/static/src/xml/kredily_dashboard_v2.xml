@@ -305,10 +305,10 @@
     </t>
 
     <!-- New Dashboard: no legacy dark topbar, it has its own header -->
-    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'"/>
+    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio' || state.activeApp === 'hiring_v2' || state.activeApp === 'learn_v2') &amp;&amp; state.uiVersion === 'new'"/>
 
     <!-- Topbar: Dashboard / Home (dark style) -->
-    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
+    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio' || state.activeApp === 'hiring_v2' || state.activeApp === 'learn_v2') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
       <div class="kd-topbar-left">
         <i class="fa fa-th-large kd-hamburger-icon" title="Go to Home" t-on-click="openAppLauncher" style="cursor:pointer;"/>
         <i class="fa fa-bars kd-hamburger-icon" t-on-click="toggleMenuDrawer"/>
@@ -509,7 +509,7 @@
     </div>
 
     <!-- Home Dashboard Module (new, redesigned) -->
-    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'">
+    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio' || state.activeApp === 'hiring_v2' || state.activeApp === 'learn_v2') &amp;&amp; state.uiVersion === 'new'">
 
       <!-- People 2.0: employee quick-view drawer -->
       <t t-if="state.personPanel">
@@ -920,10 +920,10 @@
           <div class="knd2-nav-item">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M10 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L2.2 7.7l5.4-.8z"/></svg><span>Performance</span>
           </div>
-          <div class="knd2-nav-item">
+          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'learn_v2' ? ' knd2-nav-active' : '')" t-on-click="() => this.openSidebarModule('learn')">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M10 3L2 7l8 4 8-4-8-4z"/><path d="M5.5 8.8V13c0 1.2 2 2.4 4.5 2.4s4.5-1.2 4.5-2.4V8.8M18 7v4.5"/></svg><span>Learn</span><span class="knd2-nav-new-badge">New</span>
           </div>
-          <div class="knd2-nav-item">
+          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'hiring_v2' ? ' knd2-nav-active' : '')" t-on-click="() => this.openSidebarModule('hiring')">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M6 4h8a1 1 0 011 1v12l-5-2.4L5 17V5a1 1 0 011-1z"/><path d="M7.6 8.2h4.8M7.6 11h3.2"/></svg><span>Hiring OS</span>
           </div>
 
@@ -11049,6 +11049,416 @@
       <!-- Expense Admin -->
       <t t-elif="state.activeApp === 'expense_v2'">
         <div class="knd2-ppl-page"><KredilyExpenseAdmin/></div>
+      </t>
+
+      <!-- Learn (embedded in the dashboard shell) -->
+      <t t-elif="state.activeApp === 'learn_v2'">
+        <!-- Employee view: personal learning (Home / My Journeys / Explore / Calendar / Me) -->
+        <t t-if="state.dashRole === 'employee'">
+          <div class="kdl-page">
+            <div class="kdl-head">
+              <h1 class="kdl-title">Learn</h1>
+              <span class="kdl-sub">Your learning journeys, skills &amp; achievements</span>
+            </div>
+            <div class="kdl-tabs">
+              <button type="button" t-att-class="'kdl-tab' + (state.learnEmpTab === 'home' ? ' active' : '')" t-on-click="() => this.setLearnEmpTab('home')">Home</button>
+              <button type="button" t-att-class="'kdl-tab' + (state.learnEmpTab === 'journeys' ? ' active' : '')" t-on-click="() => this.setLearnEmpTab('journeys')">My Journeys</button>
+              <button type="button" t-att-class="'kdl-tab' + (state.learnEmpTab === 'explore' ? ' active' : '')" t-on-click="() => this.setLearnEmpTab('explore')">Explore</button>
+              <button type="button" t-att-class="'kdl-tab' + (state.learnEmpTab === 'calendar' ? ' active' : '')" t-on-click="() => this.setLearnEmpTab('calendar')">Calendar</button>
+              <button type="button" t-att-class="'kdl-tab' + (state.learnEmpTab === 'me' ? ' active' : '')" t-on-click="() => this.setLearnEmpTab('me')">Me</button>
+            </div>
+
+            <t t-if="state.learnEmpTab === 'home'">
+              <div class="kdl-hero">
+                <div class="kdl-hero-main">
+                  <div class="kdl-eyebrow">TODAY'S LEARNING</div>
+                  <div class="kdl-hero-title">Pick your next course</div>
+                  <div class="kdl-hero-sub">Browse Explore to start a journey or course</div>
+                  <div class="kdl-hero-actions">
+                    <button type="button" class="kdl-btn-primary" t-on-click="() => this.setLearnEmpTab('explore')">▶ Start learning</button>
+                    <button type="button" class="kdl-btn-ghost" t-on-click="() => this.setLearnEmpTab('journeys')">View journey</button>
+                  </div>
+                </div>
+                <div class="kdl-stats">
+                  <div class="kdl-stat">
+                    <div class="kdl-stat-val kdl-c-streak">🔥 0w</div>
+                    <div class="kdl-stat-lbl">STREAK</div>
+                  </div>
+                  <div class="kdl-stat">
+                    <div class="kdl-stat-val kdl-c-points">0</div>
+                    <div class="kdl-stat-lbl">POINTS</div>
+                  </div>
+                  <div class="kdl-stat">
+                    <div class="kdl-stat-val kdl-c-goal">0%</div>
+                    <div class="kdl-stat-lbl">WEEKLY GOAL</div>
+                  </div>
+                  <div class="kdl-stat">
+                    <div class="kdl-stat-val">—</div>
+                    <div class="kdl-stat-lbl">ORG RANK</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="kdl-grid">
+                <div class="kdl-col">
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">▶ Continue watching</div>
+                    <div class="kdl-empty">Nothing in progress — explore a course to begin.</div>
+                  </div>
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">✦ Recommended for you <span class="kdl-tag">deterministic · with reasons</span></div>
+                    <div class="kdl-empty">Nothing to recommend yet — finish a course and we’ll suggest what’s next.</div>
+                  </div>
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">🕘 Recently viewed</div>
+                    <div class="kdl-empty">Nothing viewed yet — courses you open show up here.</div>
+                  </div>
+                </div>
+                <div class="kdl-col">
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">⏰ Due this week</div>
+                    <div class="kdl-empty">Nothing due this week 🎉</div>
+                  </div>
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">🏆 Leaderboard · <t t-esc="learnMonthLabel"/> <span class="kdl-tag kdl-tag-btn">All</span></div>
+                    <div class="kdl-empty">No points earned this month yet — complete a course to get on the board.</div>
+                  </div>
+                </div>
+              </div>
+            </t>
+
+            <t t-elif="state.learnEmpTab === 'journeys'">
+              <div class="kdl-chips" t-if="learnHasEnrolled">
+                <button type="button" t-att-class="'kdl-chip' + (state.learnFilter === 'all' ? ' active' : '')" t-on-click="() => this.setLearnFilter('all')">All</button>
+                <button type="button" t-att-class="'kdl-chip' + (state.learnFilter === 'progress' ? ' active' : '')" t-on-click="() => this.setLearnFilter('progress')">In progress</button>
+                <button type="button" t-att-class="'kdl-chip' + (state.learnFilter === 'notstarted' ? ' active' : '')" t-on-click="() => this.setLearnFilter('notstarted')">Not started</button>
+                <button type="button" t-att-class="'kdl-chip' + (state.learnFilter === 'done' ? ' active' : '')" t-on-click="() => this.setLearnFilter('done')">Completed</button>
+              </div>
+              <div class="kdl-course-grid" t-if="learnMyItems.length">
+                <div class="kdl-course" t-foreach="learnMyItems" t-as="c" t-key="c.id">
+                  <div class="kdl-course-top">
+                    <span class="kdl-pill" t-esc="c.type"/>
+                    <span class="kdl-course-cat" t-esc="c.cat"/>
+                  </div>
+                  <div class="kdl-course-title" t-esc="c.title"/>
+                  <div class="kdl-course-meta" t-esc="c.lessons + ' lessons · ' + c.duration + ' · ' + c.level"/>
+                  <div class="kdl-progress"><div class="kdl-progress-bar" t-attf-style="width:{{c.progress}}%"/></div>
+                  <div class="kdl-course-foot">
+                    <span t-esc="c.progress + '% complete'"/>
+                    <span class="kdl-due" t-if="c.due" t-esc="'Due ' + c.due"/>
+                  </div>
+                  <button type="button" class="kdl-btn-primary kdl-btn-sm" t-att-disabled="c.progress >= 100" t-on-click="() => this.continueLearn(c.id)">
+                    <t t-esc="c.progress >= 100 ? '✓ Completed' : (c.progress > 0 ? 'Continue' : 'Start')"/>
+                  </button>
+                </div>
+              </div>
+              <div class="kdl-card kdl-card-wide" t-else="">
+                <div class="kdl-empty" t-esc="learnHasEnrolled ? 'Nothing here for this filter.' : 'No journeys yet — self-enroll below, or your admin’s assignment rules will place you automatically.'"/>
+              </div>
+              <div class="kdl-card kdl-card-wide" t-if="!learnHasEnrolled">
+                <div class="kdl-card-title">Discover more journeys</div>
+                <div class="kdl-empty">You’re enrolled in every published journey 🎉</div>
+              </div>
+            </t>
+
+            <t t-elif="state.learnEmpTab === 'explore'">
+              <div class="kdl-card kdl-card-wide kdl-search-card">
+                <div class="kdl-search-row">
+                  <input type="text" class="kdl-search" placeholder="Search courses — try &quot;PF&quot; or &quot;negotiation&quot;…" t-att-value="state.learnExploreQuery" t-on-input="onLearnSearch" t-on-keydown="onLearnSearchKey"/>
+                  <button type="button" class="kdl-btn-primary kdl-btn-sm" t-on-click="submitLearnSearch">Search</button>
+                </div>
+              </div>
+              <div class="kdl-explore-bar">
+
+                <div class="kdl-chips">
+                  <button type="button" t-foreach="learnCategories" t-as="cat" t-key="cat" t-att-class="'kdl-chip' + (state.learnExploreCat === cat ? ' active' : '')" t-on-click="() => this.setLearnCat(cat)" t-esc="cat"/>
+                </div>
+              </div>
+              <div class="kdl-card kdl-card-wide">
+                <div class="kdl-card-title">🛤️ Journeys</div>
+                <div class="kdl-course-grid" t-if="learnExploreJourneys.length">
+                  <div class="kdl-course" t-foreach="learnExploreJourneys" t-as="c" t-key="c.id">
+                    <div class="kdl-course-top">
+                      <span class="kdl-pill" t-esc="c.type"/>
+                      <span class="kdl-course-cat" t-esc="c.cat"/>
+                    </div>
+                    <div class="kdl-course-title" t-esc="c.title"/>
+                    <div class="kdl-course-meta" t-esc="c.lessons + ' lessons · ' + c.duration + ' · ' + c.level"/>
+                    <div class="kdl-course-foot">
+                      <span class="kdl-rating">★ <t t-esc="c.rating"/></span>
+                    </div>
+                    <button type="button" t-att-class="'kdl-btn-sm ' + (c.enrolled ? 'kdl-btn-ghost' : 'kdl-btn-primary')" t-on-click="() => this.toggleLearnEnroll(c.id)">
+                      <t t-esc="c.enrolled ? '✓ Enrolled · Remove' : '+ Enroll'"/>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="kdl-card kdl-card-wide">
+                <div class="kdl-card-title">Courses <span class="kdl-tag" t-esc="learnExploreCourses.length + ' available'"/></div>
+                <div class="kdl-course-grid" t-if="learnExploreCourses.length">
+                  <div class="kdl-course" t-foreach="learnExploreCourses" t-as="c" t-key="c.id">
+                    <div class="kdl-course-top">
+                      <span class="kdl-pill" t-esc="c.type"/>
+                      <span class="kdl-course-cat" t-esc="c.cat"/>
+                    </div>
+                    <div class="kdl-course-title" t-esc="c.title"/>
+                    <div class="kdl-course-meta" t-esc="c.lessons + ' lessons · ' + c.duration + ' · ' + c.level"/>
+                    <div class="kdl-course-foot">
+                      <span class="kdl-rating">★ <t t-esc="c.rating"/></span>
+                    </div>
+                    <button type="button" t-att-class="'kdl-btn-sm ' + (c.enrolled ? 'kdl-btn-ghost' : 'kdl-btn-primary')" t-on-click="() => this.toggleLearnEnroll(c.id)">
+                      <t t-esc="c.enrolled ? '✓ Enrolled · Remove' : '+ Enroll'"/>
+                    </button>
+                  </div>
+                </div>
+                <div class="kdl-empty" t-else="">No courses match.</div>
+              </div>
+            </t>
+
+            <t t-elif="state.learnEmpTab === 'calendar'">
+              <div class="kdl-cal-layout">
+                <div class="kdl-col">
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">⏰ Due this week</div>
+                    <div class="kdl-empty">Nothing here.</div>
+                  </div>
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">📌 Upcoming</div>
+                    <div class="kdl-empty">Nothing here.</div>
+                  </div>
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">🆕 Recently assigned</div>
+                    <div class="kdl-empty">Nothing here.</div>
+                  </div>
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">✅ Completed this month</div>
+                    <div class="kdl-empty">Nothing here.</div>
+                  </div>
+                </div>
+                <div class="kdl-card kdl-cal">
+                  <div class="kdl-cal-title" t-esc="learnCalendarTitle"/>
+                  <div class="kdl-cal-grid">
+                    <div class="kdl-cal-dow" t-foreach="['S','M','T','W','T','F','S']" t-as="dw" t-key="dw_index" t-esc="dw"/>
+                    <t t-foreach="learnCalendarDays" t-as="cell" t-key="cell.key">
+                      <div t-att-class="'kdl-cal-day' + (cell.today ? ' today' : '') + (cell.d === '' ? ' blank' : '')" t-esc="cell.d"/>
+                    </t>
+                  </div>
+                  <div class="kdl-cal-legend">● due date · 0 today · 0 items due soon</div>
+                </div>
+              </div>
+            </t>
+
+            <t t-else="">
+              <div class="kdl-hero kdl-me-hero">
+                <div class="kdl-hero-main">
+                  <div class="kdl-eyebrow">MY LEARNING</div>
+                  <div class="kdl-hero-title">Your learning profile</div>
+                  <div class="kdl-hero-sub" t-esc="'0 points · 🔥 0-week streak · 0 certificates · 0h 0m total'"/>
+                </div>
+                <div class="kdl-ring-wrap">
+                  <div class="kdl-ring" t-attf-style="--pct:{{learnWeeklyPct}}"><span class="kdl-ring-val" t-esc="learnWeeklyPct + '%'"/></div>
+                  <div class="kdl-stat-lbl">WEEKLY GOAL</div>
+                </div>
+              </div>
+              <div class="kdl-grid kdl-me-grid">
+                <div class="kdl-col">
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">🏅 Badges <span class="kdl-tag" t-esc="learnBadgeCount + ' of ' + state.learnBadges.length + ' earned'"/> <button type="button" class="kdl-tag-btn" t-on-click="() => this.openSidebarModule('peoplexp')">PeopleXP →</button></div>
+                    <div class="kdl-empty">One economy with PeopleXP — learning badges &amp; points land in your recognition wallet.</div>
+                    <div class="kdl-badges">
+                      <div t-foreach="state.learnBadges" t-as="b" t-key="b.name" t-att-class="'kdl-badge' + (b.earned ? ' earned' : '')">
+                        <div class="kdl-badge-ico" t-esc="b.icon"/>
+                        <div class="kdl-badge-name" t-esc="b.name"/>
+                        <div class="kdl-stat-sub" t-esc="b.earned ? 'Earned' : 'Locked'"/>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="kdl-col">
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">🧠 My skills <span class="kdl-tag">from proficiency ledger</span></div>
+                    <div class="kdl-empty" t-if="!state.learnSkills.length">Complete a course to start your ledger.</div>
+                    <div class="kdl-skill" t-foreach="state.learnSkills" t-as="s" t-key="s.name">
+                      <div class="kdl-skill-row"><span t-esc="s.name"/><span class="kdl-stat-sub" t-esc="'Level ' + s.level + '/' + s.max"/></div>
+                      <div class="kdl-progress"><div class="kdl-progress-bar" t-attf-style="width:{{(s.level / s.max) * 100}}%"/></div>
+                    </div>
+                  </div>
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">🎓 Certificates</div>
+                    <div class="kdl-empty">No certificates yet.</div>
+                  </div>
+                  <div class="kdl-card">
+                    <div class="kdl-card-title">🔖 Bookmarks</div>
+                    <div class="kdl-empty">Nothing saved yet.</div>
+                  </div>
+                </div>
+              </div>
+              <div class="kdl-card kdl-card-wide">
+                <div class="kdl-card-title">📖 Learning history</div>
+                <table class="kdl-table">
+                  <thead><tr><th>COURSE</th><th>DATE</th><th>TIME SPENT</th><th>SCORE</th></tr></thead>
+                  <tbody><tr><td colspan="4" class="kdl-empty">Nothing completed yet.</td></tr></tbody>
+                </table>
+              </div>
+            </t>
+          </div>
+        </t>
+
+        <!-- Manager view: team learning -->
+        <t t-else="">
+        <div class="kdl-page">
+          <div class="kdl-head">
+            <h1 class="kdl-title">Learn · Team</h1>
+            <span class="kdl-sub">Team progress, skill gaps &amp; assignments</span>
+          </div>
+          <div class="kdl-tabs">
+            <button type="button" t-att-class="'kdl-tab' + (state.learnTab === 'overview' ? ' active' : '')" t-on-click="() => this.setLearnTab('overview')">Team Overview</button>
+            <button type="button" t-att-class="'kdl-tab' + (state.learnTab === 'gaps' ? ' active' : '')" t-on-click="() => this.setLearnTab('gaps')">Skill Gaps</button>
+            <button type="button" t-att-class="'kdl-tab' + (state.learnTab === 'learners' ? ' active' : '')" t-on-click="() => this.setLearnTab('learners')">Team Learners</button>
+            <button type="button" t-att-class="'kdl-tab' + (state.learnTab === 'my' ? ' active' : '')" t-on-click="() => this.setLearnTab('my')">My Learning</button>
+          </div>
+
+          <t t-if="state.learnTab === 'my'">
+            <div class="kdl-hero">
+              <div class="kdl-hero-main">
+                <div class="kdl-eyebrow">TODAY'S LEARNING</div>
+                <div class="kdl-hero-title">Pick your next course</div>
+                <div class="kdl-hero-sub">Browse Explore to start a journey or course</div>
+                <div class="kdl-hero-actions">
+                  <button type="button" class="kdl-btn-primary">▶ Start learning</button>
+                  <button type="button" class="kdl-btn-ghost">View journey</button>
+                </div>
+              </div>
+              <div class="kdl-stats">
+                <div class="kdl-stat">
+                  <div class="kdl-stat-val kdl-c-streak">🔥 0w</div>
+                  <div class="kdl-stat-lbl">STREAK</div>
+                </div>
+                <div class="kdl-stat">
+                  <div class="kdl-stat-val kdl-c-points">0</div>
+                  <div class="kdl-stat-lbl">POINTS</div>
+                </div>
+                <div class="kdl-stat">
+                  <div class="kdl-stat-val kdl-c-goal">0%</div>
+                  <div class="kdl-stat-lbl">WEEKLY GOAL</div>
+                </div>
+                <div class="kdl-stat">
+                  <div class="kdl-stat-val">—</div>
+                  <div class="kdl-stat-lbl">ORG RANK</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="kdl-grid">
+              <div class="kdl-col">
+                <div class="kdl-card">
+                  <div class="kdl-card-title">▶ Continue watching</div>
+                  <div class="kdl-empty">Nothing in progress — explore a course to begin.</div>
+                </div>
+                <div class="kdl-card">
+                  <div class="kdl-card-title">✦ Recommended for you <span class="kdl-tag">deterministic · with reasons</span></div>
+                  <div class="kdl-empty">Nothing to recommend yet — finish a course and we’ll suggest what’s next.</div>
+                </div>
+                <div class="kdl-card">
+                  <div class="kdl-card-title">🕘 Recently viewed</div>
+                  <div class="kdl-empty">Nothing viewed yet — courses you open show up here.</div>
+                </div>
+              </div>
+              <div class="kdl-col">
+                <div class="kdl-card">
+                  <div class="kdl-card-title">⏰ Due this week</div>
+                  <div class="kdl-empty">Nothing due this week 🎉</div>
+                </div>
+                <div class="kdl-card">
+                  <div class="kdl-card-title">🏆 Leaderboard · <t t-esc="learnMonthLabel"/> <span class="kdl-tag kdl-tag-btn">All</span></div>
+                  <div class="kdl-empty">No points earned this month yet — complete a course to get on the board.</div>
+                </div>
+              </div>
+            </div>
+          </t>
+          <t t-elif="state.learnTab === 'overview'">
+            <div class="kdl-stats kdl-stats-4">
+              <div class="kdl-stat kdl-stat-wide">
+                <div class="kdl-stat-lbl">TEAM LEARNERS</div>
+                <div class="kdl-stat-val">1</div>
+                <div class="kdl-stat-sub">0 enrolled</div>
+              </div>
+              <div class="kdl-stat kdl-stat-wide">
+                <div class="kdl-stat-lbl">COMPLETION</div>
+                <div class="kdl-stat-val">—</div>
+                <div class="kdl-stat-sub">avg across 0 journeys</div>
+              </div>
+              <div class="kdl-stat kdl-stat-wide">
+                <div class="kdl-stat-lbl">OVERDUE</div>
+                <div class="kdl-stat-val">0</div>
+                <div class="kdl-stat-sub">0 people</div>
+              </div>
+              <div class="kdl-stat kdl-stat-wide">
+                <div class="kdl-stat-lbl">TEAM LEARNING SCORE</div>
+                <div class="kdl-stat-val">—</div>
+                <div class="kdl-stat-sub">org avg —</div>
+              </div>
+            </div>
+            <div class="kdl-grid">
+              <div class="kdl-col">
+                <div class="kdl-card">
+                  <div class="kdl-card-title">Completion heatmap · people × journeys</div>
+                  <table class="kdl-table">
+                    <thead><tr><th>PERSON</th></tr></thead>
+                    <tbody><tr><td class="kdl-empty">No journey enrollments on your team yet.</td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="kdl-col">
+                <div class="kdl-card">
+                  <div class="kdl-card-title">⚠️ Overdue — needs a nudge</div>
+                  <div class="kdl-empty">Nobody overdue — your team is on track 🎉</div>
+                </div>
+                <div class="kdl-card">
+                  <div class="kdl-card-title">🏆 Top performers</div>
+                  <div class="kdl-empty">No journey enrollments on your team yet.</div>
+                </div>
+              </div>
+            </div>
+          </t>
+          <t t-elif="state.learnTab === 'gaps'">
+            <div class="kdl-card kdl-card-wide">
+              <div class="kdl-card-title">Role requirements vs team proficiency <span class="kdl-tag">reads the proficiency ledger — PMS-ready seam</span></div>
+              <table class="kdl-table">
+                <thead><tr><th>SKILL REQUIRED</th><th>TEAM AVG</th><th>GAP</th><th>COVERING COURSE</th><th>ACTION</th></tr></thead>
+                <tbody><tr><td colspan="5" class="kdl-empty">No skill is required of your team’s designations yet — HR sets role requirements under Learn › Skills.</td></tr></tbody>
+              </table>
+              <div class="kdl-empty kdl-note">Not measured — no designation set for your team members.</div>
+            </div>
+          </t>
+          <t t-else="">
+            <div class="kdl-card kdl-card-wide">
+              <div class="kdl-card-title">
+                Team enrollments
+                <span class="kdl-tag-group">
+                  <button type="button" class="kdl-tag-btn">🔔 Nudge overdue</button>
+                  <button type="button" class="kdl-tag-btn">＋ Assign learning</button>
+                  <button type="button" class="kdl-tag-btn">⨁ Filter</button>
+                </span>
+              </div>
+              <table class="kdl-table">
+                <thead><tr><th>PERSON</th><th>JOURNEY</th><th>PROGRESS</th><th>STATUS</th><th>DUE</th><th>AVG SCORE</th></tr></thead>
+                <tbody><tr><td colspan="6" class="kdl-empty">No team enrollments</td></tr></tbody>
+              </table>
+              <div class="kdl-pager">
+                <span>0–0 of 0</span>
+                <span class="kdl-pager-btns">« ‹ 1 › »</span>
+                <span>10 / page</span>
+              </div>
+            </div>
+          </t>
+        </div>
+        </t>
+      </t>
+
+      <!-- Hiring OS (embedded in the dashboard shell) -->
+      <t t-elif="state.activeApp === 'hiring_v2'">
+        <div class="knd2-ppl-page"><KredilyHiringHub/></div>
       </t>
 
       <!-- Assets (embedded in the dashboard shell) -->
