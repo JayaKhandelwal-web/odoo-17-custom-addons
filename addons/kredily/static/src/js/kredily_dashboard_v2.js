@@ -8,6 +8,7 @@ import { KredilyExpenseAdmin } from "./kredily_expense_admin";
 import { KredilyAssetsHub } from "./kredily_assets_hub";
 import { KredilyTimesheet } from "./kredily_timesheet";
 import { KredilyPeopleXP } from "./kredily_peoplexp";
+import { KredilyHiringHub } from "@kredily_hiring/js/hiring_hub";
 
 // The Kredily wordmark uses Open Sans, which Odoo only bundles for its
 // print/report assets, not the backend UI this app runs in - load it
@@ -388,7 +389,7 @@ function generateTillMonths(fromYear, fromMonth) {
 
 export class KredilyDashboard extends Component {
     static template = "kredily.Dashboard";
-    static components = { KredilyExpenseAdmin, KredilyAssetsHub, KredilyTimesheet, KredilyPeopleXP };
+    static components = { KredilyExpenseAdmin, KredilyAssetsHub, KredilyTimesheet, KredilyPeopleXP, KredilyHiringHub };
 
     setup() {
         _ensureKredilyFont();
@@ -643,6 +644,22 @@ export class KredilyDashboard extends Component {
                 loaded: false,
             },
             sceneMenuOpen: false,
+            learnTab: 'my',
+            learnEmpTab: 'home',
+            learnFilter: 'all',
+            learnExploreCat: 'All',
+            learnExploreQuery: '',
+            // Courses and journeys come from the server later; empty until then (matches live Kredily).
+            learnCatalog: [],
+            learnSkills: [],
+            learnBadges: [
+                { name: 'First Course', icon: '🥇', earned: false },
+                { name: 'Path Finisher', icon: '🛤️', earned: false },
+                { name: 'Perfect Score', icon: '💯', earned: false },
+                { name: '4-Week Streak', icon: '🔥', earned: false },
+                { name: 'Early Bird', icon: '🌅', earned: false },
+                { name: 'Top 3 Monthly', icon: '🏆', earned: false }
+            ],
             scene: localStorage.getItem('kd_scene') || 'morning',
             weather: localStorage.getItem('kd_weather') || 'clear',
             darkMode: localStorage.getItem('kd_dark_mode') === '1',
@@ -2070,7 +2087,7 @@ export class KredilyDashboard extends Component {
             clearInterval(this._attCCTickId);
         });
 
-        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'leave_v2', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2', 'holiday_v2', 'expense_v2', 'assets_v2', 'timesheet_v2', 'peoplexp_v2', 'idstudio'];
+        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'leave_v2', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2', 'holiday_v2', 'expense_v2', 'assets_v2', 'timesheet_v2', 'peoplexp_v2', 'hiring_v2', 'learn_v2', 'idstudio'];
         this._SWITCHABLE_APPS = SWITCHABLE_APPS;
         this._activateAppFromHash = (target) => {
             this._applyActiveApp(target);
@@ -2234,6 +2251,7 @@ export class KredilyDashboard extends Component {
             'PeopleXP': 'PeopleXP · Culture & Engagement',
             'Performance 2.0': 'Performance · PMS (Preview)',
             'Learn 2.0': 'Learn · Learning Journeys (Preview)',
+            'Learn': 'Learn · Learning Journeys',
             'Hiring OS': 'Hiring OS · ATS (Preview)',
             'Reports': 'Reports',
             'Compliance': 'Compliance · Statutory Engine (Preview)',
@@ -10673,6 +10691,16 @@ export class KredilyDashboard extends Component {
         if (module === 'timesheet') {
             this._applyActiveApp('timesheet_v2');
             this._syncAppHash('timesheet_v2');
+            return;
+        }
+        if (module === 'learn') {
+            this._applyActiveApp('learn_v2');
+            this._syncAppHash('learn_v2');
+            return;
+        }
+        if (module === 'hiring') {
+            this._applyActiveApp('hiring_v2');
+            this._syncAppHash('hiring_v2');
             return;
         }
         if (module === 'peoplexp') {
@@ -19900,6 +19928,111 @@ export class KredilyDashboard extends Component {
 
     closeSceneMenu() {
         this.state.sceneMenuOpen = false;
+    }
+
+    setLearnTab(tab) {
+        this.state.learnTab = tab;
+    }
+
+    setLearnEmpTab(tab) {
+        this.state.learnEmpTab = tab;
+    }
+
+    setLearnFilter(f) {
+        this.state.learnFilter = f;
+    }
+
+    setLearnCat(cat) {
+        this.state.learnExploreCat = cat;
+    }
+
+    onLearnSearch(ev) {
+        this.state.learnExploreQuery = ev.target.value;
+    }
+
+    onLearnSearchKey(ev) {
+        if (ev.key === 'Enter') this.submitLearnSearch();
+    }
+
+    submitLearnSearch() {
+        this.state.learnExploreQuery = (this.state.learnExploreQuery || '').trim();
+    }
+
+    toggleLearnEnroll(id) {
+        const item = this.state.learnCatalog.find((c) => c.id === id);
+        if (!item) return;
+        item.enrolled = !item.enrolled;
+    }
+
+    continueLearn(id) {
+        const item = this.state.learnCatalog.find((c) => c.id === id);
+        if (!item || item.progress >= 100) return;
+        item.progress = Math.min(100, item.progress + 10);
+    }
+
+    get learnCategories() {
+        return ['All', 'Onboarding', 'Compliance', 'Sales', 'Tools', 'Soft Skills', 'Management', 'Product', 'Support'];
+    }
+
+    get learnHasEnrolled() {
+        return this.state.learnCatalog.some((c) => c.enrolled);
+    }
+
+    get learnExploreJourneys() {
+        return this.learnExploreItems.filter((c) => c.type === 'Journey');
+    }
+
+    get learnExploreCourses() {
+        return this.learnExploreItems.filter((c) => c.type === 'Course');
+    }
+
+    get learnCalendarTitle() {
+        const now = new Date();
+        return now.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    }
+
+    get learnCalendarDays() {
+        const now = new Date();
+        const first = new Date(now.getFullYear(), now.getMonth(), 1);
+        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < first.getDay(); i++) cells.push({ key: 'b' + i, d: '', today: false });
+        for (let d = 1; d <= daysInMonth; d++) {
+            cells.push({ key: 'd' + d, d: d, today: d === now.getDate() });
+        }
+        return cells;
+    }
+
+    get learnMyItems() {
+        const mine = this.state.learnCatalog.filter((c) => c.enrolled);
+        const f = this.state.learnFilter;
+        if (f === 'progress') return mine.filter((c) => c.progress > 0 && c.progress < 100);
+        if (f === 'done') return mine.filter((c) => c.progress >= 100);
+        if (f === 'notstarted') return mine.filter((c) => c.progress === 0);
+        return mine;
+    }
+
+    get learnExploreItems() {
+        const q = (this.state.learnExploreQuery || '').trim().toLowerCase();
+        const cat = this.state.learnExploreCat;
+        return this.state.learnCatalog.filter((c) =>
+            (cat === 'All' || c.cat === cat) && (!q || c.title.toLowerCase().includes(q)));
+    }
+
+    get learnDoneCount() {
+        return this.state.learnCatalog.filter((c) => c.progress >= 100).length;
+    }
+
+    get learnWeeklyPct() {
+        return 0;
+    }
+
+    get learnBadgeCount() {
+        return this.state.learnBadges.filter((b) => b.earned).length;
+    }
+
+    get learnMonthLabel() {
+        return new Date().toLocaleString('en-US', { month: 'long' });
     }
 
     setScene(scene) {
