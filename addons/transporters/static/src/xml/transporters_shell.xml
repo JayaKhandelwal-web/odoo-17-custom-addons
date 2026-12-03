@@ -703,20 +703,369 @@
                         </t>
                     </t>
 
+                    <!-- ═══════════ REPORTS › MARGIN & PROFITABILITY ═══════════ -->
+                    <t t-if="state.activePage === 'report_margin'">
+                        <div class="tp_mg_page">
+                            <div class="tp_mg_head">
+                                <div>
+                                    <h2 class="tp_mg_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M4 7h16"/><path d="M7 7l-4 7a3 3 0 0 0 6 0z"/><path d="M17 7l-4 7a3 3 0 0 0 6 0z"/></svg>Margin &amp; Profitability <span class="tp_mg_new">NEW</span></h2>
+                                    <div class="tp_mg_sub">Revenue vs supplier cost across any group dimension — uncover where you make money and where you don't.</div>
+                                </div>
+                                <div class="tp_mg_exports"><button type="button" class="tp_mg_btn" t-on-click="() => this.exportMarginAs('csv')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>CSV</button><button type="button" class="tp_mg_btn" t-on-click="() => this.exportMarginAs('xlsx')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>XLSX</button><button type="button" class="tp_mg_btn" t-on-click="() => this.exportMarginAs('pdf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>PDF</button><button type="button" class="tp_mg_btn" title="Not available yet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Schedule</button></div>
+                            </div>
+                                                        <div class="tp_mg_filters">
+                                <label class="tp_mg_f">DATE RANGE
+                                    <span class="tp_mg_range" t-on-click="() => this.toggleMarginRange()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="tp_mg_range_txt"><t t-esc="marginRangeText"/></span><svg class="tp_mg_caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span><div t-if="state.marginRangeOpen" class="tp_mg_range_pop">
+  <div class="tp_mg_range_left">
+    <t t-foreach="marginPresets" t-as="pr" t-key="pr.key"><button type="button" t-attf-class="tp_mg_preset {{ (state.marginPreset || 'today') === pr.key ? 'tp_mg_preset_on' : '' }}" t-on-click="() => this.setMarginPreset(pr.key)"><t t-esc="pr.label"/></button></t>
+    <div class="tp_mg_range_actions"><button type="button" class="tp_mg_apply" t-on-click="() => this.applyMarginRange()">Apply</button><button type="button" class="tp_mg_cancel" t-on-click="() => this.cancelMarginRange()">Cancel</button></div>
+  </div>
+  <div t-if="state.marginCustom" class="tp_mg_range_right">
+    <div class="tp_mg_cal_inputs">
+      <div class="tp_mg_cal_box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><t t-esc="marginFromDmy"/></div>
+      <div class="tp_mg_cal_box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><t t-esc="marginToDmy"/></div>
+    </div>
+    <div class="tp_mg_cal_months">
+      <t t-foreach="marginCalMonths" t-as="cm" t-key="cm.title">
+        <div class="tp_mg_cal">
+          <div class="tp_mg_cal_head">
+            <button t-if="cm_index === 0" type="button" class="tp_mg_cal_nav" t-on-click="() => this.shiftMarginCal(-1)">‹</button>
+            <span class="tp_mg_cal_title"><t t-esc="cm.title"/></span>
+            <button t-if="cm_index === 1" type="button" class="tp_mg_cal_nav" t-on-click="() => this.shiftMarginCal(1)">›</button>
+          </div>
+          <div class="tp_mg_cal_grid">
+            <span class="tp_mg_cal_dow">Su</span><span class="tp_mg_cal_dow">Mo</span><span class="tp_mg_cal_dow">Tu</span><span class="tp_mg_cal_dow">We</span><span class="tp_mg_cal_dow">Th</span><span class="tp_mg_cal_dow">Fr</span><span class="tp_mg_cal_dow">Sa</span>
+            <t t-foreach="cm.weeks" t-as="wk" t-key="wk_index"><t t-foreach="wk" t-as="d" t-key="d.iso"><button type="button" t-attf-class="tp_mg_day {{ d.sel ? 'tp_mg_day_on' : '' }} {{ d.inRange ? 'tp_mg_day_in' : '' }} {{ d.inMonth ? '' : 'tp_mg_day_out' }}" t-on-click="() => this.pickMarginDay(d.iso)"><t t-esc="d.day"/></button></t></t>
+          </div>
+        </div>
+      </t>
+    </div>
+  </div>
+</div>
+
+                                </label>
+                                <label class="tp_mg_f">DATE TYPE
+                                    <select t-on-change="(ev) => this.setMarginField('marginDateType', ev)">
+                                        <option value="created" t-att-selected="(state.marginDateType || 'created') === 'created'">Created Date</option>
+                                        <option value="confirmed" t-att-selected="state.marginDateType === 'confirmed'">Confirmed Date</option>
+                                        <option value="completed" t-att-selected="state.marginDateType === 'completed'">Completed Date</option>
+                                    </select>
+                                </label>
+                                <label class="tp_mg_f">GROUP BY
+                                    <select t-on-change="(ev) => this.setMarginField('marginGroup', ev)">
+                                        <t t-foreach="marginGroupOptions" t-as="g" t-key="g.key"><option t-att-value="g.key" t-att-selected="(state.marginGroup || 'customer') === g.key"><t t-esc="g.label"/></option></t>
+                                    </select>
+                                </label>
+                                <label class="tp_mg_f">PICKUP LOCATION
+                                    <input type="text" placeholder="Town, county, postcode or address" t-att-value="state.marginPickup || ''" t-on-input="(ev) => this.setMarginField('marginPickup', ev)"/>
+                                </label>
+                                <label class="tp_mg_f">BOOKED
+                                    <select t-on-change="(ev) => this.setMarginField('marginBooked', ev)">
+                                        <option value="any" t-att-selected="(state.marginBooked || 'any') === 'any'">Any</option>
+                                        <option value="booked" t-att-selected="state.marginBooked === 'booked'">Booked only</option>
+                                        <option value="not" t-att-selected="state.marginBooked === 'not'">Not booked</option>
+                                    </select>
+                                </label>
+                                <label class="tp_mg_f">PRICED
+                                    <select t-on-change="(ev) => this.setMarginField('marginPriced', ev)">
+                                        <option value="any" t-att-selected="(state.marginPriced || 'any') === 'any'">Any</option>
+                                        <option value="priced" t-att-selected="state.marginPriced === 'priced'">Priced only</option>
+                                        <option value="not" t-att-selected="state.marginPriced === 'not'">Not priced</option>
+                                    </select>
+                                </label>
+                                <label class="tp_mg_f">CUSTOMER
+                                    <select t-on-change="(ev) => this.setMarginField('marginCustomer', ev)">
+                                        <option value="">All</option>
+                                        <t t-foreach="marginOptions.customers" t-as="op" t-key="op"><option t-att-value="op" t-att-selected="state.marginCustomer === op"><t t-esc="op"/></option></t>
+                                    </select>
+                                </label>
+                                <label class="tp_mg_f">SUPPLIER
+                                    <select t-on-change="(ev) => this.setMarginField('marginSupplier', ev)">
+                                        <option value="">All</option>
+                                        <t t-foreach="marginOptions.suppliers" t-as="op" t-key="op"><option t-att-value="op" t-att-selected="state.marginSupplier === op"><t t-esc="op"/></option></t>
+                                    </select>
+                                </label>
+                                <label class="tp_mg_f tp_mg_span2">STAFF
+                                    <select t-on-change="(ev) => this.setMarginField('marginStaff', ev)">
+                                        <option value="">All</option>
+                                        <t t-foreach="marginOptions.staff" t-as="op" t-key="op"><option t-att-value="op" t-att-selected="state.marginStaff === op"><t t-esc="op"/></option></t>
+                                    </select>
+                                </label>
+                                <label class="tp_mg_f tp_mg_span2">VEHICLE TYPE
+                                    <select t-on-change="(ev) => this.setMarginField('marginVehicle', ev)">
+                                        <option value="">All</option>
+                                        <t t-foreach="marginOptions.vehicles" t-as="op" t-key="op"><option t-att-value="op" t-att-selected="state.marginVehicle === op"><t t-esc="op"/></option></t>
+                                    </select>
+                                </label>
+                            </div>
+                            <div class="tp_mg_kpis">
+                                <div class="tp_mg_kpi">
+                                    <div class="tp_mg_kpi_top"><div class="tp_mg_k">ORDERS</div><svg class="tp_mg_kico" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="4" y2="6"/><line x1="3" y1="12" x2="4" y2="12"/><line x1="3" y1="18" x2="4" y2="18"/></svg></div>
+                                    <div class="tp_mg_v"><t t-esc="marginTotals.orders"/></div>
+                                    <div class="tp_mg_s">0 loss-making</div>
+                                </div>
+                                <div class="tp_mg_kpi">
+                                    <div class="tp_mg_kpi_top"><div class="tp_mg_k">REVENUE</div><svg class="tp_mg_kico" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><line x1="6" y1="12" x2="6.01" y2="12"/><line x1="18" y1="12" x2="18.01" y2="12"/></svg></div>
+                                    <div class="tp_mg_v"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(marginTotals.revenue)"/></div>
+                                    <div class="tp_mg_s">total order value</div>
+                                </div>
+                                <div class="tp_mg_kpi">
+                                    <div class="tp_mg_kpi_top"><div class="tp_mg_k">COST</div><svg class="tp_mg_kico" viewBox="0 0 24 24" fill="#fca5a5"><rect x="1" y="6" width="13" height="10" rx="1"/><path d="M14 9h4l4 4v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg></div>
+                                    <div class="tp_mg_v tp_mg_red"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(marginTotals.cost)"/></div>
+                                    <div class="tp_mg_s">supplier allocations</div>
+                                </div>
+                                <div class="tp_mg_kpi">
+                                    <div class="tp_mg_kpi_top"><div class="tp_mg_k">GROSS MARGIN</div><svg class="tp_mg_kico" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M4 7h16"/><path d="M7 7l-4 7a3 3 0 0 0 6 0z"/><path d="M17 7l-4 7a3 3 0 0 0 6 0z"/></svg></div>
+                                    <div class="tp_mg_v tp_mg_green"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(marginTotals.margin)"/></div>
+                                    <div class="tp_mg_s">GM % <t t-esc="marginTotals.gm.toFixed(1)"/>% overall</div>
+                                </div>
+                                <div class="tp_mg_kpi">
+                                    <div class="tp_mg_kpi_top"><div class="tp_mg_k">GM %</div><svg class="tp_mg_kico" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2.4" stroke-linecap="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></div>
+                                    <div class="tp_mg_v tp_mg_red"><t t-esc="marginTotals.gm.toFixed(1)"/>%</div>
+                                    <div class="tp_mg_s">overall</div>
+                                </div>
+                                <div class="tp_mg_kpi">
+                                    <div class="tp_mg_kpi_top"><div class="tp_mg_k">LOSS ORDERS</div><svg class="tp_mg_kico" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 21h20z"/><line x1="12" y1="10" x2="12" y2="14"/><line x1="12" y1="17" x2="12" y2="17.5"/></svg></div>
+                                    <div class="tp_mg_v tp_mg_red">0</div>
+                                    <div class="tp_mg_s">cost &gt; revenue</div>
+                                </div>
+                            </div>
+                            <div class="tp_mg_row2"><div class="tp_mg_card">
+                                <div class="tp_mg_card_head"><svg class="tp_mg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="20"/><rect x="6" y="11" width="3" height="7"/><rect x="11" y="7" width="3" height="11"/><rect x="16" y="13" width="3" height="5"/></svg><b>Revenue / Cost / Margin · by <t t-esc="marginGroupLabel"/></b><span>click a bar to expand its row</span></div>
+                                <div class="tp_mg_legend"><span><i style="background:#5d9cec"></i>Revenue</span><span><i style="background:#d9534f"></i>Cost</span><span><i style="background:#5cb85c"></i>Margin</span></div>
+                                <div class="tp_mg_svgwrap"><svg class="tp_mg_chart" viewBox="0 0 600 548" preserveAspectRatio="xMidYMid meet"><t t-foreach="marginBarChart.ticks" t-as="tk" t-key="tk.label"><line x1="56" x2="590" t-attf-y1="{{ tk.y }}" t-attf-y2="{{ tk.y }}" stroke="#e5e7eb" stroke-dasharray="4 4"/><text x="48" t-attf-y="{{ tk.y + 4 }}" text-anchor="end" class="tp_mg_tick"><t t-esc="tk.label"/></text></t><t t-foreach="marginBarChart.bars" t-as="b" t-key="b_index"><rect rx="2" t-attf-x="{{ b.x }}" t-attf-y="{{ b.y }}" t-attf-width="{{ b.w }}" t-attf-height="{{ b.h }}" t-attf-fill="{{ b.color }}"/></t><line x1="56" x2="590" y1="500" y2="500" stroke="#d1d5db"/><t t-foreach="marginBarChart.groups" t-as="g" t-key="g_index"><text t-attf-x="{{ g.x }}" y="524" text-anchor="middle" class="tp_mg_tick"><t t-esc="g.label"/></text></t></svg></div><div t-if="!marginBarChart.bars.length" class="tp_mg_empty_state"><svg viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round"><line x1="3" y1="21" x2="21" y2="21"/><rect x="6" y="11" width="3" height="8"/><rect x="11" y="7" width="3" height="12"/><rect x="16" y="13" width="3" height="6"/></svg><div>No data in this period.</div></div>
+                            </div>
+                            <div class="tp_mg_card">
+                                <div class="tp_mg_card_head"><svg class="tp_mg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><b>GM % Over Time</b><span>monthly trend</span></div>
+                                <div class="tp_mg_legend"><span><i style="background:#5cb85c;border-radius:50%"></i>GM %</span><span><i style="background:#5d9cec;border-radius:50%"></i>Revenue</span></div><div class="tp_mg_svgwrap"><svg class="tp_mg_chart" viewBox="0 0 600 548" preserveAspectRatio="xMidYMid meet"><text x="18" y="160" text-anchor="middle" transform="rotate(-90 18 160)" class="tp_mg_axis">GM %</text><text x="588" y="160" text-anchor="middle" transform="rotate(90 588 160)" class="tp_mg_axis">Revenue</text><t t-foreach="marginGmChart.gmTicks" t-as="tk" t-key="tk.label"><line x1="56" x2="540" t-attf-y1="{{ tk.y }}" t-attf-y2="{{ tk.y }}" stroke="#e5e7eb" stroke-dasharray="4 4"/><text x="50" t-attf-y="{{ tk.y + 4 }}" text-anchor="end" class="tp_mg_tick"><t t-esc="tk.label"/></text></t><t t-foreach="marginGmChart.revTicks" t-as="rt" t-key="rt.label"><text x="552" t-attf-y="{{ rt.y + 4 }}" text-anchor="start" class="tp_mg_tick"><t t-esc="rt.label"/></text></t><line x1="56" x2="540" y1="500" y2="500" stroke="#d1d5db"/><t t-foreach="marginGmChart.dots" t-as="d" t-key="d_index"><circle r="5" t-attf-cx="{{ d.cx }}" t-attf-cy="{{ d.ry }}" fill="#5d9cec"/><circle r="5" t-attf-cx="{{ d.cx }}" t-attf-cy="{{ d.gy }}" fill="#5cb85c"/></t><t t-foreach="marginGmChart.groups" t-as="g" t-key="g_index"><text t-attf-x="{{ g.x }}" y="524" text-anchor="middle" class="tp_mg_tick"><t t-esc="g.label"/></text></t></svg></div>
+                            </div>
+                            </div><div class="tp_mg_card">
+                                <div class="tp_mg_card_head"><svg class="tp_mg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg><b>Group Breakdown</b><span>click any row for matching orders</span></div>
+                                <div class="tp_mg_controls">
+                                    <label>Show <select t-on-change="(ev) => this.setMarginSize(ev)"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select> entries</label>
+                                    <label class="tp_mg_search">Search: <input type="text" placeholder="Search" t-att-value="state.marginSearch || ''" t-on-input="(ev) => this.setMarginField('marginSearch', ev)"/></label>
+                                </div>
+                                <table class="tp_table tp_mg_table">
+                                    <thead><tr><th></th><th>GROUP<span class="tp_mg_sort"></span></th><th>ORDERS<span class="tp_mg_sort"></span></th><th>REVENUE<span class="tp_mg_sort"></span></th><th>COST<span class="tp_mg_sort"></span></th><th>MARGIN<span class="tp_mg_sort"></span></th><th>GM %<span class="tp_mg_sort"></span></th></tr></thead>
+                                    <tbody>
+                                        <t t-if="!marginPaged.length"><tr><td colspan="7" class="tp_empty">No data for this period.</td></tr></t>
+                                        <t t-foreach="marginPaged" t-as="r" t-key="r.label">
+                                            <tr class="tp_mg_row" t-on-click="() => this.setMarginDrill(r.label)"><td><span t-attf-class="tp_mg_plus {{ state.marginDrill === r.label ? 'tp_mg_plus_on' : '' }}">+</span></td><td><t t-esc="r.label"/></td><td><t t-esc="r.orders"/></td><td><t t-esc="currencySymbolDisplay"/><t t-esc="r.revenue.toFixed(2)"/></td><td><t t-esc="currencySymbolDisplay"/><t t-esc="r.cost.toFixed(2)"/></td><td class="tp_mg_green"><t t-esc="currencySymbolDisplay"/><t t-esc="r.margin.toFixed(2)"/></td><td class="tp_mg_red"><t t-esc="r.gm.toFixed(1)"/>%</td></tr>
+                                        <t t-if="state.marginDrill === r.label"><tr class="tp_mg_expand_row"><td colspan="7" class="tp_mg_ex_cell"><div class="tp_mg_ex">
+                                            <div class="tp_mg_ex_title"><svg class="tp_mg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="5" y1="7" x2="19" y2="7"/><path d="M5 7l-3 7a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/></svg><span><t t-esc="marginDrillSummary.label"/></span></div>
+                                            <div class="tp_mg_ex_stats">
+                                                <div><div class="tp_mg_ex_k">ORDERS</div><div class="tp_mg_ex_v"><t t-esc="marginDrillSummary.orders"/></div></div>
+                                                <div><div class="tp_mg_ex_k">REVENUE</div><div class="tp_mg_ex_v"><t t-esc="currencySymbolDisplay"/><t t-esc="marginDrillSummary.revenue.toFixed(2)"/></div></div>
+                                                <div><div class="tp_mg_ex_k">COST</div><div class="tp_mg_ex_v"><t t-esc="currencySymbolDisplay"/><t t-esc="marginDrillSummary.cost.toFixed(2)"/></div></div>
+                                                <div><div class="tp_mg_ex_k">MARGIN</div><div class="tp_mg_ex_v tp_mg_green"><t t-esc="currencySymbolDisplay"/><t t-esc="marginDrillSummary.margin.toFixed(2)"/></div></div>
+                                                <div><div class="tp_mg_ex_k">GM %</div><div class="tp_mg_ex_v tp_mg_red"><t t-esc="marginDrillSummary.gm.toFixed(1)"/>%</div></div>
+                                            </div>
+                                            <div class="tp_mg_ex_sub"><svg class="tp_mg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><line x1="4" y1="6" x2="4.01" y2="6"/><line x1="4" y1="12" x2="4.01" y2="12"/><line x1="4" y1="18" x2="4.01" y2="18"/></svg><span>MATCHING ORDERS</span></div>
+                                            <table class="tp_mg_ex_table">
+                                                <thead><tr><th>ORDER</th><th>DATE</th><th>STATUS</th><th>CUSTOMER</th><th class="tp_r">REVENUE</th><th class="tp_r">COST</th><th class="tp_r">MARGIN</th></tr></thead>
+                                                <tbody>
+                                                    <t t-if="!marginDrillSummary.rows.length"><tr><td colspan="7" class="tp_empty">No matching orders.</td></tr></t>
+                                                    <t t-foreach="marginDrillSummary.rows" t-as="dO" t-key="dO.id"><tr><td class="tp_mg_ex_link">#<t t-esc="dO.name"/></td><td><t t-esc="dO.date"/></td><td><span class="tp_mg_ex_pill"><t t-esc="dO.state"/></span></td><td><t t-esc="dO.customer"/></td><td class="tp_r"><t t-esc="currencySymbolDisplay"/><t t-esc="dO.revenue.toFixed(2)"/></td><td class="tp_r"><t t-esc="currencySymbolDisplay"/><t t-esc="dO.cost.toFixed(2)"/></td><td class="tp_r"><span class="tp_mg_green"><t t-esc="currencySymbolDisplay"/><t t-esc="dO.margin.toFixed(2)"/></span> (<span class="tp_mg_red"><t t-esc="dO.gm.toFixed(0)"/>%</span>)</td></tr></t>
+                                                </tbody>
+                                            </table>
+                                        </div></td></tr></t>
+                                        </t>
+                                    </tbody>
+                                </table>
+                                <div class="tp_mg_foot">
+                                    <span>Showing <t t-esc="marginFiltered.length ? 1 : 0"/> to <t t-esc="marginFiltered.length"/> of <t t-esc="marginFiltered.length"/> entries</span>
+                                    <div class="tp_mg_pager">
+                                        <button type="button" class="tp_pg_btn" t-att-disabled="(state.marginPage || 1) &lt;= 1 ? 'disabled' : null" t-on-click="() => this.prevMarginPage()">Previous</button>
+                                        <button type="button" class="tp_pg_btn" t-att-disabled="(state.marginPage || 1) &gt;= marginPages ? 'disabled' : null" t-on-click="() => this.nextMarginPage()">Next</button>
+                                    </div>
+                                </div>
+                            </div>
+                                                    </div>
+                    </t>
+
+                    <!-- ═══════════ REPORTS › CUSTOMER PERFORMANCE ═══════════ -->
+                    <t t-if="state.activePage === 'report_customers'">
+                        <div class="tp_mg_page tp_cp_page">
+                            <div class="tp_mg_head">
+                                <div>
+                                    <h2 class="tp_mg_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M1 21v-1a6 6 0 0 1 12 0v1"/><circle cx="17" cy="9" r="3"/><path d="M23 21v-1a4 4 0 0 0-5-3.9"/></svg>Customer Performance <span class="tp_mg_new">NEW</span></h2>
+                                    <div class="tp_mg_sub">Top customers, repeat behaviour, churn and lifetime value — for the active filter window.</div>
+                                </div>
+                                <div class="tp_mg_exports"><button type="button" class="tp_mg_btn" t-on-click="() => this.exportCustomersAs('csv')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>CSV</button><button type="button" class="tp_mg_btn" t-on-click="() => this.exportCustomersAs('xlsx')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>XLSX</button><button type="button" class="tp_mg_btn" t-on-click="() => this.exportCustomersAs('pdf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>PDF</button><button type="button" class="tp_mg_btn" title="Not available yet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Schedule</button></div>
+                            </div>
+                            <div class="tp_mg_filters">
+<label class="tp_mg_f">DATE RANGE
+                                    <span class="tp_mg_range" t-on-click="() => this.toggleMarginRange()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="tp_mg_range_txt"><t t-esc="marginRangeText"/></span><svg class="tp_mg_caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span><div t-if="state.marginRangeOpen" class="tp_mg_range_pop">
+  <div class="tp_mg_range_left">
+    <t t-foreach="marginPresets" t-as="pr" t-key="pr.key"><button type="button" t-attf-class="tp_mg_preset {{ (state.marginPreset || 'today') === pr.key ? 'tp_mg_preset_on' : '' }}" t-on-click="() => this.setMarginPreset(pr.key)"><t t-esc="pr.label"/></button></t>
+    <div class="tp_mg_range_actions"><button type="button" class="tp_mg_apply" t-on-click="() => this.applyMarginRange()">Apply</button><button type="button" class="tp_mg_cancel" t-on-click="() => this.cancelMarginRange()">Cancel</button></div>
+  </div>
+  <div t-if="state.marginCustom" class="tp_mg_range_right">
+    <div class="tp_mg_cal_inputs">
+      <div class="tp_mg_cal_box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><t t-esc="marginFromDmy"/></div>
+      <div class="tp_mg_cal_box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><t t-esc="marginToDmy"/></div>
+    </div>
+    <div class="tp_mg_cal_months">
+      <t t-foreach="marginCalMonths" t-as="cm" t-key="cm.title">
+        <div class="tp_mg_cal">
+          <div class="tp_mg_cal_head">
+            <button t-if="cm_index === 0" type="button" class="tp_mg_cal_nav" t-on-click="() => this.shiftMarginCal(-1)">‹</button>
+            <span class="tp_mg_cal_title"><t t-esc="cm.title"/></span>
+            <button t-if="cm_index === 1" type="button" class="tp_mg_cal_nav" t-on-click="() => this.shiftMarginCal(1)">›</button>
+          </div>
+          <div class="tp_mg_cal_grid">
+            <span class="tp_mg_cal_dow">Su</span><span class="tp_mg_cal_dow">Mo</span><span class="tp_mg_cal_dow">Tu</span><span class="tp_mg_cal_dow">We</span><span class="tp_mg_cal_dow">Th</span><span class="tp_mg_cal_dow">Fr</span><span class="tp_mg_cal_dow">Sa</span>
+            <t t-foreach="cm.weeks" t-as="wk" t-key="wk_index"><t t-foreach="wk" t-as="d" t-key="d.iso"><button type="button" t-attf-class="tp_mg_day {{ d.sel ? 'tp_mg_day_on' : '' }} {{ d.inRange ? 'tp_mg_day_in' : '' }} {{ d.inMonth ? '' : 'tp_mg_day_out' }}" t-on-click="() => this.pickMarginDay(d.iso)"><t t-esc="d.day"/></button></t></t>
+          </div>
+        </div>
+      </t>
+    </div>
+  </div>
+</div>
+
+                                </label>
+                                                                <label class="tp_mg_f">CUSTOMER
+                                    <select t-on-change="(ev) => this.setMarginField('marginCustomer', ev)">
+                                        <option value="">All</option>
+                                        <t t-foreach="marginOptions.customers" t-as="op" t-key="op"><option t-att-value="op" t-att-selected="state.marginCustomer === op"><t t-esc="op"/></option></t>
+                                    </select>
+                                </label>
+                                <label class="tp_mg_f">STAFF
+                                    <select t-on-change="(ev) => this.setMarginField('marginStaff', ev)">
+                                        <option value="">All</option>
+                                        <t t-foreach="marginOptions.staff" t-as="op" t-key="op"><option t-att-value="op" t-att-selected="state.marginStaff === op"><t t-esc="op"/></option></t>
+                                    </select>
+                                </label>
+<label class="tp_mg_f">PICKUP LOCATION
+                                    <input type="text" placeholder="Town, county, postcode or address" t-att-value="state.marginPickup || ''" t-on-input="(ev) => this.setMarginField('marginPickup', ev)"/>
+                                </label>
+                                <label class="tp_mg_f">BOOKED
+                                    <select t-on-change="(ev) => this.setMarginField('marginBooked', ev)">
+                                        <option value="any" t-att-selected="(state.marginBooked || 'any') === 'any'">Any</option>
+                                        <option value="booked" t-att-selected="state.marginBooked === 'booked'">Booked only</option>
+                                        <option value="not" t-att-selected="state.marginBooked === 'not'">Not booked</option>
+                                    </select>
+                                </label>
+                                <label class="tp_mg_f">PRICED
+                                    <select t-on-change="(ev) => this.setMarginField('marginPriced', ev)">
+                                        <option value="any" t-att-selected="(state.marginPriced || 'any') === 'any'">Any</option>
+                                        <option value="priced" t-att-selected="state.marginPriced === 'priced'">Priced only</option>
+                                        <option value="not" t-att-selected="state.marginPriced === 'not'">Not priced</option>
+                                    </select>
+                                </label>
+                                                            </div>
+                            <div class="tp_mg_kpis">
+                                <div class="tp_mg_kpi"><div class="tp_mg_kpi_top"><div class="tp_mg_k">ACTIVE</div><svg class="tp_mg_kico" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M1 21v-1a6 6 0 0 1 12 0v1"/><circle cx="17" cy="9" r="3"/><path d="M23 21v-1a4 4 0 0 0-5-3.9"/></svg></div><div class="tp_mg_v"><t t-esc="custKpis.active"/></div><div class="tp_mg_s"><t t-esc="custKpis.orders"/> orders</div></div>
+                                <div class="tp_mg_kpi"><div class="tp_mg_kpi_top"><div class="tp_mg_k">NEW</div><svg class="tp_mg_kico" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M1 21v-1a6 6 0 0 1 12 0v1"/><circle cx="17" cy="9" r="3"/><path d="M23 21v-1a4 4 0 0 0-5-3.9"/></svg></div><div class="tp_mg_v tp_mg_green"><t t-esc="custKpis.fresh"/></div><div class="tp_mg_s">first order in window</div></div>
+                                <div class="tp_mg_kpi"><div class="tp_mg_kpi_top"><div class="tp_mg_k">REPEAT</div><svg class="tp_mg_kico" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/></svg></div><div class="tp_mg_v"><t t-esc="custKpis.repeat"/></div><div class="tp_mg_s">&gt;1 order in window</div></div>
+                                <div class="tp_mg_kpi"><div class="tp_mg_kpi_top"><div class="tp_mg_k">CHURNED (&gt;180 DAYS)</div><svg class="tp_mg_kico" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M1 21v-1a6 6 0 0 1 12 0v1"/><circle cx="17" cy="9" r="3"/><path d="M23 21v-1a4 4 0 0 0-5-3.9"/></svg></div><div class="tp_mg_v tp_mg_red"><t t-esc="custKpis.churned"/></div><div class="tp_mg_s"><t t-esc="custKpis.churnPct.toFixed(1)"/>%</div></div>
+                                <div class="tp_mg_kpi"><div class="tp_mg_kpi_top"><div class="tp_mg_k">REVENUE</div><svg class="tp_mg_kico" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></div><div class="tp_mg_v"><t t-esc="currencySymbolDisplay"/><t t-esc="custKpis.revenue.toFixed(0)"/></div><div class="tp_mg_s">avg <t t-esc="currencySymbolDisplay"/><t t-esc="custKpis.avgOrder.toFixed(2)"/> / order</div></div>
+                                <div class="tp_mg_kpi"><div class="tp_mg_kpi_top"><div class="tp_mg_k">MARGIN</div><svg class="tp_mg_kico" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M4 7h16"/><path d="M7 7l-4 7a3 3 0 0 0 6 0z"/><path d="M17 7l-4 7a3 3 0 0 0 6 0z"/></svg></div><div class="tp_mg_v tp_mg_green"><t t-esc="currencySymbolDisplay"/><t t-esc="custKpis.revenue.toFixed(0)"/></div><div class="tp_mg_s">avg <t t-esc="custKpis.avgPerCustomer.toFixed(1)"/> orders / customer</div></div>
+                            </div>
+                            <div class="tp_mg_row2"><div class="tp_mg_card">
+                                <div class="tp_mg_card_head"><svg class="tp_mg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><b>Monthly Revenue &amp; Order Volume</b><span>by month</span></div>
+                                <div class="tp_mg_legend"><span><i style="background:#5d9cec;border-radius:50%"></i>Revenue</span><span><i style="background:#5cb85c;border-radius:50%"></i>Orders</span></div>
+                                <div class="tp_mg_svgwrap tp_cp_chartwrap"><svg class="tp_mg_chart" viewBox="0 0 600 548" preserveAspectRatio="xMidYMid meet">
+                                    <text x="18" y="260" text-anchor="middle" transform="rotate(-90 18 260)" class="tp_mg_axis">Revenue</text>
+                                    <text x="588" y="260" text-anchor="middle" transform="rotate(90 588 260)" class="tp_mg_axis">Orders</text>
+                                    <t t-foreach="custChart.leftTicks" t-as="tk" t-key="tk.label"><line x1="56" x2="540" t-attf-y1="{{ tk.y }}" t-attf-y2="{{ tk.y }}" stroke="#e5e7eb" stroke-dasharray="4 4"/><text x="50" t-attf-y="{{ tk.y + 4 }}" text-anchor="end" class="tp_mg_tick"><t t-esc="tk.label"/></text></t>
+                                    <t t-foreach="custChart.rightTicks" t-as="rt" t-key="rt.label"><text x="552" t-attf-y="{{ rt.y + 4 }}" text-anchor="start" class="tp_mg_tick"><t t-esc="rt.label"/></text></t>
+                                    <line x1="56" x2="540" y1="500" y2="500" stroke="#d1d5db"/>
+                                    <t t-foreach="custChart.dots" t-as="d" t-key="d_index"><line t-if="state.custHover === d_index" t-attf-x1="{{ d.cx }}" t-attf-x2="{{ d.cx }}" y1="20" y2="500" stroke="#9ca3af" stroke-dasharray="4 4"/><rect t-attf-x="{{ d.x0 }}" y="20" t-attf-width="{{ custChart.group }}" height="480" fill="transparent" t-on-mouseenter="() => this.setCustHover(d_index)" t-on-mouseleave="() => this.setCustHover(null)"/><circle r="5" t-attf-cx="{{ d.cx }}" t-attf-cy="{{ d.yRev }}" fill="#5d9cec"/><circle r="5" t-attf-cx="{{ d.cx }}" t-attf-cy="{{ d.yOrd }}" fill="#5cb85c"/></t>
+                                    <t t-foreach="custChart.groups" t-as="g" t-key="g_index"><text t-attf-x="{{ g.x }}" y="524" text-anchor="middle" class="tp_mg_tick"><t t-esc="g.label"/></text></t>
+                                </svg></div>
+                                <div t-if="custHoverInfo" t-attf-class="tp_cp_tip{{ custHoverInfo.left &gt; 60 ? &apos; tp_cp_tip_flip&apos; : &apos;&apos; }}" t-attf-style="left:{{ custHoverInfo.left }}%"><div class="tp_cp_tip_h"><t t-esc="custHoverInfo.label"/></div><div class="tp_cp_tip_r"><i style="background:#5d9cec"></i><span>Revenue:</span><b><t t-esc="currencySymbolDisplay"/><t t-esc="custHoverInfo.revenue"/></b></div><div class="tp_cp_tip_r"><i style="background:#5cb85c"></i><span>Orders:</span><b><t t-esc="custHoverInfo.orders"/></b></div></div>
+                            </div>
+                            <div class="tp_mg_card">
+                                <div class="tp_mg_card_head"><svg class="tp_mg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M1 21v-1a6 6 0 0 1 12 0v1"/><circle cx="17" cy="9" r="3"/><path d="M23 21v-1a4 4 0 0 0-5-3.9"/></svg><b>Customer Value Map</b><span>orders × revenue · click a dot to expand</span></div>
+                                <div class="tp_mg_svgwrap"><svg class="tp_mg_chart" viewBox="0 0 600 548" preserveAspectRatio="xMidYMid meet">
+                                    <text x="18" y="260" text-anchor="middle" transform="rotate(-90 18 260)" class="tp_mg_axis">Revenue</text>
+                                    <t t-foreach="custScatter.yTicks" t-as="tk" t-key="tk.label"><line x1="56" x2="590" t-attf-y1="{{ tk.y }}" t-attf-y2="{{ tk.y }}" stroke="#e5e7eb" stroke-dasharray="4 4"/><text x="50" t-attf-y="{{ tk.y + 4 }}" text-anchor="end" class="tp_mg_tick"><t t-esc="tk.label"/></text></t>
+                                    <line x1="56" x2="590" y1="500" y2="500" stroke="#d1d5db"/>
+                                    <t t-foreach="custScatter.xTicks" t-as="xt" t-key="xt.label"><text t-attf-x="{{ xt.x }}" y="524" text-anchor="middle" class="tp_mg_tick"><t t-esc="xt.label"/></text></t>
+                                    <text x="315" y="546" text-anchor="middle" class="tp_mg_axis">Orders in window</text>
+                                    <t t-foreach="custScatter.points" t-as="p" t-key="p.name"><circle r="7" class="tp_cp_dot" t-attf-cx="{{ p.cx }}" t-attf-cy="{{ p.cy }}" fill="#5d9cec" t-on-click="() => this.setCustDrill(p.name)"><title><t t-esc="p.name"/></title></circle></t>
+                                </svg></div>
+                            </div></div>
+                            <div class="tp_mg_card">
+                                <div class="tp_mg_card_head"><svg class="tp_mg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg><b>Top Customers</b><span>click any row for order history</span></div>
+                                <div class="tp_mg_controls">
+                                    <label>Show <select t-on-change="(ev) => this.setCustSize(ev)"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select> entries</label>
+                                    <label class="tp_mg_search">Search: <input type="text" placeholder="Search" t-att-value="state.custSearch || ''" t-on-input="(ev) => this.setCustSearch(ev)"/></label>
+                                </div>
+                                <div class="tp_cp_tbl_wrap"><table class="tp_table tp_mg_table">
+                                    <thead><tr><th></th><th>CUSTOMER<span class="tp_mg_sort"></span></th><th>STATUS</th><th>ORDERS<span class="tp_mg_sort"></span></th><th>REVENUE<span class="tp_mg_sort"></span></th><th>MARGIN<span class="tp_mg_sort"></span></th><th>GM %<span class="tp_mg_sort"></span></th><th>AVG ORDER<span class="tp_mg_sort"></span></th><th>DAYS SINCE LAST<span class="tp_mg_sort"></span></th><th>LIFETIME VALUE<span class="tp_mg_sort"></span></th></tr></thead>
+                                    <tbody>
+                                        <t t-if="!custPaged.length"><tr><td colspan="10" class="tp_empty">No customers in this period.</td></tr></t>
+                                        <t t-foreach="custPaged" t-as="c" t-key="c.name">
+                                            <tr class="tp_mg_row" t-on-click="() => this.setCustDrill(c.name)"><td><span t-attf-class="tp_mg_plus {{ state.custDrill === c.name ? 'tp_mg_plus_on' : '' }}">+</span></td><td><t t-esc="c.name"/></td><td><span t-attf-class="tp_cp_pill tp_cp_{{ c.status }}"><t t-esc="c.status"/></span></td><td><t t-esc="c.orders"/></td><td><t t-esc="currencySymbolDisplay"/><t t-esc="c.revenue.toFixed(2)"/></td><td class="tp_mg_green"><t t-esc="currencySymbolDisplay"/><t t-esc="c.margin.toFixed(2)"/></td><td class="tp_mg_red"><t t-esc="c.gm.toFixed(1)"/>%</td><td><t t-esc="currencySymbolDisplay"/><t t-esc="c.avg.toFixed(2)"/></td><td class="tp_cp_nowrap tp_mg_green"><t t-esc="c.days"/></td><td><t t-esc="currencySymbolDisplay"/><t t-esc="c.ltv.toFixed(2)"/></td></tr>
+                                            <t t-if="state.custDrill === c.name"><tr class="tp_mg_expand_row"><td colspan="10" class="tp_mg_ex_cell"><div class="tp_mg_ex">
+                                                <div class="tp_cp_snap">
+                                                    <div class="tp_cp_snap_l">
+                                                        <div class="tp_mg_ex_title"><svg class="tp_mg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>PERFORMANCE SNAPSHOT</span></div>
+                                                        <div class="tp_mg_ex_stats">
+                                                            <div><div class="tp_mg_ex_k">ORDERS</div><div class="tp_mg_ex_v"><t t-esc="custDrillSummary.orders"/></div></div>
+                                                            <div><div class="tp_mg_ex_k">REVENUE</div><div class="tp_mg_ex_v"><t t-esc="currencySymbolDisplay"/><t t-esc="custDrillSummary.revenue.toFixed(2)"/></div></div>
+                                                            <div><div class="tp_mg_ex_k">COST</div><div class="tp_mg_ex_v"><t t-esc="currencySymbolDisplay"/><t t-esc="custDrillSummary.cost.toFixed(2)"/></div></div>
+                                                            <div><div class="tp_mg_ex_k">MARGIN</div><div class="tp_mg_ex_v tp_mg_green"><t t-esc="currencySymbolDisplay"/><t t-esc="custDrillSummary.margin.toFixed(2)"/></div></div>
+                                                            <div><div class="tp_mg_ex_k">GM %</div><div class="tp_mg_ex_v tp_mg_red"><t t-esc="custDrillSummary.gm.toFixed(1)"/>%</div></div>
+                                                            <div><div class="tp_mg_ex_k">AVG ORDER</div><div class="tp_mg_ex_v"><t t-esc="currencySymbolDisplay"/><t t-esc="custDrillSummary.avg.toFixed(2)"/></div></div>
+                                                            <div><div class="tp_mg_ex_k">LIFETIME VALUE</div><div class="tp_mg_ex_v"><t t-esc="currencySymbolDisplay"/><t t-esc="custDrillSummary.ltv.toFixed(2)"/></div></div>
+                                                        </div>
+                                                        <div class="tp_mg_ex_stats tp_cp_stats2">
+                                                            <div><div class="tp_mg_ex_k">LIFETIME ORDERS</div><div class="tp_mg_ex_v"><t t-esc="custDrillSummary.orders"/></div></div>
+                                                            <div><div class="tp_mg_ex_k">DAYS SINCE LAST</div><div class="tp_mg_ex_v"><t t-esc="custDrillSummary.daysSince"/></div></div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="tp_cp_snap_r">
+                                                        <div class="tp_mg_ex_title"><svg class="tp_mg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>REVENUE TREND (WEEKLY)</span></div>
+                                                        <div t-if="custWeekChart.points.length" class="tp_cp_wk">
+                                                            <svg t-attf-viewBox="0 0 {{ custWeekChart.W }} {{ custWeekChart.H }}" width="100%" height="120" preserveAspectRatio="xMidYMid meet">
+                                                                <line x1="0" x2="260" y1="100" y2="100" stroke="#d1d5db"/>
+                                                                <t t-foreach="custWeekChart.points" t-as="wp" t-key="wp_index"><line t-if="state.custWeekHover === wp_index" t-attf-x1="{{ wp.cx }}" t-attf-x2="{{ wp.cx }}" y1="0" y2="100" stroke="#9ca3af" stroke-dasharray="4 4"/><rect t-attf-x="{{ wp.x0 }}" y="0" t-attf-width="{{ wp.w }}" height="100" fill="transparent" t-on-mouseenter="() => this.setCustWeekHover(wp_index)" t-on-mouseleave="() => this.setCustWeekHover(null)"/><circle r="5" t-attf-cx="{{ wp.cx }}" t-attf-cy="{{ wp.cy }}" fill="#5d9cec"/></t>
+                                                            </svg>
+                                                            <div t-if="custWeekTip" t-attf-class="tp_cp_tip{{ custWeekTip.left &gt; 60 ? &apos; tp_cp_tip_flip&apos; : &apos;&apos; }}" t-attf-style="left:{{ custWeekTip.left }}%;top:0px"><div class="tp_cp_tip_h"><t t-esc="custWeekTip.label"/></div><div class="tp_cp_tip_r"><span>Week of</span><b><t t-esc="currencySymbolDisplay"/><t t-esc="custWeekTip.revenue"/></b></div></div>
+                                                        </div>
+                                                        <div t-else="" class="tp_cp_wk tp_cp_wk_empty">No weekly revenue in this period.</div>
+                                                    </div>
+                                                </div>
+                                                <div class="tp_mg_ex_sub"><svg class="tp_mg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><line x1="4" y1="6" x2="4.01" y2="6"/><line x1="4" y1="12" x2="4.01" y2="12"/><line x1="4" y1="18" x2="4.01" y2="18"/></svg><span>RECENT ORDERS</span></div>
+                                                <div class="tp_cp_tbl_wrap"><table class="tp_mg_ex_table">
+                                                    <thead><tr><th>ORDER</th><th>DATE</th><th>STATUS</th><th class="tp_r">REVENUE</th><th class="tp_r">COST</th><th class="tp_r">MARGIN</th></tr></thead>
+                                                    <tbody>
+                                                        <t t-if="!custDrillSummary.rows.length"><tr><td colspan="6" class="tp_empty">No recent orders.</td></tr></t>
+                                                        <t t-foreach="custDrillSummary.rows" t-as="dO" t-key="dO.id"><tr><td class="tp_mg_ex_link">#<t t-esc="dO.name"/></td><td><t t-esc="dO.date"/></td><td><span class="tp_mg_ex_pill"><t t-esc="dO.state"/></span></td><td class="tp_r"><t t-esc="currencySymbolDisplay"/><t t-esc="dO.revenue.toFixed(2)"/></td><td class="tp_r"><t t-esc="currencySymbolDisplay"/><t t-esc="dO.cost.toFixed(2)"/></td><td class="tp_r tp_cp_nowrap"><t t-esc="currencySymbolDisplay"/><t t-esc="dO.margin.toFixed(2)"/> (<t t-esc="dO.gm.toFixed(0)"/>%)</td></tr></t>
+                                                    </tbody>
+                                                </table></div>
+                                            </div></td></tr></t>
+                                        </t>
+                                    </tbody>
+                                </table></div>
+                                <div class="tp_mg_foot">
+                                    <span>Showing <t t-esc="custFoot.from"/> to <t t-esc="custFoot.to"/> of <t t-esc="custFoot.total"/> entries</span>
+                                    <div class="tp_mg_pager">
+                                        <button type="button" class="tp_pg_btn" t-att-disabled="(state.custPage || 1) &lt;= 1 ? 'disabled' : null" t-on-click="() => this.prevCustPage()">Previous</button>
+                                        <button type="button" class="tp_pg_btn" t-att-disabled="(state.custPage || 1) &gt;= custPages ? 'disabled' : null" t-on-click="() => this.nextCustPage()">Next</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
                     <!-- ═══════════ REPORTS › SUMMARY ═══════════ -->
                     <t t-if="state.activePage === 'report_summary'">
                         <div class="tp_sum_page">
                             <div class="tp_sum_head">
                                 <div>
-                                    <h2 class="tp_sum_title"><svg class="tp_sum_gauge" viewBox="0 0 24 24"><path d="M2 18a10 10 0 0 1 20 0z" fill="currentColor"/><circle cx="5.5" cy="15.5" r="1.2" fill="#fff"/><circle cx="8" cy="10.5" r="1.2" fill="#fff"/><circle cx="12" cy="8.5" r="1.2" fill="#fff"/><circle cx="16" cy="10.5" r="1.2" fill="#fff"/><circle cx="18.5" cy="15.5" r="1.2" fill="#fff"/><path d="M11 17L15 9" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="11.5" cy="17" r="2" fill="#fff"/></svg>Quick Summary<span class="tp_sum_meta"> · <t t-esc="sumPeriodLabel"/> · Fixed period</span></h2>
+                                    <h2 class="tp_sum_title"><svg class="tp_sum_gauge" viewBox="0 0 24 24"><path d="M2 18a10 10 0 0 1 20 0z" fill="currentColor"/><circle cx="5.5" cy="15.5" r="1.2" fill="#fff"/><circle cx="8" cy="10.5" r="1.2" fill="#fff"/><circle cx="12" cy="8.5" r="1.2" fill="#fff"/><circle cx="16" cy="10.5" r="1.2" fill="#fff"/><circle cx="18.5" cy="15.5" r="1.2" fill="#fff"/><path d="M11 17L15 9" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="11.5" cy="17" r="2" fill="#fff"/></svg>Quick Summary<span class="tp_sum_meta"> · <t t-esc="sumPeriodLabel"/> · <t t-esc="sumModeLabel"/></span></h2>
                                     <div class="tp_sum_sub">Headline KPIs with comparison vs the prior period of the same length.</div>
                                 </div>
                                 <div class="tp_sum_tabs">
                                     <button type="button" t-attf-class="tp_sum_tab {{ sumPeriod === 'daily' ? 'tp_sum_tab_on' : '' }}" t-on-click="() => this.setSumPeriod('daily')">Daily</button>
                                     <button type="button" t-attf-class="tp_sum_tab {{ sumPeriod === 'weekly' ? 'tp_sum_tab_on' : '' }}" t-on-click="() => this.setSumPeriod('weekly')">Weekly</button>
                                     <button type="button" t-attf-class="tp_sum_tab {{ sumPeriod === 'monthly' ? 'tp_sum_tab_on' : '' }}" t-on-click="() => this.setSumPeriod('monthly')">Monthly</button>
-                                    <button type="button" t-attf-class="tp_sum_tab {{ (sumPeriod === 'fixed' || sumPeriod === 'monthly') ? 'tp_sum_tab_on' : '' }}" t-on-click="() => this.setSumPeriod('fixed')">Fixed</button>
-                                    <button type="button" t-attf-class="tp_sum_tab {{ sumPeriod === 'rolling' ? 'tp_sum_tab_on' : '' }}" t-on-click="() => this.setSumPeriod('rolling')">Rolling</button>
+                                    <button type="button" t-attf-class="tp_sum_tab {{ sumMode === 'fixed' ? 'tp_sum_tab_on' : '' }}" t-on-click="() => this.setSumMode('fixed')">Fixed</button>
+                                    <button type="button" t-attf-class="tp_sum_tab {{ sumMode === 'rolling' ? 'tp_sum_tab_on' : '' }}" t-on-click="() => this.setSumMode('rolling')">Rolling</button>
                                 </div>
                             </div>
                             <div class="tp_sum_ranges">
@@ -855,6 +1204,123 @@
                                             <tr><td>Not Set (<t t-esc="sumJourneyNotSet.enquiry + sumJourneyNotSet.confirmed"/>)</td><td><t t-esc="sumJourneyNotSet.enquiry"/></td><td><t t-esc="sumJourneyNotSet.confirmed"/></td></tr>
                                         </tbody>
                                     </table>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ═══════════ REPORTS › CONVERSION RATES ═══════════ -->
+                    <t t-if="state.activePage === 'report_conversion'">
+                        <div class="tp_conv_page">
+                            <div class="tp_conv_head">
+                                <h2 class="tp_conv_title"><span class="tp_conv_ico">%</span>Sales Conversion Rates</h2>
+                                <div class="tp_conv_sub">What share of each week's quotes/reservations turned into a confirmed booking, by staff. <b>Range</b> sets how far forward we look from each week.</div>
+                            </div>
+                            <div class="tp_conv_filters">
+                                <div class="tp_conv_field tp_conv_datefield">
+                                    <label>Date Range</label>
+                                    <button type="button" class="tp_conv_static" t-on-click="() => this.toggleConvPicker()"><span class="tp_conv_cal">▦</span><t t-esc="convRangeText"/><span class="tp_conv_caret">▾</span></button>
+                                    <div t-if="state.convPicker" class="tp_conv_picker">
+                                        <div class="tp_conv_presets">
+                                            <t t-foreach="convPresets" t-as="pr" t-key="pr.key">
+                                                <button type="button" t-attf-class="tp_conv_preset {{ state.convPicker.preset === pr.key ? 'tp_conv_preset_on' : '' }}" t-on-click="() => this.pickConvPreset(pr.key)"><t t-esc="pr.label"/></button>
+                                            </t>
+                                        </div>
+                                        <div class="tp_conv_pick_main">
+                                            <div class="tp_conv_pick_inputs">
+                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="convPickerText.start"/></div>
+                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="convPickerText.end"/></div>
+                                            </div>
+                                            <div class="tp_conv_cals">
+                                                <t t-foreach="convCalendars" t-as="cal" t-key="cal.title">
+                                                    <div class="tp_conv_cal_box">
+                                                        <div class="tp_conv_cal_head">
+                                                            <button t-if="cal.showPrev" type="button" class="tp_conv_nav" t-on-click="() => this.shiftConvView(-1)">‹</button>
+                                                            <span class="tp_conv_cal_title"><t t-esc="cal.title"/></span>
+                                                            <button t-if="cal.showNext" type="button" class="tp_conv_nav" t-on-click="() => this.shiftConvView(1)">›</button>
+                                                        </div>
+                                                        <div class="tp_conv_cal_dows"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+                                                        <t t-foreach="cal.weeks" t-as="wk" t-key="wk[0].key">
+                                                            <div class="tp_conv_cal_row"><t t-foreach="wk" t-as="c" t-key="c.key"><button type="button" t-attf-class="{{c.cls}}" t-on-click="() => this.pickConvDay(c.date)"><t t-esc="c.label"/></button></t></div>
+                                                        </t>
+                                                    </div>
+                                                </t>
+                                            </div>
+                                            <div class="tp_conv_pick_foot">
+                                                <button type="button" class="tp_conv_apply" t-on-click="() => this.applyConvPicker()">Apply</button>
+                                                <button type="button" class="tp_conv_cancel" t-on-click="() => this.closeConvPicker()">Cancel</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>From state</label>
+                                    <select class="tp_conv_select" t-on-change="(ev) => this.setConvFrom(ev.target.value)">
+                                        <option value="reserved" t-att-selected="convFromState === 'reserved'">Reserved</option>
+                                        <option value="confirmed" t-att-selected="convFromState === 'confirmed'">Confirmed</option>
+                                    </select>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Display</label>
+                                    <select class="tp_conv_select" t-on-change="(ev) => this.setConvDisplay(ev.target.value)">
+                                        <option value="count" t-att-selected="convDisplay === 'count'">Count</option>
+                                        <option value="value" t-att-selected="convDisplay === 'value'">Value</option>
+                                    </select>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Range</label>
+                                    <select class="tp_conv_select" t-on-change="(ev) => this.setConvRange(ev.target.value)">
+                                        <option value="WEEK" t-att-selected="convRange === 'WEEK'">Weekly</option>
+                                        <option value="MONTH" t-att-selected="convRange === 'MONTH'">Monthly</option>
+                                        <option value="QUARTER" t-att-selected="convRange === 'QUARTER'">Quarterly</option>
+                                    </select>
+                                </div>
+                                <div class="tp_conv_field tp_conv_field_staff">
+                                    <div class="tp_conv_staff_head">
+                                        <label>Staff</label>
+                                        <span class="tp_conv_links"><a href="javascript:;" t-on-click="() => this.setConvStaffAll()">sales</a> · <a href="javascript:;" t-on-click="() => this.setConvStaffAll()">all</a> · <a href="javascript:;" t-on-click="() => this.setConvStaffNone()">none</a></span>
+                                    </div>
+                                    <div class="tp_conv_chips">
+                                        <t t-foreach="convStaffNames" t-as="nm" t-key="nm">
+                                            <button type="button" t-attf-class="tp_conv_chip {{ convSelected.includes(nm) ? 'tp_conv_chip_on' : '' }}" t-on-click="() => this.toggleConvStaff(nm)"><span class="tp_conv_x">×</span><t t-esc="nm"/></button>
+                                        </t>
+                                        <button type="button" class="tp_conv_clear" title="Clear staff" t-on-click="() => this.setConvStaffNone()">×</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tp_conv_stats">
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Staff plotted</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9fc3f7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.5.2 4.4 2 5 4.6"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="convStats.staff"/></div><div class="tp_sum_kpi_amt">selected to plot</div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Avg conversion</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#a9dbb0" stroke-width="1.8" stroke-linejoin="round"><path d="M3 20V9l5 4 4-7 4 5 5-3v12z" fill="#d7f0dc"/></svg></span></div><div class="tp_sum_kpi_n tp_conv_red"><t t-esc="convStats.avgText"/></div><div class="tp_sum_kpi_amt">across all weeks &amp; staff</div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Best period</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#a9dbb0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/></svg></span></div><div class="tp_sum_kpi_n tp_conv_green"><t t-esc="convStats.bestText"/></div><div class="tp_sum_kpi_amt"><t t-esc="convStats.bestWho"/></div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Lowest period</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#f5c3c3" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 15.5c1-1 2.2-1.5 3.5-1.5s2.5.5 3.5 1.5"/><path d="M8.5 9.5h.01M15.5 9.5h.01" stroke-width="2.6"/></svg></span></div><div class="tp_sum_kpi_n tp_conv_red"><t t-esc="convStats.lowText"/></div><div class="tp_sum_kpi_amt"><t t-esc="convStats.lowWho"/></div></div>
+                            </div>
+                            <div class="tp_conv_card">
+                                <div class="tp_conv_card_head"><svg class="tp_conv_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><b><t t-esc="convRangeLabel"/> Conversion %</b><span>one line per staff</span></div>
+                                <svg class="tp_conv_svg" viewBox="0 0 720 340" preserveAspectRatio="xMidYMid meet">
+                                    <t t-foreach="convChart.yTicks" t-as="tk" t-key="tk.label">
+                                        <line x1="44" x2="704" t-att-y1="tk.y" t-att-y2="tk.y" stroke="#d1d5db" stroke-width="1" stroke-dasharray="3 3"/>
+                                        <text x="38" t-att-y="tk.y + 4" text-anchor="end" font-size="11" fill="#6b7280"><t t-esc="tk.label"/></text>
+                                    </t>
+                                    <t t-foreach="convChart.xLabels" t-as="xl" t-key="xl.label">
+                                        <rect t-if="convChart.hoverIdx === xl.i" t-att-x="xl.x - 32" y="308" width="64" height="22" rx="2" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1"/>
+                                        <text t-att-x="xl.x" y="322" text-anchor="middle" font-size="11" t-att-fill="convChart.hoverIdx === xl.i ? '#111827' : '#6b7280'"><t t-esc="xl.label"/></text>
+                                    </t>
+                                    <t t-foreach="convChart.series" t-as="s" t-key="s.name">
+                                        <path fill="none" stroke-width="2.5" stroke-linejoin="round" t-att-d="s.path" t-att-stroke="s.color"/>
+                                        <t t-foreach="s.pts" t-as="p" t-key="p.label">
+                                            <circle t-att-r="convChart.hoverIdx === p_index ? 5 : 3.5" t-att-cx="p.x" t-att-cy="p.y" t-att-fill="s.color" stroke="#fff" stroke-width="1.5"/>
+                                        </t>
+                                    </t>
+                                    <line t-if="convChart.hoverIdx >= 0" t-att-x1="convChart.hoverX" t-att-x2="convChart.hoverX" y1="16" y2="300" stroke="#9ca3af" stroke-width="1" stroke-dasharray="4 4"/>
+                                    <t t-foreach="convChart.xLabels" t-as="xl" t-key="xl.label">
+                                        <rect t-att-x="xl.x - convChart.colW / 2" y="16" t-att-width="convChart.colW" height="292" fill="transparent" t-on-mouseenter="() => this.setConvHover(xl.i)" t-on-mouseleave="() => this.clearConvHover()"/>
+                                    </t>
+                                </svg>
+                                <div t-if="convChart.hoverIdx >= 0" class="tp_conv_tip" t-attf-style="left:{{convChart.tipLeftPct}}%">
+                                    <div class="tp_conv_tip_head"><t t-esc="convChart.hoverLabel"/></div>
+                                    <t t-foreach="convChart.hoverRows" t-as="hr" t-key="hr.name">
+                                        <div class="tp_conv_tip_row"><i t-attf-style="background:{{hr.color}}"></i><span class="tp_conv_tip_name"><t t-esc="hr.name"/>:</span><b><t t-esc="hr.text"/></b></div>
+                                    </t>
                                 </div>
                             </div>
                         </div>

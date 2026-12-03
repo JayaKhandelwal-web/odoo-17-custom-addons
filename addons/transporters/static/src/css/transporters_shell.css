@@ -4420,3 +4420,377 @@ select.tp_jsx_input, .tp_ag_f select, .tp_vr_f select { -webkit-appearance: menu
 .tp_sum_two .tp_sum_table thead th:nth-child(3) { border-left:1px solid #d1d5db; border-right:0; }
 .tp_sum_two .tp_sum_table thead th:nth-child(2) { border-left:0; border-right:0; }
 .tp_sum_two .tp_sum_table tbody td:nth-child(2), .tp_sum_two .tp_sum_table tbody td:nth-child(3) { border-left:0; }
+
+/* Margin & Profitability page, as on the reference: title with NEW, export buttons, filter row, KPI tiles, group chart and breakdown table. */
+.tp_mg_page { display:flex; flex-direction:column; gap:22px; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_mg_head { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; }
+.tp_mg_title { display:flex; align-items:center; gap:10px; font:700 26px/32px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; margin:0; }
+.tp_mg_title svg { width:26px; height:26px; color:#2563eb; }
+.tp_mg_new { font:600 11px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#fff; background:#16a34a; padding:2px 8px; border-radius:4px; letter-spacing:.5px; }
+.tp_mg_sub { color:#6b7280; margin-top:4px; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_mg_exports { display:flex; gap:8px; }
+.tp_mg_btn { height:34px; padding:0 14px; border:1px solid #d1d5db; border-radius:6px; background:#fefefc; color:#374151; font:600 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.4px; cursor:pointer; }
+.tp_mg_filters { display:flex; gap:24px; flex-wrap:wrap; align-items:flex-end; background:#fefefc; border:1px solid #d1d5db; border-radius:8px; padding:16px 18px; }
+.tp_mg_f { display:flex; flex-direction:column; gap:6px; font:600 11px/14px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.5px; color:#374151; }
+.tp_mg_f select, .tp_mg_f input, .tp_mg_range input, .tp_mg_controls select, .tp_mg_search input { height:34px; border:1px solid #d1d5db; border-radius:6px; padding:0 10px; background:#fefefc; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_mg_range { display:flex; align-items:center; gap:8px; }
+.tp_mg_kpis { display:grid; grid-template-columns:repeat(5, minmax(150px, 1fr)); gap:14px; }
+.tp_mg_kpi { background:#fefefc; border:1px solid #d1d5db; border-radius:8px; padding:16px 18px; box-shadow:0 2px 8px rgba(0,0,0,0.07); display:flex; flex-direction:column; gap:6px; }
+.tp_mg_k { font:600 11px/14px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.8px; color:#6b7280; text-transform:uppercase; }
+.tp_mg_v { font:700 26px/30px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_mg_s { font:400 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
+.tp_mg_card { background:#fefefc; border:1px solid #d1d5db; border-radius:8px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.07); }
+.tp_mg_card_head { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid #d1d5db; }
+.tp_mg_card_head b { font:700 19px/24px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_mg_card_head span { font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
+.tp_mg_legend { display:flex; gap:18px; padding:12px 18px 0; font:500 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_mg_legend i { display:inline-block; width:14px; height:14px; border-radius:3px; margin-right:8px; vertical-align:-2px; }
+.tp_mg_bars { display:flex; align-items:flex-end; gap:24px; height:260px; padding:18px; overflow-x:auto; border-bottom:1px solid #d1d5db; margin:0 18px 0; }
+.tp_mg_group { display:flex; flex-direction:column; align-items:center; gap:8px; min-width:110px; height:100%; justify-content:flex-end; }
+.tp_mg_cols { display:flex; align-items:flex-end; gap:6px; height:200px; }
+.tp_mg_col { width:22px; min-height:2px; border-radius:3px 3px 0 0; opacity:.9; }
+.tp_mg_glabel { font:500 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; text-align:center; }
+.tp_mg_empty { color:#6b7280; padding:40px 0; align-self:center; }
+.tp_mg_controls { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 18px; }
+.tp_mg_controls label { display:flex; align-items:center; gap:8px; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_mg_search input { width:220px; }
+.tp_mg_table th { font:600 11px/15px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.6px; text-transform:uppercase; color:#6b7280; background:#fafaf7; border-bottom:1px solid #d1d5db; border-top:1px solid #d1d5db; text-align:left; padding:14px 18px; }
+.tp_mg_table td { border-bottom:1px solid #d1d5db; padding:16px 18px; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_mg_foot { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 18px; flex-wrap:wrap; font:500 11px/15px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.5px; text-transform:uppercase; color:#6b7280; }
+.tp_mg_pager { display:flex; gap:8px; }
+.tp_mg_pager .tp_pg_btn { height:34px; min-width:72px; border:1px solid #d1d5db; border-radius:6px; background:#fefefc; color:#374151; font:500 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_mg_pager .tp_pg_btn[disabled] { opacity:.6; cursor:default; }
+
+/* Margin filters: date type radios, clickable rows and bars, and the matching-orders card. */
+.tp_mg_radios { display:flex; flex-direction:column; gap:6px; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; letter-spacing:0; text-transform:none; }
+.tp_mg_radios label { display:flex; align-items:center; gap:6px; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_mg_f input[type="text"] { width:160px; }
+.tp_mg_row { cursor:pointer; }
+.tp_mg_row:hover td { background:#fafaf7; }
+.tp_mg_group { cursor:pointer; }
+
+/* Margin header, as on the reference: green scales icon, one joined export button group with icons. */
+.tp_mg_title svg { color:#16a34a; }
+.tp_mg_exports { gap:0; border:1px solid #d1d5db; border-radius:6px; overflow:hidden; background:#fefefc; }
+.tp_mg_exports .tp_mg_btn { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 14px; border:0; border-radius:0; border-left:1px solid #d1d5db; background:#fefefc; color:#111827; font:500 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:0; }
+.tp_mg_exports .tp_mg_btn:first-child { border-left:0; }
+.tp_mg_exports .tp_mg_btn svg { width:14px; height:14px; }
+
+/* Margin filters, as on the reference: a grid of labelled fields inside one box. */
+.tp_mg_filters { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:18px 22px; padding:20px 22px; background:#fefefc; border:1px solid #d1d5db; border-radius:8px; }
+.tp_mg_f { display:flex; flex-direction:column; gap:8px; font:500 11px/14px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.6px; text-transform:uppercase; color:#374151; }
+.tp_mg_f select, .tp_mg_f input[type="text"] { width:100%; height:38px; box-sizing:border-box; border:1px solid #9ca3af; border-radius:6px; padding:0 12px; background:#fefefc; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; text-transform:none; letter-spacing:0; }
+.tp_mg_f input[type="text"]::placeholder { color:#6b7280; }
+.tp_mg_span2 { grid-column:span 2; }
+.tp_mg_range { display:flex; align-items:center; gap:8px; height:38px; box-sizing:border-box; padding:0 12px; border:1px solid #d1d5db; border-radius:6px; background:#f3f4f6; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; text-transform:none; letter-spacing:0; }
+.tp_mg_range svg { width:16px; height:16px; color:#374151; flex:0 0 16px; }
+.tp_mg_range input[type="date"] { border:0; background:transparent; height:36px; padding:0; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+
+/* Margin date range: shows "4 Nov 2026 — 3 Dec 2026" with a calendar icon and caret; clicking opens the pickers. */
+.tp_mg_f:has(.tp_mg_range) { position:relative; }
+.tp_mg_range { cursor:pointer; justify-content:flex-start; }
+.tp_mg_range_txt { flex:1 1 auto; white-space:nowrap; }
+.tp_mg_caret { width:14px !important; height:14px !important; flex:0 0 14px; }
+.tp_mg_range_pop { position:absolute; top:100%; left:0; margin-top:6px; z-index:20; display:flex; flex-direction:column; gap:10px; padding:14px; background:#fefefc; border:1px solid #d1d5db; border-radius:8px; box-shadow:0 10px 24px rgba(0,0,0,0.12); min-width:240px; }
+.tp_mg_range_pop label { display:flex; flex-direction:column; gap:6px; font:500 11px/14px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.6px; text-transform:uppercase; color:#374151; }
+.tp_mg_range_pop input[type="date"] { height:36px; border:1px solid #d1d5db; border-radius:6px; padding:0 10px; background:#fefefc; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; text-transform:none; letter-spacing:0; }
+.tp_mg_range_pop .tp_mg_btn { align-self:flex-end; height:34px; }
+
+/* Margin date-range menu, as on the reference: presets, a blue selected item, Apply in green and Cancel. */
+.tp_mg_range_pop { min-width:260px; gap:6px; padding:12px; }
+.tp_mg_preset { display:block; width:100%; text-align:left; height:36px; padding:0 14px; border:0; border-radius:6px; background:#f3f4f6; color:#1d4ed8; font:500 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_mg_preset:hover { background:#e5e7eb; }
+.tp_mg_preset_on { background:#1d6fdc !important; color:#fff !important; }
+.tp_mg_custom { display:flex; flex-direction:column; gap:10px; padding-top:6px; }
+.tp_mg_range_actions { display:flex; gap:8px; padding-top:6px; }
+.tp_mg_apply { flex:1; height:36px; border:0; border-radius:6px; background:#16a34a; color:#fff; font:600 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_mg_cancel { flex:1; height:36px; border:1px solid #d1d5db; border-radius:6px; background:#fefefc; color:#374151; font:500 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+
+/* Margin filter dropdowns: one dark chevron on the right, as on the reference. */
+.tp_mg_f select { -webkit-appearance:none; appearance:none; padding-right:34px; background-color:#fefefc; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; background-size:14px 14px; cursor:pointer; }
+
+/* Margin date range: presets on the left and, for Custom Range, a two-month calendar on the right. */
+.tp_mg_range_pop { flex-direction:row; gap:0; padding:0; min-width:0; }
+.tp_mg_range_left { display:flex; flex-direction:column; gap:6px; padding:12px; min-width:230px; }
+.tp_mg_range_right { display:flex; flex-direction:column; gap:12px; padding:14px 16px; border-left:1px solid #d1d5db; }
+.tp_mg_cal_inputs { display:flex; gap:10px; }
+.tp_mg_cal_box { display:flex; align-items:center; gap:8px; height:36px; min-width:150px; padding:0 12px; border:1px solid #1d6fdc; border-radius:6px; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; background:#fefefc; }
+.tp_mg_cal_box svg { width:15px; height:15px; color:#374151; }
+.tp_mg_cal_months { display:flex; gap:22px; }
+.tp_mg_cal { width:250px; }
+.tp_mg_cal_head { display:flex; align-items:center; justify-content:space-between; height:32px; font:600 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_mg_cal_title { flex:1; text-align:center; }
+.tp_mg_cal_nav { width:28px; height:28px; border:0; background:transparent; font:600 20px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; cursor:pointer; }
+.tp_mg_cal_grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:2px 0; margin-top:6px; }
+.tp_mg_cal_dow { text-align:center; font:600 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; padding:4px 0; }
+.tp_mg_day { height:32px; border:0; background:transparent; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; cursor:pointer; border-radius:4px; }
+.tp_mg_day:hover { background:#e5e7eb; }
+.tp_mg_day_out { color:#9ca3af; }
+.tp_mg_day_in { background:#dbeafe; border-radius:0; }
+.tp_mg_day_on { background:#1d6fdc !important; color:#fff !important; border-radius:4px; }
+
+/* Margin date menu hover, as on the reference: presets are light grey with blue text; hovering (or selecting) fills them blue with white text; Apply darkens on hover. */
+.tp_mg_preset { height:auto; min-height:30px; padding:3px 12px; border-radius:4px; background:#f5f5f5; color:#0088cc; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_mg_preset:hover { background:#0088cc; color:#fff; }
+.tp_mg_preset_on, .tp_mg_preset_on:hover { background:#0088cc !important; color:#fff !important; }
+.tp_mg_apply:hover { background:#15803d; }
+
+/* Margin KPI tiles, as on the reference: label with a light icon at the right, coloured values, and the Summary-style hover lift and shadow. */
+.tp_mg_kpi { min-height:128px; padding:16px 18px; transition:box-shadow .2s ease, transform .2s ease; gap:6px; border:1px solid #d1d5db; box-shadow:0 1px 2px rgba(0,0,0,0.04); }
+.tp_mg_kpi:hover { box-shadow:0 8px 22px rgba(0,0,0,0.14); transform:translateY(-2px); }
+.tp_mg_kpi_top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.tp_mg_kpi_top .tp_mg_k { line-height:15px; }
+.tp_mg_kico { width:30px; height:30px; flex:0 0 30px; }
+.tp_mg_v { font:700 24px/30px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_mg_red { color:#dc2626; }
+.tp_mg_green { color:#16a34a; }
+.tp_mg_s { font:400 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
+
+/* Margin charts: the two cards sit side by side, taller, with heading icons and centred empty states. */
+.tp_mg_row2 { display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:stretch; }
+.tp_mg_row2 > .tp_mg_card { min-height:500px; display:flex; flex-direction:column; }
+.tp_mg_row2 .tp_mg_bars { flex:1; min-height:360px; }
+.tp_mg_row2 .tp_mg_empty_state { flex:1; }
+.tp_mg_hico { width:18px; height:18px; color:#374151; margin-right:8px; vertical-align:-4px; }
+.tp_mg_empty_state { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:70px 0; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_mg_empty_state svg { width:60px; height:60px; }
+
+/* Margin: the six KPI tiles sit in one row, as on the reference. */
+.tp_mg_kpis { grid-template-columns:repeat(6, minmax(0, 1fr)); }
+
+/* Margin card headings stay on one line, with the note at the right. */
+.tp_mg_card_head { flex-wrap:nowrap; white-space:nowrap; }
+.tp_mg_card_head b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.tp_mg_card_head span { white-space:nowrap; flex:0 0 auto; }
+
+/* Margin revenue chart, as on the reference: ₹ axis, dashed grid and customer names under the bars. */
+.tp_mg_svgwrap { padding:8px 14px 0; }
+.tp_mg_tick { font:400 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; fill:#374151; }
+
+/* Margin chart heading: smaller text so the title and note fit on one line, as on the reference. */
+.tp_mg_row2 .tp_mg_card_head { padding:12px 14px; gap:8px; }
+.tp_mg_row2 .tp_mg_card_head b { font:700 15px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_mg_row2 .tp_mg_card_head span { font:400 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_mg_row2 .tp_mg_legend { padding:12px 14px 0; gap:14px; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_mg_row2 .tp_mg_svgwrap { padding:6px 10px 0; }
+
+/* Margin revenue chart fills its card: no empty space under the chart. */
+.tp_mg_row2 > .tp_mg_card { min-height:0; }
+.tp_mg_row2 > .tp_mg_card:first-child { display:flex; flex-direction:column; }
+.tp_mg_row2 > .tp_mg_card:first-child .tp_mg_svgwrap { flex:1 1 auto; display:flex; flex-direction:column; padding-bottom:12px; }
+.tp_mg_row2 > .tp_mg_card:first-child .tp_mg_svgwrap svg { flex:1 1 auto; height:100%; min-height:340px; }
+
+/* Margin card headings: the icon and title sit together at the left; the note stays at the right. */
+.tp_mg_card_head { justify-content:flex-start; }
+.tp_mg_card_head span { margin-left:auto; }
+
+/* Margin chart boxes are taller. */
+.tp_mg_row2 > .tp_mg_card:first-child .tp_mg_svgwrap svg { min-height:470px; }
+.tp_mg_row2 .tp_mg_bars { min-height:470px; }
+.tp_mg_row2 .tp_mg_empty_state { padding:150px 0; }
+
+/* GM % chart axis titles, as on the reference. */
+.tp_mg_axis { font:600 13px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; fill:#64748b; }
+
+/* Margin charts fill their cards: no blank band above or below the plot. */
+.tp_mg_row2 > .tp_mg_card > .tp_mg_svgwrap { flex:1 1 auto; display:flex; flex-direction:column; min-height:0; padding:8px 14px 8px; }
+.tp_mg_row2 > .tp_mg_card > .tp_mg_svgwrap > svg.tp_mg_chart { flex:1 1 auto; width:100%; height:100%; min-height:420px; }
+
+/* Margin chart axis titles: dark and bold so they stand out. */
+.tp_mg_axis { font:700 14px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; fill:#111827; }
+
+/* Group Breakdown, as on the reference: expand column, one sort icon style, divider lines, orange Previous / Next. */
+.tp_mg_table th:first-child, .tp_mg_table td:first-child { width:56px; padding-left:16px; padding-right:8px; }
+.tp_mg_table th + th, .tp_mg_table td + td { border-left:1px solid #e5e7eb; }
+.tp_mg_sort { display:inline-block; width:9px; height:12px; margin-left:8px; vertical-align:middle; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14' fill='%239ca3af'%3E%3Cpath d='M5 0 10 5H0zM5 14 0 9h10z'/%3E%3C/svg%3E") no-repeat center / contain; }
+.tp_mg_plus { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border:1px solid #d1d5db; border-radius:3px; background:#f3f4f6; color:#374151; font:700 14px/1 Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_mg_pager .tp_pg_btn { background:#f0962d; border-color:#f0962d; color:#fff; }
+.tp_mg_pager .tp_pg_btn:hover:not([disabled]) { background:#dd7f1f; border-color:#dd7f1f; color:#fff; }
+
+/* Group Breakdown search box: wider, taller, white with a grey border. */
+.tp_mg_search input { width:280px; height:40px; padding:0 14px; border:1px solid #d1d5db; border-radius:8px; background:#ffffff; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; box-sizing:border-box; }
+.tp_mg_search input:focus { outline:none; border-color:#f0962d; }
+
+/* Margin card headings share one size and icon style; the Group Breakdown search box takes the table's cream tone. */
+.tp_mg_card_head b { font:700 15px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_mg_card_head .tp_mg_hico { width:18px; height:18px; flex:0 0 18px; color:#374151; }
+.tp_mg_search input { background:#fafaf7; }
+
+/* Group Breakdown detail, opened inline under the clicked row (as on the reference). */
+.tp_mg_plus { transition:transform .15s ease, background .15s ease; }
+.tp_mg_plus_on { transform:rotate(45deg); background:#e0f2fe; border-color:#60a5fa; color:#2563eb; }
+.tp_mg_table td.tp_mg_ex_cell { padding:0; border-bottom:1px solid #d1d5db; }
+.tp_mg_table td.tp_mg_ex_cell:first-child { width:auto; padding:0; }
+.tp_mg_ex { background:#f3f4f6; border-top:2px solid #3b9ae1; padding:18px 22px 22px; white-space:normal; }
+.tp_mg_ex_title { display:flex; align-items:center; gap:8px; font:700 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; text-transform:uppercase; }
+.tp_mg_ex_title svg { width:16px; height:16px; color:#374151; }
+.tp_mg_ex_stats { display:flex; gap:40px; flex-wrap:wrap; margin:12px 0 22px; }
+.tp_mg_ex_k { font:500 11px/15px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.5px; color:#6b7280; text-transform:uppercase; }
+.tp_mg_ex_v { font:700 20px/26px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_mg_ex_v.tp_mg_green { color:#16a34a; }
+.tp_mg_ex_v.tp_mg_red { color:#dc2626; }
+.tp_mg_ex_sub { display:flex; align-items:center; gap:8px; font:600 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.5px; color:#374151; text-transform:uppercase; margin:0 0 10px; }
+.tp_mg_ex_sub svg { width:16px; height:16px; }
+.tp_mg_ex_table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #e5e7eb; }
+.tp_mg_ex_table th { font:600 11px/15px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.6px; text-transform:uppercase; color:#6b7280; background:#fafaf7; text-align:left; padding:12px 16px; border-bottom:1px solid #e5e7eb; }
+.tp_mg_ex_table th + th, .tp_mg_ex_table td + td { border-left:1px solid #e5e7eb; }
+.tp_mg_ex_table td { font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; padding:14px 16px; border-bottom:1px solid #e5e7eb; white-space:nowrap; }
+.tp_mg_ex_table tr:last-child td { border-bottom:0; }
+.tp_mg_ex_table .tp_r { text-align:right; }
+.tp_mg_ex_link { color:#f0962d !important; font-weight:600; }
+.tp_mg_ex_pill { display:inline-block; background:#e5e7eb; color:#374151; border-radius:999px; padding:2px 10px; font:600 11px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; text-transform:uppercase; letter-spacing:.4px; }
+
+/* Group Breakdown: darker plus, blue when open, and the detail opens like a shutter from top to bottom. */
+.tp_mg_plus { border-color:#4b5563; background:#d1d5db; color:#111827; }
+.tp_mg_plus_on { background:#2563eb; border-color:#1d4ed8; color:#ffffff; }
+.tp_mg_ex { animation:tp_mg_shutter .4s ease-out both; }
+@keyframes tp_mg_shutter { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* Margin export buttons: blue on hover. */
+.tp_mg_exports .tp_mg_btn { transition:background .15s ease, color .15s ease; }
+.tp_mg_exports .tp_mg_btn:hover { background:#dbeafe; color:#1d4ed8; }
+
+/* Margin tables: column headings at normal reading size. */
+.tp_mg_table th { font:600 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.3px; }
+
+/* Customer Performance: status pills and the value-map dots. */
+.tp_cp_pill { display:inline-block; border-radius:999px; padding:2px 10px; font:600 11px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; text-transform:uppercase; letter-spacing:.4px; }
+.tp_cp_NEW { background:#dcfce7; color:#15803d; }
+.tp_cp_REPEAT { background:#dbeafe; color:#1d4ed8; }
+.tp_cp_CHURNED { background:#fee2e2; color:#b91c1c; }
+.tp_cp_dot { cursor:pointer; }
+
+/* Group Breakdown values, as on the reference: margin green #5cb85c, GM % red #d9534f, 13px semibold. */
+.tp_mg_table > tbody > tr > td.tp_mg_green { color:#5cb85c; font-weight:600; font-size:13px; }
+.tp_mg_table > tbody > tr > td.tp_mg_red { color:#d9534f; font-weight:600; font-size:13px; }
+
+/* Customer Performance filter dropdowns, as on the reference: 32px, light border, 12px text, native arrow. */
+.tp_cp_page .tp_mg_filters select { height:32px; box-sizing:border-box; border:1px solid #d1d5db; border-radius:8px; padding:6px 12px; font:400 12px/17px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; -webkit-appearance:auto; appearance:auto; background-image:none; padding-right:12px; }
+.tp_cp_page .tp_mg_filters select option { font:400 12px/17px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+
+/* Customer Performance monthly chart: hover tooltip with the month, revenue and orders. */
+.tp_cp_chartwrap { position:relative; }
+.tp_cp_tip { position:absolute; top:70px; transform:translateX(16px); min-width:150px; background:#ffffff; border:1px solid #e5e7eb; border-radius:8px; box-shadow:0 6px 16px rgba(0,0,0,0.12); pointer-events:none; z-index:5; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_cp_tip_h { padding:8px 12px; border-bottom:1px solid #e5e7eb; color:#374151; }
+.tp_cp_tip_r { display:flex; align-items:center; gap:8px; padding:8px 12px; }
+.tp_cp_tip_r i { width:10px; height:10px; border-radius:50%; flex:0 0 10px; }
+.tp_cp_tip_r span { color:#374151; }
+.tp_cp_tip_r b { margin-left:auto; font-weight:600; }
+
+/* Customer Performance expanded panel: snapshot, weekly trend and recent orders, as on the reference. */
+.tp_cp_snap { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px; align-items:start; width:100%; max-width:100%; box-sizing:border-box; margin-bottom:22px; }
+.tp_cp_snap_l, .tp_cp_snap_r { min-width:0; max-width:100%; box-sizing:border-box; }
+.tp_cp_snap_l .tp_mg_ex_stats { flex-wrap:wrap; gap:14px 22px; }
+.tp_cp_tbl_wrap { width:100%; max-width:100%; overflow-x:auto; }
+@media (max-width:900px) { .tp_cp_snap { grid-template-columns:minmax(0,1fr); } }
+.tp_cp_stats2 { margin-top:-12px; }
+.tp_cp_wk { position:relative; margin-top:12px; }
+.tp_cp_wk svg { display:block; }
+.tp_cp_wk_empty { font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; padding:24px 0; }
+.tp_cp_wk .tp_cp_tip { top:0; }
+/* Keep tooltips inside their card: flip to the left of the cursor near the right edge. */
+.tp_cp_tip { max-width:calc(100% - 24px); white-space:nowrap; }
+.tp_cp_tip_flip { transform:translateX(calc(-100% - 16px)); }
+
+.tp_cp_nowrap { white-space:nowrap; }
+
+/* Recent orders: no truncation; every column stays readable, the card scrolls sideways if needed. */
+.tp_cp_tbl_wrap > .tp_mg_ex_table { table-layout:auto; width:auto; min-width:100%; }
+.tp_cp_tbl_wrap > .tp_mg_ex_table th, .tp_cp_tbl_wrap > .tp_mg_ex_table td { white-space:nowrap; padding-left:12px; padding-right:12px; overflow:visible; text-overflow:clip; }
+.tp_cp_tbl_wrap { padding-bottom:6px; }
+
+/* ── Reports > Conversion Rates ── */
+.tp_conv_page { display:flex; flex-direction:column; gap:14px; font:400 14px/19px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_conv_title { font:700 27px/33px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:-0.33px; color:#111827; margin:0; }
+.tp_conv_sub { font:400 14px/19px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#777777; margin-top:4px; }
+.tp_conv_ico { display:inline-block; margin-right:10px; color:#16a34a; font:800 24px/1 Inter, Roboto, ui-sans-serif, system-ui, sans-serif; vertical-align:middle; }
+.tp_conv_filters { display:grid; grid-template-columns:240px 160px 160px 160px minmax(240px,1fr); gap:18px; align-items:end; border:1px solid #e5e7eb; border-radius:6px; padding:16px 18px; background:#fff; }
+.tp_conv_static { display:flex; align-items:center; gap:8px; background:#f3f4f6; }
+.tp_conv_cal { font-size:13px; color:#374151; }
+.tp_conv_caret { margin-left:auto; color:#374151; font-size:12px; }
+.tp_conv_clear { position:absolute; right:8px; top:4px; border:0; background:none; color:#374151; font:500 18px/1 Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_conv_chips { position:relative; min-height:72px; align-content:flex-start; padding-right:30px; }
+.tp_conv_field label { display:block; font:600 11px/14px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; text-transform:uppercase; letter-spacing:0.5px; color:#6b7280; margin-bottom:6px; }
+.tp_conv_static, .tp_conv_select { display:block; width:100%; height:36px; box-sizing:border-box; padding:7px 10px; border:1px solid #d1d5db; border-radius:4px; background:#fff; color:#111827; font:500 13px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_conv_staff_head { display:flex; justify-content:space-between; align-items:center; }
+.tp_conv_staff_head label { margin-bottom:6px; }
+.tp_conv_links a { color:#f0962d; cursor:pointer; text-decoration:none; }
+.tp_conv_chips { display:flex; flex-wrap:wrap; gap:6px; min-height:36px; padding:6px; box-sizing:border-box; border:1px solid #d1d5db; border-radius:4px; background:#fff; }
+.tp_conv_chip { padding:4px 10px; border:1px solid #d1d5db; border-radius:3px; background:#f9fafb; color:#374151; font:500 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_conv_chip_on { background:#fdf0e0; border-color:#f0962d; color:#b45309; }
+.tp_conv_stats { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; }
+.tp_conv_stat { border:1px solid #e5e7eb; border-radius:6px; padding:14px 16px; background:#fff; }
+.tp_conv_k { font:600 11px/14px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; text-transform:uppercase; letter-spacing:0.5px; color:#6b7280; }
+.tp_conv_v { font:700 22px/28px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; margin-top:6px; }
+.tp_conv_s { font:400 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#777777; margin-top:2px; }
+.tp_conv_card { border:1px solid #e5e7eb; border-radius:6px; padding:16px; background:#fff; }
+.tp_conv_card_head { font:700 16px/22px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; display:flex; gap:10px; align-items:baseline; }
+.tp_conv_card_head span { font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
+.tp_conv_legend { display:flex; gap:14px; flex-wrap:wrap; margin:10px 0 4px; font:500 13px/17px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_conv_legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; }
+.tp_conv_svg { display:block; width:100%; height:auto; }
+@media (max-width: 900px) { .tp_conv_filters, .tp_conv_stats { grid-template-columns:repeat(2, minmax(0,1fr)); } .tp_conv_field_staff { grid-column:1 / -1; } }
+
+/* ── Conversion Rates: form controls, date picker, hover states (match the reference) ── */
+.tp_conv_datefield { position:relative; }
+.tp_conv_static { width:100%; height:36px; box-sizing:border-box; padding:0 10px; border:1px solid #ced4da; border-radius:4px; background:#f8f9fa; color:#212529; font:500 13px/34px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; text-align:left; cursor:pointer; }
+.tp_conv_static:hover, .tp_conv_static:focus { border-color:#86b7fe; outline:0; box-shadow:0 0 0 .15rem rgba(13,110,253,.18); }
+.tp_conv_select { appearance:none; -webkit-appearance:none; height:36px; padding:0 34px 0 12px; border:1px solid #ced4da; border-radius:4px; background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5l5 5 5-5' stroke='%23212529' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 12px center; color:#212529; font:500 13px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_conv_select:hover, .tp_conv_select:focus { border-color:#86b7fe; outline:0; box-shadow:0 0 0 .15rem rgba(13,110,253,.18); }
+.tp_conv_chips:hover { border-color:#86b7fe; }
+.tp_conv_chip { display:inline-flex; align-items:center; gap:6px; }
+.tp_conv_x { color:#374151; font-size:13px; line-height:1; }
+.tp_conv_chip:hover { border-color:#f0962d; }
+.tp_conv_clear:hover { color:#111827; }
+.tp_conv_links a:hover { text-decoration:underline; }
+.tp_conv_picker { position:absolute; top:calc(100% + 6px); left:0; z-index:40; display:flex; background:#fff; border:1px solid #d1d5db; border-radius:6px; box-shadow:0 10px 28px rgba(0,0,0,.16); font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#212529; }
+.tp_conv_presets { display:flex; flex-direction:column; gap:4px; padding:10px; width:160px; border-right:1px solid #e5e7eb; }
+.tp_conv_preset { height:34px; padding:0 12px; border:0; border-radius:3px; background:#f3f4f6; color:#0d6efd; text-align:left; font:500 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_conv_preset:hover { background:#e7edf7; }
+.tp_conv_preset_on, .tp_conv_preset_on:hover { background:#0d6efd; color:#fff; }
+.tp_conv_pick_main { display:flex; flex-direction:column; padding:10px 12px; min-width:520px; }
+.tp_conv_pick_inputs { display:flex; gap:10px; margin-bottom:8px; }
+.tp_conv_pick_in { flex:1; height:34px; display:flex; align-items:center; gap:8px; padding:0 10px; border:1px solid #ced4da; border-radius:4px; background:#fff; box-sizing:border-box; font:500 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_conv_cals { display:flex; gap:18px; }
+.tp_conv_cal_box { width:236px; }
+.tp_conv_cal_head { display:flex; align-items:center; justify-content:space-between; height:30px; font:600 14px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_conv_cal_title { flex:1; text-align:center; }
+.tp_conv_nav { width:28px; height:28px; border:0; border-radius:4px; background:transparent; color:#374151; font-size:18px; line-height:1; cursor:pointer; }
+.tp_conv_nav:hover { background:#f3f4f6; }
+.tp_conv_cal_dows, .tp_conv_cal_row { display:grid; grid-template-columns:repeat(7, 1fr); }
+.tp_conv_cal_dows span { text-align:center; font:600 11px/22px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_conv_day { height:30px; border:0; border-radius:3px; background:transparent; color:#212529; font:400 13px/30px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; padding:0; }
+.tp_conv_day:hover { background:#e9ecef; }
+.tp_conv_day_out { color:#adb5bd; }
+.tp_conv_day_in { background:#e7f1ff; border-radius:0; }
+.tp_conv_day_sel, .tp_conv_day_sel:hover { background:#0d6efd; color:#fff; }
+.tp_conv_pick_foot { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
+.tp_conv_apply, .tp_conv_cancel { height:32px; padding:0 14px; border-radius:4px; font:500 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_conv_apply { border:1px solid #198754; background:#198754; color:#fff; }
+.tp_conv_apply:hover { background:#157347; }
+.tp_conv_cancel { border:1px solid #ced4da; background:#fff; color:#212529; }
+.tp_conv_cancel:hover { background:#f8f9fa; }
+
+/* Conversion Rates tiles reuse the Summary KPI tile look (icon top-right, hover lift). */
+.tp_conv_stat { min-height:0; background:#fefefc; }
+.tp_conv_stat .tp_sum_kpi_n { margin-top:8px; }
+.tp_conv_red { color:#dc2626; }
+.tp_conv_green { color:#16a34a; }
+
+/* Conversion Rates chart: hover guide, highlighted axis label, tooltip (as on the Summary graph). */
+.tp_conv_card { position:relative; }
+.tp_conv_tip { position:absolute; bottom:64px; transform:translateX(-50%); min-width:200px; background:#fff; border:1px solid #d1d5db; border-radius:6px; box-shadow:0 6px 16px rgba(0,0,0,.14); pointer-events:none; z-index:30; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; overflow:hidden; }
+.tp_conv_tip_head { padding:8px 12px; background:#f3f4f6; border-bottom:1px solid #e5e7eb; font:600 13px/17px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_conv_tip_row { display:flex; align-items:center; gap:8px; padding:8px 12px; }
+.tp_conv_tip_row i { display:inline-block; width:10px; height:10px; border-radius:50%; flex:0 0 10px; }
+.tp_conv_tip_name { color:#374151; }
+.tp_conv_tip_row b { margin-left:auto; font-weight:700; }
+
+/* Conversion Rates chart card: header with icon, right-aligned caption and a full-width rule below it. */
+.tp_conv_card { padding:0; }
+.tp_conv_card_head { display:flex; align-items:center; gap:8px; justify-content:flex-start; padding:12px 16px; border-bottom:1px solid #d1d5db; font:700 15px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_conv_card_head b { font-weight:700; }
+.tp_conv_card_head span { margin-left:auto; font:400 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
+.tp_conv_card_ico { width:18px; height:18px; flex:0 0 18px; color:#111827; }
+.tp_conv_legend { margin:12px 16px 4px; }
+.tp_conv_svg { margin:0 16px 12px; width:calc(100% - 32px); }

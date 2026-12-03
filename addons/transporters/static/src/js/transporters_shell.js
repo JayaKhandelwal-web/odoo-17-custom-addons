@@ -79,8 +79,8 @@ const SIDEBAR_ITEMS = [
     {
         key: 'reports', label: 'Reports', icon: 'chart', children: [
             { heading: 'Performance & Sales' },
-            { label: 'Summary', target: 'report_summary' }, { label: 'Margin & Profitability' }, { label: 'Customer Performance' },
-            { label: 'Conversion Rates' }, { label: 'Volume & Passengers' }, { label: 'Sales Pipeline' },
+            { label: 'Summary', target: 'report_summary' }, { label: 'Margin & Profitability', target: 'report_margin' }, { label: 'Customer Performance', target: 'report_customers' },
+            { label: 'Conversion Rates', target: 'report_conversion' }, { label: 'Volume & Passengers' }, { label: 'Sales Pipeline' },
             { label: 'Order Graphs' }, { label: 'Regional' }, { label: 'Traffic Source' },
             { heading: 'Operations' },
             { label: 'Driver Scorecard' }, { label: 'Driver Coverage' }, { label: 'Driver Allocation' },
@@ -271,6 +271,20 @@ export class TransportersShell extends Component {
                 this.state.showUserMenu = false;
             }
         });
+
+        // Only one dropdown / popover open at a time: pressing anywhere outside an open popover
+        // (including opening a native <select>) closes it. Capture phase so it runs before the trigger.
+        useExternalListener(window, "pointerdown", (ev) => this.closeOtherPopovers(ev), { capture: true });
+    }
+
+    closeOtherPopovers(ev) {
+        const t = ev.target;
+        if (!t || !t.closest) return;
+        const inSelect = !!t.closest('select');
+        const hit = (scope) => !inSelect && !!t.closest(scope);
+        if (this.state.convPicker && (inSelect || !hit('.tp_conv_datefield'))) this.closeConvPicker();
+        if (this.state.showUserMenu && !hit('.tp_user_chip, .tp_user_menu')) this.state.showUserMenu = false;
+        if (this.state.customerViewMenu && !hit('.tp_cv_dd, .tp_cv_menu, .tp_cv_tagbar')) this.state.customerViewMenu = '';
     }
 
     // ── User menu ────────────────────────────────────────────────
@@ -333,6 +347,8 @@ export class TransportersShell extends Component {
 
     async setPage(key) {
         if (this.state.activePage === key) return;
+        this.state.custHover = null;
+        this.state.custWeekHover = null;
         this.state.activePage = key;
         await this.loadPage(key);
     }
@@ -382,6 +398,9 @@ export class TransportersShell extends Component {
         if (key === 'repeats') return;
         if (key === 'followups') return this.fetchFollowups();
         if (key === 'report_summary') return this.fetchReportSummary();
+        if (key === 'report_margin') return this.fetchReportMargin();
+        if (key === 'report_customers') return this.fetchReportMargin();
+        if (key === 'report_conversion') return this.fetchReportConversion();
         if (key === 'order_new') {
             if (!this.state.vehiclesRows.length) await this.fetchVehicles();
             if (!this.state.driversRows.length) await this.fetchDrivers();
@@ -833,6 +852,663 @@ export class TransportersShell extends Component {
         this.state.ordersPage = 1;
     }
 
+    // ── Reports > Margin & Profitability: revenue, cost and margin grouped by a chosen field ──
+    async fetchReportMargin() {
+        const orders = await this.orm.searchRead('transporters.order', [],
+            ['name', 'customer_id', 'user_id', 'create_date', 'enquiry_source', 'amount_total', 'leg_ids', 'pickup_location', 'write_date', 'state'], { limit: 5000 });
+        const ids = orders.reduce((acc, o) => acc.concat(o.leg_ids || []), []);
+        const legs = ids.length ? await this.orm.searchRead('transporters.order.leg', [['id', 'in', ids]], ['order_id', 'vehicle_type', 'driver_id'], { limit: 10000 }) : [];
+        const info = {};
+        legs.forEach((l) => {
+            if (!l.order_id) return;
+            const k = l.order_id[0];
+            info[k] = info[k] || { vehicle: '', driver: '' };
+            if (!info[k].vehicle && l.vehicle_type) info[k].vehicle = l.vehicle_type;
+            if (!info[k].driver && l.driver_id) info[k].driver = l.driver_id[1];
+        });
+        this.state.marginOrders = orders.map((o) => ({
+            ...o,
+            created: o.create_date ? new Date(o.create_date.replace(' ', 'T') + 'Z') : null,
+            updated: o.write_date ? new Date(o.write_date.replace(' ', 'T') + 'Z') : null,
+            vehicle: (info[o.id] || {}).vehicle || '',
+            driver: (info[o.id] || {}).driver || '',
+        }));
+        if (!this.state.marginFrom) {
+            const now = new Date();
+            const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
+            this.state.marginFrom = this.isoDay(from);
+            this.state.marginTo = this.isoDay(now);
+        }
+    }
+
+    isoDay(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+
+    get marginGroupLabel() {
+        const g = this.marginGroupOptions.find((o) => o.key === (this.state.marginGroup || "customer"));
+        return g ? g.label : "Customer";
+    }
+
+    // Margin filters: date (created / confirmed / completed), pickup, booked, priced, customer, staff, supplier, vehicle.
+    get marginRangeOrders() {
+        const st = this.state;
+        const dt = st.marginDateType || 'created';
+        const from = st.marginFrom ? new Date(st.marginFrom + 'T00:00:00') : null;
+        const to = st.marginTo ? new Date(st.marginTo + 'T23:59:59') : null;
+        return (st.marginOrders || []).filter((o) => {
+            const d = dt === 'created' ? o.created : o.updated;
+            if (!d || (from && d < from) || (to && d > to)) return false;
+            if (st.marginPickup && !(o.pickup_location || '').toLowerCase().includes(st.marginPickup.toLowerCase())) return false;
+            const booked = o.state === 'confirmed' || o.state === 'completed';
+            if (st.marginBooked === 'booked' && !booked) return false;
+            if (st.marginBooked === 'not' && booked) return false;
+            if (st.marginPriced === 'priced' && !(o.amount_total > 0)) return false;
+            if (st.marginPriced === 'not' && o.amount_total > 0) return false;
+            if (st.marginCustomer && (o.customer_id ? o.customer_id[1] : '') !== st.marginCustomer) return false;
+            if (st.marginStaff && (o.user_id ? o.user_id[1] : 'Unassigned') !== st.marginStaff) return false;
+            if (st.marginSupplier && (o.driver || 'Not Set') !== st.marginSupplier) return false;
+            if (st.marginVehicle && (o.vehicle || '') !== st.marginVehicle) return false;
+            return true;
+        });
+    }
+
+    get marginOptions() {
+        const all = this.state.marginOrders || [];
+        const uniq = (arr) => [...new Set(arr.filter(Boolean))].sort();
+        return {
+            customers: uniq(all.map((o) => (o.customer_id ? o.customer_id[1] : ''))),
+            staff: uniq(all.map((o) => (o.user_id ? o.user_id[1] : 'Unassigned'))),
+            suppliers: uniq(all.map((o) => o.driver || 'Not Set')),
+            vehicles: uniq(all.map((o) => o.vehicle)),
+        };
+    }
+
+    setMarginDrill(key) { this.state.marginDrill = this.state.marginDrill === key ? null : key; }
+
+    get marginDrillSummary() {
+        const rows = this.marginDrillOrders.map((o) => {
+            const revenue = o.amount_total || 0;
+            const cost = 0;
+            const margin = revenue - cost;
+            return {
+                id: o.id, name: o.name, date: o.created ? o.created.toLocaleDateString('en-GB') : '',
+                state: this.stateLabel(o.state), customer: o.customer_id ? o.customer_id[1] : '',
+                revenue, cost, margin, gm: revenue ? (margin / revenue) * 100 : 0,
+            };
+        });
+        const revenue = rows.reduce((s, r) => s + r.revenue, 0);
+        const cost = rows.reduce((s, r) => s + r.cost, 0);
+        const margin = revenue - cost;
+        return { label: this.state.marginDrill || '', orders: rows.length, revenue, cost, margin, gm: revenue ? (margin / revenue) * 100 : 0, rows };
+    }
+
+    get marginDrillOrders() {
+        if (!this.state.marginDrill) return [];
+        return this.marginRangeOrders.filter((o) => this.marginKeyOf(o) === this.state.marginDrill);
+    }
+
+    get marginMonthly() {
+        const now = new Date();
+        const months = [5, 4, 3, 2, 1, 0].map((k) => new Date(now.getFullYear(), now.getMonth() - k, 1));
+        const rows = this.marginRangeOrders;
+        const data = months.map((m) => {
+            const next = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+            const inMonth = rows.filter((o) => o.created && o.created >= m && o.created < next);
+            const revenue = inMonth.reduce((s, o) => s + (o.amount_total || 0), 0);
+            const margin = revenue; // cost is not recorded yet, so margin equals revenue
+            return { label: m.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }), revenue, count: inMonth.length, gm: revenue ? (margin / revenue) * 100 : 0 };
+        });
+        const max = Math.max(1, ...data.map((d) => d.revenue));
+        return data.map((d) => ({ ...d, h: (d.revenue / max) * 100 }));
+    }
+
+    get marginBarChart() {
+        const rows = this.marginRows.slice(0, 12);
+        const maxV = Math.max(2, ...rows.flatMap((r) => [r.revenue, r.cost, r.margin]));
+        const yMax = Math.max(2, Math.ceil(maxV));
+        const x0 = 56, x1 = 590, y0 = 20, y1 = 500;
+        const Y = (v) => y1 - (v / yMax) * (y1 - y0);
+        // 11 ticks with rounded labels, as on the reference.
+        const ticks = Array.from({ length: 11 }, (_, i) => ({ label: '₹' + Math.round((yMax * i) / 10), y: Y((yMax * i) / 10) }));
+        const group = rows.length ? (x1 - x0) / rows.length : 0;
+        const bw = group * 0.22;
+        const bars = [];
+        const groups = [];
+        rows.forEach((r, i) => {
+            const gx = x0 + i * group + group * 0.14;
+            [[r.revenue, '#5d9cec'], [r.cost, '#d9534f'], [r.margin, '#5cb85c']].forEach(([v, c], k) => {
+                bars.push({ x: gx + k * (bw + 4), y: Y(v), w: bw, h: y1 - Y(v), color: c });
+            });
+            groups.push({ x: x0 + i * group + group / 2, label: r.label });
+        });
+        return { ticks, bars, groups };
+    }
+
+    get marginGmChart() {
+        const rows = this.marginRangeOrders;
+        const ym = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        const keys = [...new Set(rows.filter((o) => o.created).map((o) => ym(o.created)))].sort();
+        if (!keys.length) keys.push(ym(new Date()));
+        const months = keys.map((k) => {
+            const inMonth = rows.filter((o) => o.created && ym(o.created) === k);
+            const revenue = inMonth.reduce((s, o) => s + (o.amount_total || 0), 0);
+            const margin = revenue; // cost is not recorded yet, so margin equals revenue
+            return { label: k, revenue, gm: revenue ? (margin / revenue) * 100 : 0 };
+        });
+        // One scale for both axes, 11 ticks, labels rounded to whole numbers as on the reference.
+        const x0 = 56, x1 = 540, y0 = 20, y1 = 500;
+        const top = Math.max(2, Math.ceil(Math.max(0, ...months.map((m) => Math.max(m.gm, m.revenue)))));
+        const Y = (v) => y1 - (Math.max(0, Math.min(top, v)) / top) * (y1 - y0);
+        const steps = Array.from({ length: 11 }, (_, i) => (top * i) / 10);
+        const gmTicks = steps.map((v) => ({ label: Math.round(v) + '%', y: Y(v) }));
+        const revTicks = steps.map((v) => ({ label: '₹' + Math.round(v), y: Y(v) }));
+        const group = (x1 - x0) / months.length;
+        const dots = [];
+        const groups = [];
+        months.forEach((m, i) => {
+            const cx = x0 + i * group + group / 2;
+            dots.push({ cx, gy: Y(m.gm), ry: Y(m.revenue) });
+            groups.push({ x: cx, label: m.label });
+        });
+        return { gmTicks, revTicks, dots, groups };
+    }
+
+    get marginHasTrend() { return this.marginMonthly.some((m) => m.revenue > 0); }
+
+    exportMarginCsv() {
+        const rows = [['Group', 'Orders', 'Revenue', 'Cost', 'Margin', 'GM %'],
+            ...this.marginRows.map((r) => [r.label, r.orders, r.revenue.toFixed(2), r.cost.toFixed(2), r.margin.toFixed(2), r.gm.toFixed(1)])];
+        const csv = rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'margin-profitability.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    exportMarginAs(fmt) {
+        if (fmt === 'csv') return this.exportMarginCsv();
+        const header = ['Group', 'Orders', 'Revenue', 'Cost', 'Margin', 'GM %'];
+        const body = this.marginRows.map((r) => [r.label, String(r.orders), r.revenue.toFixed(2), r.cost.toFixed(2), r.margin.toFixed(2), r.gm.toFixed(1)]);
+        if (fmt === 'xlsx') return this.saveBlob(this.buildMarginXlsx(header, body), 'margin-profitability.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        if (fmt === 'pdf') return this.saveBlob(this.buildMarginPdf(header, body), 'margin-profitability.pdf', 'application/pdf');
+    }
+
+    saveBlob(data, name, type) {
+        const url = URL.createObjectURL(new Blob([data], { type }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    crc32(bytes) {
+        if (!this._crcTable) {
+            this._crcTable = new Uint32Array(256);
+            for (let n = 0; n < 256; n++) {
+                let c = n;
+                for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+                this._crcTable[n] = c >>> 0;
+            }
+        }
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) crc = this._crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    zipStore(files) {
+        const enc = new TextEncoder();
+        const parts = [];
+        const central = [];
+        let offset = 0;
+        files.forEach((f) => {
+            const name = enc.encode(f.name);
+            const data = enc.encode(f.text);
+            const crc = this.crc32(data);
+            const local = new DataView(new ArrayBuffer(30));
+            local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0, true); local.setUint16(8, 0, true);
+            local.setUint16(10, 0, true); local.setUint16(12, 0x21, true); local.setUint32(14, crc, true);
+            local.setUint32(18, data.length, true); local.setUint32(22, data.length, true); local.setUint16(26, name.length, true); local.setUint16(28, 0, true);
+            parts.push(new Uint8Array(local.buffer), name, data);
+            const cd = new DataView(new ArrayBuffer(46));
+            cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0, true); cd.setUint16(10, 0, true);
+            cd.setUint16(12, 0, true); cd.setUint16(14, 0x21, true); cd.setUint32(16, crc, true); cd.setUint32(20, data.length, true); cd.setUint32(24, data.length, true);
+            cd.setUint16(28, name.length, true); cd.setUint32(42, offset, true);
+            central.push(new Uint8Array(cd.buffer), name);
+            offset += 30 + name.length + data.length;
+        });
+        const cdSize = central.reduce((s, p) => s + p.length, 0);
+        const end = new DataView(new ArrayBuffer(22));
+        end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+        end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+        const all = [...parts, ...central, new Uint8Array(end.buffer)];
+        const total = all.reduce((s, p) => s + p.length, 0);
+        const out = new Uint8Array(total);
+        let pos = 0;
+        all.forEach((p) => { out.set(p, pos); pos += p.length; });
+        return out;
+    }
+
+    buildMarginXlsx(header, body) {
+        const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const col = (i) => String.fromCharCode(65 + i);
+        const numeric = (v) => v !== '' && !isNaN(Number(v)) && /^-?\d+(\.\d+)?$/.test(v);
+        const rows = [header, ...body].map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => {
+            const ref = col(ci) + (ri + 1);
+            return numeric(v) && ri > 0 ? '<c r="' + ref + '"><v>' + v + '</v></c>' : '<c r="' + ref + '" t="inlineStr"><is><t>' + esc(v) + '</t></is></c>';
+        }).join('') + '</row>').join('');
+        const files = [
+            { name: '[Content_Types].xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>' },
+            { name: '_rels/.rels', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+            { name: 'xl/workbook.xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Margin" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+            { name: 'xl/_rels/workbook.xml.rels', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>' },
+            { name: 'xl/worksheets/sheet1.xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + rows + '</sheetData></worksheet>' },
+        ];
+        return this.zipStore(files);
+    }
+
+    buildMarginPdf(header, body, title = 'Margin & Profitability') {
+        const clean = (s) => String(s).replace(/[^\x20-\x7E]/g, '').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+        const padR = (s, n) => (String(s) + ' '.repeat(n)).slice(0, n);
+        const padL = (s, n) => (' '.repeat(n) + String(s)).slice(-n);
+        const line = (c) => padR(c[0], 26) + padL(c[1], 8) + padL(c[2], 15) + padL(c[3], 15) + padL(c[4], 15) + padL(c[5], 9);
+        const cell = (v, i) => { const h = header[i]; if (h === 'Group' || h === 'Customer' || h === 'Orders') return v; if (h.includes('%')) return v + '%'; return 'Rs. ' + v; };
+        const lines = [title, 'Range: ' + this.marginRangeText.replace(/[^\x20-\x7E]/g, '-'), '', line(header), '-'.repeat(93), ...body.map((r) => line(r.map(cell)))];
+        const perPage = 50;
+        const pages = [];
+        for (let i = 0; i < lines.length; i += perPage) pages.push(lines.slice(i, i + perPage));
+        if (!pages.length) pages.push(['No data']);
+        const P = pages.length;
+        const objs = [];
+        objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+        const kids = pages.map((_, i) => (4 + 2 * i) + ' 0 R').join(' ');
+        objs[2] = '<< /Type /Pages /Kids [' + kids + '] /Count ' + P + ' >>';
+        objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>';
+        pages.forEach((pl, i) => {
+            const content = 'BT /F1 9 Tf 14 TL 40 800 Td ' + pl.map((t) => '(' + clean(t) + ') Tj T*').join(' ') + ' ET';
+            objs[4 + 2 * i] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ' + (5 + 2 * i) + ' 0 R /Resources << /Font << /F1 3 0 R >> >> >>';
+            objs[5 + 2 * i] = '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream';
+        });
+        const count = objs.length - 1;
+        let pdf = '%PDF-1.4\n';
+        const offsets = [];
+        for (let n = 1; n <= count; n++) {
+            offsets[n] = pdf.length;
+            pdf += n + ' 0 obj\n' + objs[n] + '\nendobj\n';
+        }
+        const xref = pdf.length;
+        pdf += 'xref\n0 ' + (count + 1) + '\n0000000000 65535 f \n';
+        for (let n = 1; n <= count; n++) pdf += String(offsets[n]).padStart(10, '0') + ' 00000 n \n';
+        pdf += 'trailer\n<< /Size ' + (count + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+        return new TextEncoder().encode(pdf);
+    }
+
+    async fetchReportCustomers() { return this.fetchReportMargin(); }
+
+    get custRows() {
+        const map = {};
+        this.marginRangeOrders.forEach((o) => {
+            const name = o.customer_id ? o.customer_id[1] : 'Not Set';
+            const r = map[name] || (map[name] = { name, orders: 0, revenue: 0, last: null });
+            r.orders += 1;
+            r.revenue += o.amount_total || 0;
+            if (o.created && (!r.last || o.created > r.last)) r.last = o.created;
+        });
+        const now = Date.now();
+        return Object.values(map).map((r) => {
+            const days = r.last ? (now - r.last.getTime()) / 86400000 : 0;
+            const margin = r.revenue; // cost is not recorded yet, so margin equals revenue
+            return {
+                name: r.name, orders: r.orders, revenue: r.revenue, margin,
+                gm: r.revenue ? (margin / r.revenue) * 100 : 0,
+                avg: r.orders ? r.revenue / r.orders : 0,
+                days,
+                status: days > 180 ? 'CHURNED' : (r.orders > 1 ? 'REPEAT' : 'NEW'),
+                ltv: r.revenue,
+            };
+        }).sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name));
+    }
+
+    get custKpis() {
+        const rows = this.custRows;
+        const orders = rows.reduce((s, r) => s + r.orders, 0);
+        const revenue = rows.reduce((s, r) => s + r.revenue, 0);
+        const churned = rows.filter((r) => r.status === 'CHURNED').length;
+        return {
+            active: rows.length,
+            fresh: rows.filter((r) => r.orders === 1 && r.status !== 'CHURNED').length,
+            repeat: rows.filter((r) => r.orders > 1).length,
+            churned,
+            churnPct: rows.length ? (churned / rows.length) * 100 : 0,
+            orders, revenue,
+            avgOrder: orders ? revenue / orders : 0,
+            avgPerCustomer: rows.length ? orders / rows.length : 0,
+        };
+    }
+
+    get custChart() {
+        const rows = this.marginRangeOrders;
+        const ym = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        const keys = [...new Set(rows.filter((o) => o.created).map((o) => ym(o.created)))].sort();
+        if (!keys.length) keys.push(ym(new Date()));
+        const months = keys.map((k) => {
+            const inMonth = rows.filter((o) => o.created && ym(o.created) === k);
+            return { label: k, revenue: inMonth.reduce((s, o) => s + (o.amount_total || 0), 0), orders: inMonth.length };
+        });
+        const x0 = 56, x1 = 540, y0 = 20, y1 = 500;
+        const topRev = Math.max(2, Math.ceil(Math.max(0, ...months.map((m) => m.revenue))));
+        const topOrd = Math.max(2, Math.ceil(Math.max(0, ...months.map((m) => m.orders))));
+        const YR = (v) => y1 - (v / topRev) * (y1 - y0);
+        const YO = (v) => y1 - (v / topOrd) * (y1 - y0);
+        const steps = (top) => Array.from({ length: 11 }, (_, i) => (top * i) / 10);
+        const leftTicks = steps(topRev).map((v) => ({ label: '₹' + Math.round(v), y: YR(v) }));
+        const rightTicks = steps(topOrd).map((v) => ({ label: String(Math.round(v * 10) / 10), y: YO(v) }));
+        const group = (x1 - x0) / months.length;
+        const dots = [];
+        const groups = [];
+        months.forEach((m, i) => {
+            const cx = x0 + i * group + group / 2;
+            dots.push({ cx, yRev: YR(m.revenue), yOrd: YO(m.orders), x0: x0 + i * group, label: m.label, revenue: m.revenue, orders: m.orders });
+            groups.push({ x: cx, label: m.label });
+        });
+        return { leftTicks, rightTicks, dots, groups, months, group };
+    }
+
+    get custScatter() {
+        const rows = this.custRows;
+        const x0 = 56, x1 = 590, y0 = 20, y1 = 500;
+        const rawOrd = Math.max(1, ...rows.map((r) => r.orders));
+        const stepOrd = Math.max(1, Math.ceil(rawOrd / 10));
+        const maxOrd = stepOrd * 10;
+        const rawRev = Math.max(2, ...rows.map((r) => r.revenue));
+        const topRev = Math.max(2, Math.ceil(rawRev));
+        const X = (v) => x0 + (v / maxOrd) * (x1 - x0);
+        const Y = (v) => y1 - (v / topRev) * (y1 - y0);
+        const yTicks = Array.from({ length: 11 }, (_, i) => ({ label: '₹' + Math.round((topRev * i) / 10), y: Y((topRev * i) / 10) }));
+        const xTicks = Array.from({ length: 11 }, (_, i) => ({ label: String(stepOrd * i), x: X(stepOrd * i) }));
+        const points = rows.map((r) => ({ name: r.name, cx: X(r.orders), cy: Y(r.revenue) }));
+        return { yTicks, xTicks, points };
+    }
+
+    setCustHover(i) { this.state.custHover = i; }
+
+    get custHoverInfo() {
+        const i = this.state.custHover;
+        if (this.state.activePage !== 'report_customers' || i === null || i === undefined) return null;
+        const d = this.custChart.dots[i];
+        if (!d) return null;
+        return { label: d.label, revenue: d.revenue.toFixed(2), orders: d.orders, left: ((d.x0 + this.custChart.group / 2) / 600) * 100 };
+    }
+
+    get custFiltered() {
+        const q = (this.state.custSearch || '').toLowerCase();
+        return this.custRows.filter((r) => !q || r.name.toLowerCase().includes(q));
+    }
+
+    get custPages() { return Math.max(1, Math.ceil(this.custFiltered.length / (this.state.custSize || 25))); }
+
+    get custPaged() {
+        const size = this.state.custSize || 25;
+        const page = Math.min(this.state.custPage || 1, this.custPages);
+        return this.custFiltered.slice((page - 1) * size, page * size);
+    }
+
+    get custFoot() {
+        const total = this.custFiltered.length;
+        const size = this.state.custSize || 25;
+        const page = Math.min(this.state.custPage || 1, this.custPages);
+        return { from: total ? (page - 1) * size + 1 : 0, to: Math.min(page * size, total), total };
+    }
+
+    prevCustPage() { if ((this.state.custPage || 1) > 1) this.state.custPage = (this.state.custPage || 1) - 1; }
+    nextCustPage() { if ((this.state.custPage || 1) < this.custPages) this.state.custPage = (this.state.custPage || 1) + 1; }
+    setCustSize(ev) { this.state.custSize = parseInt(ev.target.value, 10) || 25; this.state.custPage = 1; }
+    setCustSearch(ev) { this.state.custSearch = ev.target.value; this.state.custPage = 1; }
+    setCustDrill(name) { this.state.custDrill = this.state.custDrill === name ? null : name; }
+
+    get custDrillSummary() {
+        const name = this.state.custDrill || '';
+        const orders = this.marginRangeOrders.filter((o) => (o.customer_id ? o.customer_id[1] : 'Not Set') === name);
+        const rows = orders
+            .slice()
+            .sort((a, b) => (b.created ? b.created.getTime() : 0) - (a.created ? a.created.getTime() : 0))
+            .map((o) => {
+                const revenue = o.amount_total || 0;
+                return { id: o.id, name: o.name, date: o.created ? o.created.toLocaleDateString('en-GB') : '', state: this.stateLabel(o.state), customer: name, revenue, cost: 0, margin: revenue, gm: revenue ? 100 : 0 };
+            });
+        const revenue = rows.reduce((s, r) => s + r.revenue, 0);
+        const margin = revenue;
+        const cust = this.custRows.find((r) => r.name === name);
+        const buckets = {};
+        orders.forEach((o) => {
+            if (!o.created) return;
+            const d = o.created;
+            const day = (d.getDay() + 6) % 7;
+            const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - day);
+            const k = this.isoDay(mon);
+            buckets[k] = (buckets[k] || 0) + (o.amount_total || 0);
+        });
+        const weeks = Object.keys(buckets).sort().map((k) => ({ label: k, revenue: buckets[k] }));
+        return {
+            label: name, orders: rows.length, revenue, cost: 0, margin,
+            gm: revenue ? (margin / revenue) * 100 : 0,
+            avg: rows.length ? revenue / rows.length : 0,
+            ltv: revenue,
+            daysSince: cust ? cust.days : 0,
+            rows, weeks,
+        };
+    }
+
+    setCustWeekHover(i) { this.state.custWeekHover = i; }
+
+    get custWeekChart() {
+        const weeks = this.custDrillSummary.weeks;
+        const W = 260, H = 110, pad = 10;
+        const top = Math.max(2, Math.ceil(Math.max(0, ...weeks.map((w) => w.revenue))));
+        const slot = weeks.length ? W / weeks.length : W;
+        const points = weeks.map((w, i) => ({
+            cx: i * slot + slot / 2,
+            cy: H - pad - (w.revenue / top) * (H - 2 * pad),
+            x0: i * slot, w: slot, label: w.label, revenue: w.revenue.toFixed(2),
+        }));
+        return { W, H, points };
+    }
+
+    get custWeekTip() {
+        const i = this.state.custWeekHover;
+        if (this.state.activePage !== 'report_customers' || i === null || i === undefined) return null;
+        const p = this.custWeekChart.points[i];
+        if (!p) return null;
+        return { label: p.label, revenue: p.revenue, left: (p.cx / this.custWeekChart.W) * 100 };
+    }
+
+    exportCustomersAs(fmt) {
+        const header = ['Customer', 'Orders', 'Revenue', 'Margin', 'GM %', 'Lifetime value'];
+        const body = this.custRows.map((r) => [r.name, String(r.orders), r.revenue.toFixed(2), r.margin.toFixed(2), r.gm.toFixed(1), r.ltv.toFixed(2)]);
+        if (fmt === 'csv') {
+            const csv = [header, ...body].map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+            return this.saveBlob(csv, 'customer-performance.csv', 'text/csv');
+        }
+        if (fmt === 'xlsx') return this.saveBlob(this.buildMarginXlsx(header, body), 'customer-performance.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        if (fmt === 'pdf') return this.saveBlob(this.buildMarginPdf(header, body, 'Customer Performance'), 'customer-performance.pdf', 'application/pdf');
+    }
+
+    get marginRangeText() {
+        const f = (s) => (s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+        return f(this.state.marginFrom) + ' — ' + f(this.state.marginTo);
+    }
+
+    get marginPresets() {
+        return [["today","Today"],["yesterday","Yesterday"],["last7","Last 7 Days"],["last30","Last 30 Days"],["thisMonth","This Month"],["lastMonth","Last Month"],["thisQuarter","This Quarter"],["lastQuarter","Last Quarter"],["ytd","YTD"],["thisYear","This Year"],["lastYear","Last Year"],["custom","Custom Range"]].map(([key, label]) => ({ key, label }));
+    }
+
+    setMarginPreset(key) {
+        const now = new Date();
+        const d = (y, m, day) => new Date(y, m, day);
+        const iso = (x) => this.isoDay(x);
+        const y = now.getFullYear();
+        const m = now.getMonth();
+        const day = now.getDate();
+        const quarterStart = (mo) => Math.floor(mo / 3) * 3;
+        let from = d(y, m, day);
+        let to = d(y, m, day);
+        if (key === "yesterday") { from = d(y, m, day - 1); to = d(y, m, day - 1); }
+        if (key === "last7") from = d(y, m, day - 6);
+        if (key === "last30") from = d(y, m, day - 29);
+        if (key === "thisMonth") from = d(y, m, 1);
+        if (key === "lastMonth") { from = d(y, m - 1, 1); to = d(y, m, 0); }
+        if (key === "thisQuarter") from = d(y, quarterStart(m), 1);
+        if (key === "lastQuarter") { from = d(y, quarterStart(m) - 3, 1); to = d(y, quarterStart(m), 0); }
+        if (key === "ytd") from = d(y, 0, 1);
+        if (key === "thisYear") { from = d(y, 0, 1); to = d(y, 11, 31); }
+        if (key === "lastYear") { from = d(y - 1, 0, 1); to = d(y - 1, 11, 31); }
+        this.state.marginPreset = key;
+        this.state.marginCustom = key === "custom";
+        if (key === "custom") this.state.marginCalStart = this.state.marginFrom || this.isoDay(now);
+        if (key !== "custom") {
+            this.state.marginFrom = iso(from);
+            this.state.marginTo = iso(to);
+            this.state.marginPage = 1;
+        }
+    }
+
+    get marginFromDmy() { return this.dmy(this.state.marginFrom); }
+
+    get marginToDmy() { return this.dmy(this.state.marginTo); }
+
+    dmy(s) { if (!s) return ''; const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; }
+
+    get marginCalMonths() {
+        const from = this.state.marginFrom || '';
+        const to = this.state.marginTo || '';
+        const base = this.state.marginCalStart ? new Date(this.state.marginCalStart + 'T00:00:00') : new Date();
+        const first = new Date(base.getFullYear(), base.getMonth(), 1);
+        const make = (mf) => {
+            const title = mf.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+            const lead = mf.getDay();
+            const cells = [];
+            for (let i = 0; i < 42; i++) {
+                const dt = new Date(mf.getFullYear(), mf.getMonth(), 1 - lead + i);
+                const iso = this.isoDay(dt);
+                cells.push({ day: dt.getDate(), iso, inMonth: dt.getMonth() === mf.getMonth(), sel: iso === from || iso === to, inRange: !!from && !!to && iso >= from && iso <= to });
+            }
+            const weeks = [];
+            for (let w = 0; w < 6; w++) weeks.push(cells.slice(w * 7, w * 7 + 7));
+            return { title, weeks };
+        };
+        return [make(first), make(new Date(first.getFullYear(), first.getMonth() + 1, 1))];
+    }
+
+    shiftMarginCal(n) {
+        const base = this.state.marginCalStart ? new Date(this.state.marginCalStart + 'T00:00:00') : new Date();
+        const next = new Date(base.getFullYear(), base.getMonth() + n, 1);
+        this.state.marginCalStart = this.isoDay(next);
+    }
+
+    pickMarginDay(iso) {
+        if (!this.state.marginPick) {
+            this.state.marginFrom = iso;
+            this.state.marginTo = iso;
+            this.state.marginPick = true;
+        } else {
+            let a = this.state.marginFrom;
+            let b = iso;
+            if (b < a) { const t = a; a = b; b = t; }
+            this.state.marginFrom = a;
+            this.state.marginTo = b;
+            this.state.marginPick = false;
+        }
+        this.state.marginPreset = 'custom';
+        this.state.marginPage = 1;
+    }
+
+    applyMarginRange() { this.state.marginRangeOpen = false; this.state.marginPage = 1; }
+
+    cancelMarginRange() {
+        this.state.marginRangeOpen = false;
+        if (this.state.marginSaved) { this.state.marginFrom = this.state.marginSaved.from; this.state.marginTo = this.state.marginSaved.to; }
+    }
+
+    toggleMarginRange() {
+        if (!this.state.marginRangeOpen) this.state.marginSaved = { from: this.state.marginFrom, to: this.state.marginTo };
+        this.state.marginRangeOpen = !this.state.marginRangeOpen;
+    }
+
+    setMarginSize(ev) { this.state.marginPageSize = parseInt(ev.target.value, 10) || 10; this.state.marginPage = 1; }
+
+    prevMarginPage() { this.state.marginPage = Math.max(1, (this.state.marginPage || 1) - 1); }
+
+    nextMarginPage() { this.state.marginPage = Math.min(this.marginPages, (this.state.marginPage || 1) + 1); }
+
+    setMarginField(field, ev) { this.state[field] = ev.target.value; this.state.marginPage = 1; }
+
+    get marginGroupOptions() {
+        return [
+            { key: 'customer', label: 'Customer' }, { key: 'supplier', label: 'Supplier' }, { key: 'staff', label: 'Staff' },
+            { key: 'vehicle', label: 'Vehicle Type' }, { key: 'journey', label: 'Journey Type' },
+            { key: 'source', label: 'Source (Referrer)' }, { key: 'month', label: 'Month' },
+        ];
+    }
+
+    get marginRangeOrdersOld() {
+        const from = this.state.marginFrom ? new Date(this.state.marginFrom + 'T00:00:00') : null;
+        const to = this.state.marginTo ? new Date(this.state.marginTo + 'T23:59:59') : null;
+        return (this.state.marginOrders || []).filter((o) => o.created && (!from || o.created >= from) && (!to || o.created <= to));
+    }
+
+    marginKeyOf(o) {
+        const g = this.state.marginGroup || 'customer';
+        if (g === 'staff') return o.user_id ? o.user_id[1] : 'Unassigned';
+        if (g === 'vehicle') return o.vehicle || 'Not Set';
+        if (g === 'source') return o.enquiry_source || 'Not Set';
+        if (g === 'month') return o.created ? o.created.toISOString().slice(0, 7) : 'Not Set';
+        if (g === 'supplier') return o.driver || 'Not Set';
+        if (g === 'journey') return 'Not Set';
+        return o.customer_id ? o.customer_id[1] : 'Not Set';
+    }
+
+    // Supplier cost is not recorded in this app yet, so cost is 0 and margin equals revenue.
+    get marginRows() {
+        const map = {};
+        this.marginRangeOrders.forEach((o) => {
+            const k = this.marginKeyOf(o);
+            map[k] = map[k] || { label: k, orders: 0, revenue: 0, cost: 0 };
+            map[k].orders += 1;
+            map[k].revenue += o.amount_total || 0;
+        });
+        return Object.values(map).map((r) => {
+            const margin = r.revenue - r.cost;
+            return { ...r, margin, gm: r.revenue ? (margin / r.revenue) * 100 : 0 };
+        }).sort((a, b) => b.revenue - a.revenue);
+    }
+
+    get marginTotals() {
+        const rows = this.marginRangeOrders;
+        const revenue = rows.reduce((s, o) => s + (o.amount_total || 0), 0);
+        return { orders: rows.length, revenue, cost: 0, margin: revenue, gm: revenue ? 100 : 0 };
+    }
+
+    get marginFiltered() {
+        const q = (this.state.marginSearch || '').toLowerCase().trim();
+        return this.marginRows.filter((r) => !q || String(r.label).toLowerCase().includes(q));
+    }
+
+    get marginSize() { return this.state.marginPageSize || 10; }
+
+    get marginPages() { return Math.max(1, Math.ceil(this.marginFiltered.length / this.marginSize)); }
+
+    get marginPaged() {
+        const page = Math.min(this.state.marginPage || 1, this.marginPages);
+        return this.marginFiltered.slice((page - 1) * this.marginSize, page * this.marginSize);
+    }
+
+    get marginChart() {
+        const rows = this.marginRows.slice(0, 8);
+        const max = Math.max(1, ...rows.map((r) => Math.max(r.revenue, r.cost, r.margin)));
+        return rows.map((r) => ({ label: r.label, rev: (r.revenue / max) * 100, cost: (r.cost / max) * 100, mar: (r.margin / max) * 100, revAmt: r.revenue, costAmt: r.cost, marAmt: r.margin }));
+    }
+
     // ── Reports > Summary: headline KPIs vs the previous period, period graph, period stats,
     //    sales staff performance and top vehicle / journey types, as on the reference. ──
     async fetchReportSummary() {
@@ -846,7 +1522,271 @@ export class TransportersShell extends Component {
         this.state.sumVehicle = vt;
     }
 
+    // ── Reports > Conversion Rates: share of each period's quotes/reservations that reached the
+    //    "from" state and then the next state, by staff. Display switches count / value; Range
+    //    switches weekly / monthly / quarterly buckets over the last 90 days (as on the reference). ──
+    async fetchReportConversion() {
+        const orders = await this.orm.searchRead('transporters.order', [],
+            ['state', 'create_date', 'amount_total', 'user_id'], { limit: 5000 });
+        this.state.convOrders = orders.map((o) => ({
+            state: o.state,
+            amount: o.amount_total || 0,
+            created: o.create_date ? new Date(o.create_date.replace(' ', 'T') + 'Z') : null,
+            staff: o.user_id ? o.user_id[1] : 'Unassigned',
+        }));
+    }
+
+    get convFromState() { return this.state.convFrom || 'reserved'; }
+    setConvFrom(v) { this.state.convFrom = v; }
+    get convDisplay() { return this.state.convDisplay || 'count'; }
+    setConvDisplay(v) { this.state.convDisplay = v; }
+    get convRange() { return this.state.convRange || 'WEEK'; }
+    setConvRange(v) { this.state.convRange = v; }
+
+    get convRangeLabel() { return { WEEK: 'Weekly', MONTH: 'Monthly', QUARTER: 'Quarterly' }[this.convRange]; }
+
+    get convRangeText() {
+        const fmt = (d) => `${d.getDate()} ${d.toLocaleString('en-US', { month: 'short' })} ${d.getFullYear()}`;
+        return `${fmt(this.convDate.start)} — ${fmt(this.convDate.end)}`;
+    }
+
+    // ── Date range: presets, two-month calendar, Apply / Cancel (as on the reference). ──
+    get convPresets() {
+        return [
+            { key: '30', label: 'Last 30 Days' }, { key: '90', label: 'Last 90 Days' },
+            { key: 'QTR', label: 'This Quarter' }, { key: 'YTD', label: 'YTD' },
+            { key: 'YEAR', label: 'This Year' }, { key: 'LYEAR', label: 'Last Year' },
+            { key: 'custom', label: 'Custom Range' },
+        ];
+    }
+
+    get convDate() {
+        if (this.state.convDate) return this.state.convDate;
+        return { ...this.convPresetDates('90'), preset: '90' };
+    }
+
+    convPresetDates(key) {
+        const n = new Date();
+        const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
+        const today = new Date(y, m, d);
+        switch (key) {
+            case '30': return { start: new Date(y, m, d - 29), end: today };
+            case 'QTR': return { start: new Date(y, Math.floor(m / 3) * 3, 1), end: today };
+            case 'YTD': return { start: new Date(y, 0, 1), end: today };
+            case 'YEAR': return { start: new Date(y, 0, 1), end: new Date(y, 11, 31) };
+            case 'LYEAR': return { start: new Date(y - 1, 0, 1), end: new Date(y - 1, 11, 31) };
+            default: return { start: new Date(y, m, d - 89), end: today };
+        }
+    }
+
+    get convPickerText() {
+        const p = this.state.convPicker;
+        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
+        return { start: f(p && p.start), end: f(p && p.end) };
+    }
+
+    openConvPicker() {
+        const cur = this.convDate;
+        this.state.convPicker = { start: cur.start, end: cur.end, preset: cur.preset || 'custom', pick: 'start', view: new Date(cur.end.getFullYear(), cur.end.getMonth(), 1) };
+    }
+
+    closeConvPicker() { this.state.convPicker = null; }
+
+    toggleConvPicker() { if (this.state.convPicker) this.closeConvPicker(); else this.openConvPicker(); }
+
+    applyConvPicker() {
+        const p = this.state.convPicker;
+        if (!p) return;
+        this.state.convDate = { start: p.start, end: p.end, preset: p.preset };
+        this.state.convPicker = null;
+    }
+
+    pickConvPreset(key) {
+        const p = this.state.convPicker;
+        if (!p) return;
+        if (key === 'custom') { p.preset = 'custom'; return; }
+        const r = this.convPresetDates(key);
+        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
+        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
+    }
+
+    pickConvDay(d) {
+        const p = this.state.convPicker;
+        if (!p) return;
+        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
+        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
+        else { p.end = d; p.pick = 'start'; }
+        p.preset = 'custom';
+    }
+
+    shiftConvView(n) {
+        const p = this.state.convPicker;
+        if (!p) return;
+        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
+    }
+
+    setConvHover(i) { this.state.convHover = i; }
+    clearConvHover() { this.state.convHover = null; }
+
+    get convCalendars() {
+        const p = this.state.convPicker;
+        if (!p) return [];
+        const same = (a, b) => a && b && a.getTime() === b.getTime();
+        return [0, 1].map((k) => {
+            const first = new Date(p.view.getFullYear(), p.view.getMonth() + k, 1);
+            const lead = (first.getDay() + 6) % 7; // weeks start on Monday
+            const gridStart = new Date(first.getFullYear(), first.getMonth(), 1 - lead);
+            const weeks = [];
+            for (let w = 0; w < 6; w++) {
+                const wk = [];
+                for (let i = 0; i < 7; i++) {
+                    const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + w * 7 + i);
+                    const cls = ['tp_conv_day'];
+                    if (d.getMonth() !== first.getMonth()) cls.push('tp_conv_day_out');
+                    if (same(d, p.start) || same(d, p.end)) cls.push('tp_conv_day_sel');
+                    else if (d > p.start && d < p.end) cls.push('tp_conv_day_in');
+                    wk.push({ key: `${d.getTime()}`, label: d.getDate(), date: d, cls: cls.join(' ') });
+                }
+                weeks.push(wk);
+            }
+            return { title: first.toLocaleString('en-US', { month: 'short', year: 'numeric' }), weeks, showPrev: k === 0, showNext: k === 1 };
+        });
+    }
+
+    get convStaffNames() {
+        return [...new Set((this.state.convOrders || []).map((o) => o.staff))].sort();
+    }
+
+    // Until the user picks staff, the first staff member is plotted (as on the reference).
+    get convSelected() {
+        const names = this.convStaffNames;
+        if (!this.state.convStaff) return names.slice(0, 1);
+        return names.filter((n) => this.state.convStaff.includes(n));
+    }
+
+    toggleConvStaff(name) {
+        const cur = this.convSelected;
+        this.state.convStaff = cur.includes(name) ? cur.filter((n) => n !== name) : [...cur, name];
+    }
+
+    setConvStaffAll() { this.state.convStaff = this.convStaffNames.slice(); }
+    setConvStaffNone() { this.state.convStaff = []; }
+
+    get convBuckets() {
+        const first = this.convDate.start;
+        const endAll = new Date(this.convDate.end.getFullYear(), this.convDate.end.getMonth(), this.convDate.end.getDate() + 1);
+        const range = this.convRange;
+        const step = (d) => {
+            if (range === 'MONTH') return new Date(d.getFullYear(), d.getMonth() + 1, 1);
+            if (range === 'QUARTER') return new Date(d.getFullYear(), d.getMonth() + 3, 1);
+            return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
+        };
+        const label = (d) => {
+            if (range === 'MONTH') return `${d.toLocaleString('en-US', { month: 'short' })} ${d.getFullYear()}`;
+            if (range === 'QUARTER') return `Q${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`;
+            return `${d.toLocaleString('en-US', { month: 'short' })} ${d.getDate()}`;
+        };
+        let start = first;
+        if (range === 'MONTH') start = new Date(first.getFullYear(), first.getMonth(), 1);
+        if (range === 'QUARTER') start = new Date(first.getFullYear(), Math.floor(first.getMonth() / 3) * 3, 1);
+        const out = [];
+        for (let d = start; d < endAll; d = step(d)) out.push({ start: d, end: step(d), label: label(d) });
+        return out;
+    }
+
+    // { staffName: [{ den, num, pct }] } per bucket. Count or value basis per Display.
+    get convCells() {
+        const buckets = this.convBuckets;
+        const fromConfirmed = this.convFromState === 'confirmed';
+        const inFrom = (s) => (fromConfirmed ? ['confirmed', 'completed'] : ['unconfirmed', 'confirmed', 'completed']).includes(s);
+        const isWon = (s) => (fromConfirmed ? s === 'completed' : ['confirmed', 'completed'].includes(s));
+        const byValue = this.convDisplay === 'value';
+        const rows = this.state.convOrders || [];
+        const cells = {};
+        this.convSelected.forEach((name) => {
+            cells[name] = buckets.map((b) => {
+                let den = 0;
+                let num = 0;
+                rows.forEach((o) => {
+                    if (o.staff !== name || !o.created || o.created < b.start || o.created >= b.end) return;
+                    const w = byValue ? o.amount : 1;
+                    if (inFrom(o.state)) den += w;
+                    if (isWon(o.state)) num += w;
+                });
+                return { den, num, pct: den ? (num / den) * 100 : 0 };
+            });
+        });
+        return cells;
+    }
+
+    get convStats() {
+        const buckets = this.convBuckets;
+        const cells = this.convCells;
+        const pts = [];
+        Object.entries(cells).forEach(([name, arr]) => arr.forEach((c, i) => pts.push({ name, label: buckets[i].label, ...c })));
+        const den = pts.reduce((s, p) => s + p.den, 0);
+        const num = pts.reduce((s, p) => s + p.num, 0);
+        const best = pts.reduce((b, p) => (!b || p.pct > b.pct ? p : b), null);
+        const low = pts.reduce((b, p) => (!b || p.pct < b.pct ? p : b), null);
+        const pctText = (p) => `${p.pct.toFixed(1)}%`;
+        const who = (p) => (p ? `${p.name} · ${p.label}` : '—');
+        return {
+            staff: Object.keys(cells).length,
+            avgText: `${(den ? (num / den) * 100 : 0).toFixed(1)}%`,
+            bestText: best ? pctText(best) : '0.0%',
+            bestWho: who(best),
+            lowText: low ? pctText(low) : '0.0%',
+            lowWho: who(low),
+        };
+    }
+
+    // SVG geometry for the weekly/monthly/quarterly line chart (viewBox 720 x 340).
+    get convChart() {
+        const W = 720; const H = 340; const L = 44; const R = 16; const T = 16; const B = 40;
+        const pw = W - L - R; const ph = H - T - B;
+        const buckets = this.convBuckets;
+        const cells = this.convCells;
+        const names = Object.keys(cells);
+        const maxPct = Math.max(0, ...names.flatMap((n) => cells[n].map((c) => c.pct)));
+        const yMax = Math.max(1, Math.ceil(maxPct));
+        const n = buckets.length;
+        const x = (i) => (n <= 1 ? L + pw / 2 : L + (i * pw) / (n - 1));
+        const y = (v) => T + ph - (v / yMax) * ph;
+        const colors = ['#5d9cec', '#f0962d', '#34a853', '#e5484d', '#8b5cf6', '#14b8a6'];
+        const series = names.map((name, k) => {
+            const pts = cells[name].map((c, i) => ({ x: x(i), y: y(c.pct), pct: c.pct, label: buckets[i].label }));
+            const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+            return { name, color: colors[k % colors.length], pts, path };
+        });
+        // Eleven rounded ticks from 0 up to the top, as on the reference axis (2%, 2%, 2%, 1% ... 0%).
+        const yTicks = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => {
+            const v = (yMax * k) / 10;
+            return { y: y(v), label: `${Math.round(v)}%` };
+        });
+        const xLabels = buckets.map((b, i) => ({ x: x(i), label: b.label, i }));
+        const hoverIdx = Number.isInteger(this.state.convHover) && this.state.convHover < n ? this.state.convHover : -1;
+        const hoverRows = hoverIdx < 0 ? [] : series.map((s) => ({ name: s.name, color: s.color, text: `${s.pts[hoverIdx].pct.toFixed(1)}%` }));
+        return {
+            series, yTicks, xLabels,
+            hoverIdx,
+            hoverX: hoverIdx < 0 ? 0 : x(hoverIdx),
+            hoverLabel: hoverIdx < 0 ? '' : buckets[hoverIdx].label,
+            hoverRows,
+            tipLeftPct: hoverIdx < 0 ? 0 : Math.min(86, Math.max(14, (x(hoverIdx) / W) * 100)),
+            colW: n > 1 ? pw / (n - 1) : pw,
+            plotTop: T,
+            plotH: ph,
+        };
+    }
+
     get sumPeriod() { return this.state.sumPeriodKey || 'monthly'; }
+
+    // Two separate choices: the period (Daily / Weekly / Monthly) and the mode (Fixed / Rolling).
+    get sumMode() { return this.state.sumModeKey || 'fixed'; }
+
+    setSumMode(key) { this.state.sumModeKey = key; }
+
+    get sumModeLabel() { return this.sumMode === 'rolling' ? 'Rolling period' : 'Fixed period'; }
 
     setSumPeriod(key) { this.state.sumPeriodKey = key; }
 
@@ -855,7 +1795,15 @@ export class TransportersShell extends Component {
     }
 
     // Current and previous ranges for the chosen period (local time).
+    // Rolling: the last 1 day, 7 days or 30 days (ending now), compared with the same length before it.
     get sumRanges() {
+        if (this.sumMode !== 'rolling') return this.sumRangesFixed;
+        const now = new Date();
+        const span = { daily: 86400000, weekly: 7 * 86400000, monthly: 30 * 86400000 }[this.sumPeriod] || 30 * 86400000;
+        return { cur: [now, new Date(now.getTime() + span)], prev: [new Date(now.getTime() - span), now] };
+    }
+
+    get sumRangesFixed() {
         const now = new Date();
         const day = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
         const today = day(now, 0);
@@ -900,6 +1848,10 @@ export class TransportersShell extends Component {
         const ord = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
         const f = (d) => `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${ord(d.getDate())} ${d.toLocaleDateString('en-GB', { month: 'short' })} ${d.getFullYear()}`;
         const { cur, prev } = this.sumRanges;
+        if (this.sumMode === 'rolling') {
+            const t = (d) => `${f(d)} ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
+            return { cur: `${t(cur[0])} → ${t(cur[1])}`, prev: `${t(prev[0])} → ${t(prev[1])}` };
+        }
         const end = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
         return { cur: `${f(cur[0])} → ${f(end(cur[1]))}`, prev: `${f(prev[0])} → ${f(end(prev[1]))}` };
     }
