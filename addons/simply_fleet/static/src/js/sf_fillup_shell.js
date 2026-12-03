@@ -89,8 +89,8 @@ const COLUMN_DEFS = [
     { key: "quantity", label: "Quantity", width: 110, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
     { key: "cost", label: "Total Cost", width: 120, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
     { key: "efficiency", label: "Efficiency", width: 110, thClass: "sf-th-cost", tdClass: "sf-td-cost sf-td-eff" },
-    { key: "driver", label: "Filled By", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
     { key: "vehicleDriver", label: "Driver", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
+    { key: "driver", label: "Filled By", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
     { key: "fillingStation", label: "Filling Station", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
     { key: "transactionType", label: "Transaction Type", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
     { key: "cardNumber", label: "Card Number", width: 120, thClass: "sf-th-odo", tdClass: "sf-td-odo" },
@@ -946,7 +946,7 @@ class SfFillupShellView extends Component {
             showColumnsMenu: false,
             columns: {
                 date: true, odo: true, distance: true, quantity: true, cost: true, efficiency: true,
-                driver: false, vehicleDriver: false, fillingStation: false, transactionType: false, cardNumber: false,
+                driver: false, vehicleDriver: true, fillingStation: false, transactionType: false, cardNumber: false,
                 fuelBrand: false, fuelType: false, comments: false,
             },
             columnOrder: DEFAULT_COLUMN_ORDER.slice(),
