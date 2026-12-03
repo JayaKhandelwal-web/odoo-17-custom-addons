@@ -88,7 +88,7 @@ const COLUMN_DEFS = [
     { key: "distance", label: "Distance", width: 110, thClass: "sf-th-odo", tdClass: "sf-td-odo" },
     { key: "quantity", label: "Quantity", width: 110, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
     { key: "cost", label: "Total Cost", width: 120, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
-    { key: "efficiency", label: "Efficiency", width: 110, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
+    { key: "efficiency", label: "Efficiency", width: 110, thClass: "sf-th-cost", tdClass: "sf-td-cost sf-td-eff" },
     { key: "driver", label: "Filled By", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
     { key: "vehicleDriver", label: "Driver", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
     { key: "fillingStation", label: "Filling Station", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
