@@ -24444,3 +24444,21 @@ body.knk_night_mode .sf-log-detail-edit-btn:hover {
     vertical-align: middle;
     flex: none;
 }
+
+/* Fill-ups mobile card: Distance Travelled sits between Quantity and Amount on the second row */
+#sf_fillup_shell_root .sf-mfc-dist {
+    font-size: 15px;
+    color: #1a1a1a;
+    flex-shrink: 0;
+}
+body.knk_night_mode #sf_fillup_shell_root .sf-mfc-dist {
+    color: #94a2c7 !important;
+}
+#sf_fillup_shell_root .sf-mfc-line3 {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: baseline;
+}
+#sf_fillup_shell_root .sf-mfc-line3 > .sf-mfc-qty { justify-self: start; }
+#sf_fillup_shell_root .sf-mfc-line3 > .sf-mfc-dist { justify-self: center; }
+#sf_fillup_shell_root .sf-mfc-line3 > .sf-mfc-cost { justify-self: end; }

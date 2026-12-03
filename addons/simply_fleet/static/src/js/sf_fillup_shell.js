@@ -344,8 +344,9 @@ class SfFillupShellView extends Component {
                                     <span class="sf-mfc-eff"><t t-esc="f.efficiency_display"/></span>
                                 </t>
                             </div>
-                            <div class="sf-mfc-line">
+                            <div class="sf-mfc-line sf-mfc-line3">
                                 <span class="sf-mfc-qty"><t t-esc="f.quantity_display_mobile"/></span>
+                                <span class="sf-mfc-dist"><t t-esc="f.distance_display"/></span>
                                 <span class="sf-mfc-cost"><t t-esc="f.cost_display"/></span>
                             </div>
                         </div>
