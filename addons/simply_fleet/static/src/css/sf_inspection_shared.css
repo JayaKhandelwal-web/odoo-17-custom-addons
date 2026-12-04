@@ -24188,3 +24188,990 @@ body.knk_night_mode .sf-inspection-page .sf-dd-item-active .sf-dd-veh-name {
     }
 }
 
+/* ============================================================
+   INSPECTION FORMS — rebuilt onto the shared .sf-inspection-page
+   + global-sidebar convention (previously a standalone legacy
+   page with its own duplicated top bar/sidebar). Mobile list +
+   full-page Add/Edit form + task-picker bottom sheet, matching
+   the reference app exactly.
+   ============================================================ */
+#sf_insp_forms_root .sf-if-mob-row {
+    padding: 14px 16px;
+    border-bottom: 1px solid #d6d8de;
+    font-size: 14.5px;
+    color: #112b3c;
+    cursor: pointer;
+}
+#sf_insp_forms_root .sf-if-form-page {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+}
+#sf_insp_forms_root .sf-if-form-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px;
+    background: #ffffff;
+}
+#sf_insp_forms_root .sf-if-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #112b3c;
+    margin-bottom: 20px;
+    cursor: pointer;
+}
+#sf_insp_forms_root .sf-if-checkbox-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    accent-color: #14325c;
+}
+#sf_insp_forms_root .sf-if-task-header-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #14325c;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+#sf_insp_forms_root .sf-if-reorder-hint {
+    font-size: 12px;
+    color: #6c757d;
+    margin-bottom: 8px;
+}
+#sf_insp_forms_root .sf-if-task-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 4px;
+    border-bottom: 1px solid #e1e4ea;
+    cursor: grab;
+}
+#sf_insp_forms_root .sf-if-task-row-dragover {
+    background: #f1f3f5;
+}
+#sf_insp_forms_root .sf-if-task-row-name {
+    flex: 1 1 auto;
+    font-size: 14.5px;
+    color: #112b3c;
+}
+#sf_insp_forms_root .sf-if-task-row-remove {
+    flex: 0 0 auto;
+    color: #dc3545;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px;
+}
+#sf_insp_forms_root .sf-if-hdr-icon-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    color: #ffffff;
+    padding: 0;
+    margin-right: 14px;
+    cursor: pointer;
+}
+#sf_insp_forms_root .sf-if-task-picker-sheet {
+    display: flex;
+    flex-direction: column;
+    max-height: 70vh;
+}
+#sf_insp_forms_root .sf-if-task-picker-sheet .sf-dd-list {
+    overflow-y: auto;
+}
+#sf_insp_forms_root .sf-if-picker-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    font-size: 14.5px;
+    color: #112b3c;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f3f5;
+}
+#sf_insp_forms_root .sf-if-picker-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    accent-color: #14325c;
+}
+
+@media (max-width: 767px) {
+    #sf_insp_forms_root.sf-inspection-page {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+    #sf_insp_forms_root .sf-mob-only {
+        display: block;
+    }
+    #sf_insp_forms_root .sf-desktop-only {
+        display: none !important;
+    }
+    #sf_insp_forms_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px !important;
+        margin: 0 !important;
+    }
+    #sf_insp_forms_root .sf-title {
+        color: #ffffff !important;
+        font-size: 17px !important;
+        font-weight: 600 !important;
+    }
+    #sf_insp_forms_root .sf-if-mob-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        background: #ffffff;
+        padding-bottom: 90px;
+    }
+    #sf_insp_forms_root .sf-mmc-empty {
+        padding: 48px 20px;
+        text-align: center;
+    }
+    #sf_insp_forms_root .sf-mmc-empty-title {
+        font-size: 14px;
+        color: #6c757d;
+        font-weight: 600;
+    }
+    #sf_insp_forms_root .sf-if-form-page .sf-hdr {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+    }
+    #sf_insp_forms_root .sf-if-form-page .sf-mob-back-btn {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        color: #ffffff;
+        padding: 0;
+        flex: 0 0 auto;
+        cursor: pointer;
+    }
+    #sf_insp_forms_root .sf-if-form-page .sf-hdr-right {
+        display: flex !important;
+        align-items: center;
+    }
+    #sf_insp_forms_root .sf-if-form-page .sf-save-btn {
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zM15 9H5V5h10v4zm-3 10c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z'/%3E%3C/svg%3E") no-repeat center / 19px !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        width: 24px;
+        height: 24px;
+        font-size: 0 !important;
+    }
+    #sf_insp_forms_root .sf-form-field {
+        position: relative;
+        border: 1px solid #e1e4ea;
+        border-radius: 8px;
+        padding: 16px 12px 10px;
+        margin-bottom: 14px;
+        min-width: 0;
+    }
+    #sf_insp_forms_root .sf-form-input::placeholder {
+        color: transparent !important;
+    }
+    #sf_insp_forms_root .sf-form-label {
+        position: absolute;
+        top: 19px;
+        left: 13px;
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        font-weight: 400;
+        color: #6c757d;
+        white-space: nowrap;
+        pointer-events: none;
+        transition: top 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    #sf_insp_forms_root .sf-form-field:has(.sf-form-input:focus) .sf-form-label,
+    #sf_insp_forms_root .sf-form-field:has(.sf-form-input:not(:placeholder-shown)) .sf-form-label {
+        top: -9px;
+        left: 10px;
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_insp_forms_root .sf-form-field .sf-form-input {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 2px 0 !important;
+        font-size: 14.5px !important;
+        width: 100%;
+    }
+    #sf_insp_forms_root .sf-form-field.sf-input-invalid {
+        border-color: #dc3545 !important;
+    }
+}
+
+/* ============================================================
+   INSPECTION SCHEDULE — rebuilt onto the shared .sf-inspection-page
+   + global-sidebar convention (previously a standalone legacy page
+   with its own duplicated top bar/sidebar). Mobile vehicle/group
+   filter bar (same recipe as Work Order's) + card list rendering the
+   model's own pre-computed progress bar, full-page Add/Edit form,
+   and vehicle/template/recipient bottom-sheet pickers.
+   ============================================================ */
+#sf_insp_schedules_root .sf-insched-mob-bar-track {
+    height: 4px;
+    border-radius: 2px;
+    background: #e1e4ea;
+    margin-top: 6px;
+    overflow: hidden;
+}
+#sf_insp_schedules_root .sf-insched-mob-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+}
+#sf_insp_schedules_root .sf-insched-form-page {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+}
+#sf_insp_schedules_root .sf-insched-vehbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #DFE3EE;
+    padding: 12px 16px;
+    cursor: pointer;
+    border-bottom: 2px solid #6b6b6b;
+}
+#sf_insp_schedules_root .sf-insched-form-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px;
+    background: #ffffff;
+}
+#sf_insp_schedules_root .sf-insched-form-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+#sf_insp_schedules_root .sf-insched-form-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #112b3c;
+}
+#sf_insp_schedules_root .sf-insched-change-btn {
+    flex: 0 0 auto;
+    background: #14325c;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+#sf_insp_schedules_root .sf-insched-type-toggle {
+    display: flex;
+    border-bottom: 1px solid #e1e4ea;
+    margin-bottom: 18px;
+}
+#sf_insp_schedules_root .sf-insched-type-btn {
+    flex: 1 1 0;
+    background: transparent;
+    border: none;
+    padding: 12px 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: #14325c;
+    cursor: pointer;
+    font-family: inherit;
+}
+#sf_insp_schedules_root .sf-insched-type-btn-active {
+    background: #14325c;
+    color: #ffffff;
+    border-radius: 6px;
+}
+#sf_insp_schedules_root .sf-insched-or-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+#sf_insp_schedules_root .sf-insched-or-text {
+    flex: 0 0 auto;
+    color: #6c757d;
+    font-size: 14px;
+}
+#sf_insp_schedules_root .sf-insched-unit-suffix {
+    position: static;
+    margin-left: auto;
+    padding-right: 12px;
+    color: #495057;
+}
+#sf_insp_schedules_root .sf-insched-before-hint {
+    font-size: 12px;
+    color: #6c757d;
+    margin: -6px 0 16px;
+}
+#sf_insp_schedules_root .sf-insched-email-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border: 1px solid #e1e4ea;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    cursor: pointer;
+}
+#sf_insp_schedules_root .sf-insched-email-value {
+    color: #6c757d;
+    font-size: 14px;
+}
+#sf_insp_schedules_root .sf-insched-preview-row {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #112b3c;
+    padding: 8px 0;
+    border-bottom: 1px solid #f1f3f5;
+}
+#sf_insp_schedules_root .sf-insched-picker-sheet {
+    display: flex;
+    flex-direction: column;
+    max-height: 70vh;
+}
+#sf_insp_schedules_root .sf-insched-picker-sheet .sf-dd-list {
+    overflow-y: auto;
+}
+
+@media (max-width: 767px) {
+    #sf_insp_schedules_root.sf-inspection-page {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+    #sf_insp_schedules_root .sf-mob-only {
+        display: block;
+    }
+    #sf_insp_schedules_root .sf-desktop-only {
+        display: none !important;
+    }
+    #sf_insp_schedules_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px !important;
+        margin: 0 !important;
+    }
+    #sf_insp_schedules_root .sf-title {
+        color: #ffffff !important;
+        font-size: 17px !important;
+        font-weight: 600 !important;
+    }
+    #sf_insp_schedules_root .sf-mr-mob-filterbar {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        background: #DFE3EE;
+        padding: 10px 12px;
+        border-bottom: 2px solid #6b6b6b;
+    }
+    #sf_insp_schedules_root .sf-mr-mob-filterbar-icon {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #4a90d9;
+    }
+    #sf_insp_schedules_root .sf-mr-mob-filterbar-divider {
+        flex: 0 0 auto;
+        width: 1px;
+        height: 24px;
+        background: #d6d8de;
+    }
+    #sf_insp_schedules_root .sf-mr-mob-filter-seg {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        color: #112b3c;
+        cursor: pointer;
+    }
+    #sf_insp_schedules_root .sf-mr-mob-filter-seg span {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 15.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #sf_insp_schedules_root .sf-mr-mob-filter-clear {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border: none;
+        background: transparent;
+        color: #495057;
+        font-size: 12px;
+        line-height: 1;
+        padding: 0;
+        cursor: pointer;
+    }
+    #sf_insp_schedules_root .sf-mr-chevron-open {
+        transform: rotate(180deg);
+    }
+    #sf_insp_schedules_root .sf-is-mob-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        background: #ffffff;
+        padding-bottom: 90px;
+    }
+    #sf_insp_schedules_root .sf-is-mob-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px 16px;
+        border-bottom: 1px solid #d6d8de;
+    }
+    #sf_insp_schedules_root .sf-is-mob-avatar {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_insp_schedules_root .sf-is-mob-main {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_insp_schedules_root .sf-is-mob-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    #sf_insp_schedules_root .sf-is-mob-vehicle {
+        font-size: 15px;
+        font-weight: 700;
+        color: #112b3c;
+    }
+    #sf_insp_schedules_root .sf-is-mob-line {
+        font-size: 12.5px;
+        color: #6c757d;
+        margin-top: 2px;
+    }
+    #sf_insp_schedules_root .sf-mmc-empty {
+        padding: 48px 20px;
+        text-align: center;
+    }
+    #sf_insp_schedules_root .sf-mmc-empty-title {
+        font-size: 14px;
+        color: #6c757d;
+        font-weight: 600;
+    }
+    #sf_insp_schedules_root .sf-insched-form-page .sf-hdr {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+    }
+    #sf_insp_schedules_root .sf-insched-form-page .sf-mob-back-btn {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        color: #ffffff;
+        padding: 0;
+        flex: 0 0 auto;
+        cursor: pointer;
+    }
+    #sf_insp_schedules_root .sf-insched-form-page .sf-hdr-right {
+        display: flex !important;
+        align-items: center;
+    }
+    #sf_insp_schedules_root .sf-if-hdr-icon-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        color: #ffffff;
+        padding: 0;
+        margin-right: 14px;
+        cursor: pointer;
+    }
+    #sf_insp_schedules_root .sf-insched-form-page .sf-save-btn {
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zM15 9H5V5h10v4zm-3 10c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z'/%3E%3C/svg%3E") no-repeat center / 19px !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        width: 24px;
+        height: 24px;
+        font-size: 0 !important;
+    }
+    #sf_insp_schedules_root .sf-form-field {
+        position: relative;
+        border: 1px solid #e1e4ea;
+        border-radius: 8px;
+        padding: 16px 12px 10px;
+        margin-bottom: 14px;
+        min-width: 0;
+    }
+    #sf_insp_schedules_root .sf-form-input::placeholder,
+    #sf_insp_schedules_root .sf-form-textarea::placeholder {
+        color: transparent !important;
+    }
+    #sf_insp_schedules_root .sf-form-label {
+        position: absolute;
+        top: 19px;
+        left: 13px;
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        font-weight: 400;
+        color: #6c757d;
+        white-space: nowrap;
+        pointer-events: none;
+        transition: top 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        z-index: 1;
+    }
+    #sf_insp_schedules_root .sf-form-field:has(.sf-form-input:focus) .sf-form-label,
+    #sf_insp_schedules_root .sf-form-field:has(.sf-form-input:not(:placeholder-shown)) .sf-form-label,
+    #sf_insp_schedules_root .sf-form-field:has(.sf-form-textarea:focus) .sf-form-label,
+    #sf_insp_schedules_root .sf-form-field:has(.sf-form-textarea:not(:placeholder-shown)) .sf-form-label {
+        top: -9px;
+        left: 10px;
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_insp_schedules_root .sf-form-field .sf-form-input,
+    #sf_insp_schedules_root .sf-form-field .sf-form-select,
+    #sf_insp_schedules_root .sf-form-field .sf-form-textarea {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 2px 0 !important;
+        font-size: 14.5px !important;
+        width: 100%;
+    }
+    #sf_insp_schedules_root .sf-form-field.sf-input-invalid {
+        border-color: #dc3545 !important;
+    }
+}
+
+/* ============================================================
+   INSPECTION SUBMISSIONS — rebuilt onto the shared .sf-inspection-page
+   + global-sidebar convention (previously a standalone legacy page
+   with its own duplicated top bar/sidebar). Mobile vehicle/group
+   filter bar + card list, full-page Edit view with per-task result
+   cards and a plain-canvas signature pad (no backing field existed
+   before — signature was added to the inspection model for this).
+   ============================================================ */
+#sf_insp_submissions_root .sf-insub-form-page {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+}
+#sf_insp_submissions_root .sf-insub-form-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px;
+    background: #ffffff;
+}
+#sf_insp_submissions_root .sf-insub-plain-line {
+    font-size: 14.5px;
+    color: #112b3c;
+    margin-bottom: 10px;
+}
+#sf_insp_submissions_root .sf-insub-info-card {
+    background: #f2f4f7;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+}
+#sf_insp_submissions_root .sf-insub-info-card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #112b3c;
+}
+#sf_insp_submissions_root .sf-insub-no-info {
+    font-size: 13.5px;
+    color: #9ca3af;
+    margin-top: 4px;
+}
+#sf_insp_submissions_root .sf-insub-odo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+}
+#sf_insp_submissions_root .sf-insub-odo-input {
+    flex: 1 1 auto;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 15px;
+    background: #ffffff;
+}
+#sf_insp_submissions_root .sf-insub-odo-unit {
+    flex: 0 0 auto;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    padding: 10px 12px;
+    background: #ffffff;
+    font-size: 14px;
+}
+#sf_insp_submissions_root .sf-insub-passfail-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+}
+#sf_insp_submissions_root .sf-insub-pf-btn {
+    flex: 1 1 0;
+    border: 1px solid #e1e4ea;
+    background: #ffffff;
+    border-radius: 6px;
+    padding: 9px 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+}
+#sf_insp_submissions_root .sf-insub-pf-pass.sf-insub-pf-btn-active {
+    background: #28a745;
+    border-color: #28a745;
+    color: #ffffff;
+}
+#sf_insp_submissions_root .sf-insub-pf-fail.sf-insub-pf-btn-active {
+    background: #dc3545;
+    border-color: #dc3545;
+    color: #ffffff;
+}
+#sf_insp_submissions_root .sf-insub-photo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+}
+#sf_insp_submissions_root .sf-insub-photo-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid #e1e4ea;
+}
+#sf_insp_submissions_root .sf-insub-photo-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    color: #112b3c;
+    cursor: pointer;
+    font-family: inherit;
+}
+#sf_insp_submissions_root .sf-insub-sign-wrap {
+    border: 1px solid #e1e4ea;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    overflow: hidden;
+}
+#sf_insp_submissions_root .sf-insub-sign-canvas {
+    display: block;
+    width: 100%;
+    height: 180px;
+    touch-action: none;
+    background: #ffffff;
+}
+#sf_insp_submissions_root .sf-insub-picker-sheet {
+    display: flex;
+    flex-direction: column;
+    max-height: 70vh;
+}
+#sf_insp_submissions_root .sf-insub-picker-sheet .sf-dd-list {
+    overflow-y: auto;
+}
+
+@media (max-width: 767px) {
+    #sf_insp_submissions_root.sf-inspection-page {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+    #sf_insp_submissions_root .sf-mob-only {
+        display: block;
+    }
+    #sf_insp_submissions_root .sf-desktop-only {
+        display: none !important;
+    }
+    #sf_insp_submissions_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px !important;
+        margin: 0 !important;
+    }
+    #sf_insp_submissions_root .sf-title {
+        color: #ffffff !important;
+        font-size: 17px !important;
+        font-weight: 600 !important;
+    }
+    #sf_insp_submissions_root .sf-mr-mob-filterbar {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        background: #DFE3EE;
+        padding: 10px 12px;
+        border-bottom: 2px solid #6b6b6b;
+    }
+    #sf_insp_submissions_root .sf-mr-mob-filterbar-icon {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #4a90d9;
+    }
+    #sf_insp_submissions_root .sf-mr-mob-filterbar-divider {
+        flex: 0 0 auto;
+        width: 1px;
+        height: 24px;
+        background: #d6d8de;
+    }
+    #sf_insp_submissions_root .sf-mr-mob-filter-seg {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        color: #112b3c;
+        cursor: pointer;
+    }
+    #sf_insp_submissions_root .sf-mr-mob-filter-seg span {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 15.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #sf_insp_submissions_root .sf-mr-mob-filter-clear {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border: none;
+        background: transparent;
+        color: #495057;
+        font-size: 12px;
+        line-height: 1;
+        padding: 0;
+        cursor: pointer;
+    }
+    #sf_insp_submissions_root .sf-mr-chevron-open {
+        transform: rotate(180deg);
+    }
+    #sf_insp_submissions_root .sf-is-mob-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        background: #ffffff;
+        padding-bottom: 90px;
+    }
+    #sf_insp_submissions_root .sf-is-mob-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px 16px;
+        border-bottom: 1px solid #d6d8de;
+    }
+    #sf_insp_submissions_root .sf-is-mob-avatar {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_insp_submissions_root .sf-is-mob-main {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_insp_submissions_root .sf-is-mob-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    #sf_insp_submissions_root .sf-is-mob-vehicle {
+        font-size: 15px;
+        font-weight: 700;
+        color: #112b3c;
+    }
+    #sf_insp_submissions_root .sf-is-mob-line {
+        font-size: 12.5px;
+        color: #6c757d;
+        margin-top: 2px;
+    }
+    #sf_insp_submissions_root .sf-mmc-empty {
+        padding: 48px 20px;
+        text-align: center;
+    }
+    #sf_insp_submissions_root .sf-mmc-empty-title {
+        font-size: 14px;
+        color: #6c757d;
+        font-weight: 600;
+    }
+    #sf_insp_submissions_root .sf-insub-form-page .sf-hdr {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+    }
+    #sf_insp_submissions_root .sf-insub-form-page .sf-mob-back-btn {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        color: #ffffff;
+        padding: 0;
+        flex: 0 0 auto;
+        cursor: pointer;
+    }
+    #sf_insp_submissions_root .sf-insub-form-page .sf-hdr-right {
+        display: flex !important;
+        align-items: center;
+    }
+    #sf_insp_submissions_root .sf-if-hdr-icon-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        color: #ffffff;
+        padding: 0;
+        margin-right: 14px;
+        cursor: pointer;
+    }
+    #sf_insp_submissions_root .sf-insub-form-page .sf-save-btn {
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zM15 9H5V5h10v4zm-3 10c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z'/%3E%3C/svg%3E") no-repeat center / 19px !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        width: 24px;
+        height: 24px;
+        font-size: 0 !important;
+    }
+    #sf_insp_submissions_root .sf-form-field {
+        position: relative;
+        border: 1px solid #e1e4ea;
+        border-radius: 8px;
+        padding: 16px 12px 10px;
+        margin-bottom: 14px;
+        min-width: 0;
+    }
+    #sf_insp_submissions_root .sf-form-input::placeholder,
+    #sf_insp_submissions_root .sf-form-textarea::placeholder {
+        color: transparent !important;
+    }
+    #sf_insp_submissions_root .sf-form-label {
+        position: absolute;
+        top: 19px;
+        left: 13px;
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        font-weight: 400;
+        color: #6c757d;
+        white-space: nowrap;
+        pointer-events: none;
+        transition: top 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        z-index: 1;
+    }
+    #sf_insp_submissions_root .sf-form-field:has(.sf-form-input:focus) .sf-form-label,
+    #sf_insp_submissions_root .sf-form-field:has(.sf-form-input:not(:placeholder-shown)) .sf-form-label,
+    #sf_insp_submissions_root .sf-form-field:has(.sf-form-textarea:focus) .sf-form-label,
+    #sf_insp_submissions_root .sf-form-field:has(.sf-form-textarea:not(:placeholder-shown)) .sf-form-label,
+    #sf_insp_submissions_root .sf-form-field:has(input[type="date"]) .sf-form-label {
+        top: -9px;
+        left: 10px;
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_insp_submissions_root .sf-form-field .sf-form-input,
+    #sf_insp_submissions_root .sf-form-field .sf-form-select,
+    #sf_insp_submissions_root .sf-form-field .sf-form-textarea {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 2px 0 !important;
+        font-size: 14.5px !important;
+        width: 100%;
+    }
+}

@@ -31,6 +31,20 @@ class InspectionTask(models.Model):
         help='Optional instructions shown to the driver or inspector on the mobile app.')
     active = fields.Boolean(default=True)
 
+    associated_template_ids = fields.Many2many(
+        'simply.fleet.inspection.template',
+        'inspection_form_task_selection_rel',
+        'task_id', 'template_id',
+        string='Associated Forms',
+    )
+    associated_form_count = fields.Integer(
+        compute='_compute_associated_form_count', string='Associated Forms')
+
+    @api.depends('associated_template_ids')
+    def _compute_associated_form_count(self):
+        for task in self:
+            task.associated_form_count = len(task.associated_template_ids)
+
     @api.constrains('has_pass_fail', 'has_info', 'has_photo')
     def _check_at_least_one_action(self):
         for task in self:
@@ -137,11 +151,16 @@ class VehicleInspection(models.Model):
 
     # Documents and Images
     inspection_document_ids = fields.Many2many(
-        'ir.attachment', 
+        'ir.attachment',
         'vehicle_inspection_attachment_rel',
         'inspection_id',
         'attachment_id',
         string='Documents'
+    )
+    signature = fields.Binary(
+        string='Signature',
+        help='Inspector/driver signature captured on submission, required when the '
+             'Inspection Form has "Signature is mandatory during submission" checked.'
     )
 
     @api.model

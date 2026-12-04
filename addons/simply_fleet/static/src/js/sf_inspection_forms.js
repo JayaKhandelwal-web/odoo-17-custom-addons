@@ -1,418 +1,80 @@
 /** @odoo-module **/
 
-import { Component, useState, onMounted, onWillUnmount, xml } from "@odoo/owl";
+import { Component, useState, useExternalListener, onWillStart, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
+let _lineSeq = 1;
 
+/* Setup > Vehicle Inspections > Inspection Forms. Previously this page
+   carried its own fully custom top bar + sidebar (a legacy "sf-inspection-
+   container" copy of the whole app chrome, duplicated from before the
+   shared inspection_ui.js sidebar/topbar existed) and routed Add/Edit to
+   a bare native Odoo form view on simply.fleet.inspection.template — no
+   custom styling at all. Rebuilt to the same .sf-inspection-page + global
+   sidebar convention every other module uses, with a real mobile list +
+   full-page Add/Edit (matching the reference app exactly: Form Name /
+   Description fields, Odometer/Signature mandatory checkboxes, an
+   "Inspection Task +" bar opening a bottom-sheet picker, and a drag-
+   reorderable task list with a per-row remove). The desktop table/
+   pagination/sort logic is unchanged. */
 class SfInspectionFormsView extends Component {
     static components = {};
 
     static template = xml`
-<div class="sf-inspection-container" id="sf_insp_forms_root">
-
-    <!-- Trial Warning Banner -->
-    <t t-if="state.showWarning">
-        <div class="sf-warning-banner">
-            <div>You're currently on the <strong>Free</strong> plan. To subscribe, please visit the <strong>Billing</strong> page.</div>
-            <button class="sf-warning-close-btn" t-on-click="() => this.state.showWarning = false">
-                <i class="fi fi-rr-cross-small"></i>
-            </button>
-        </div>
-    </t>
-
-    <!-- Top Bar -->
-    <div class="sf-top-bar">
-        <div class="sf-top-left">
-            <button class="sf-hamburger-btn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="3" y1="12" x2="21" y2="12"></line>
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <line x1="3" y1="18" x2="21" y2="18"></line>
-                </svg>
-            </button>
-            <div class="sf-logo-area">
-                <svg class="sf-logo-svg" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 2L2 7l10 5 10-5-10-5z" fill="#e27225" />
-                    <path d="M2 17l10 5 10-5" fill="#1e2c40" />
-                    <path d="M2 12l10 5 10-5" fill="#1a3a6c" />
-                </svg>
-            </div>
-            <span class="sf-top-company">ANNAPURNA TOUR AND TRAVELS LLP</span>
-        </div>
-        
-        <div class="sf-top-right">
-            <button class="sf-top-btn" title="Announcements">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
-                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                </svg>
-            </button>
-            
-            <button class="sf-top-btn sf-top-badge-btn" title="Notifications">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                </svg>
-                <span class="sf-top-badge"></span>
-            </button>
-
-            <button class="sf-top-btn sf-top-badge-btn" title="Offers">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="8" width="18" height="12" rx="2" ry="2"></rect>
-                    <path d="M12 8V4H8"></path>
-                    <path d="M12 8V4h4"></path>
-                </svg>
-                <span class="sf-top-badge"></span>
-            </button>
-
-            <div class="sf-top-user">
-                <div class="sf-top-avatar">
-                    <span class="sf-avatar-letter">T</span>
-                </div>
-                <span class="sf-top-username">Tanishka</span>
-                <span class="sf-top-chevron">&#9662;</span>
-            </div>
-
-            <div class="sf-top-lang">
-                <svg class="sf-globe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="2" y1="12" x2="22" y2="12"></line>
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                </svg>
-                <span class="sf-top-langname">English</span>
-                <span class="sf-top-chevron">&#9662;</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- Main Layout -->
-    <div class="sf-main-layout">
-
-    <!-- Left Sidebar -->
-    <div class="sf-sidebar">
-        <!-- Menu Items -->
-        <div class="sf-sidebar-menu">
-            <!-- Dashboard -->
-            <div t-att-class="state.activeTabName === 'dashboard' ? 'sf-menu-item sf-menu-active-item' : 'sf-menu-item'">
-                <a class="sf-menu-link" t-on-click="goToDashboard">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="7" height="9"></rect>
-                        <rect x="14" y="3" width="7" height="5"></rect>
-                        <rect x="14" y="12" width="7" height="9"></rect>
-                        <rect x="3" y="16" width="7" height="5"></rect>
-                    </svg>
-                    Dashboard
-                </a>
-            </div>
-
-            <!-- Reporting -->
-            <div t-att-class="state.activeTabName === 'reporting' ? 'sf-menu-item sf-menu-active-item' : 'sf-menu-item'">
-                <a class="sf-menu-link" t-on-click="goToReporting">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="20" x2="18" y2="10"></line>
-                        <line x1="12" y1="20" x2="12" y2="4"></line>
-                        <line x1="6" y1="20" x2="6" y2="14"></line>
-                    </svg>
-                    Reporting
-                </a>
-            </div>
-
-            <!-- Daily Mileage -->
-            <div t-att-class="state.activeTabName === 'daily_mileage' ? 'sf-menu-item sf-menu-active-item' : 'sf-menu-item'">
-                <a class="sf-menu-link" t-on-click="goToDailyMileage">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-                    </svg>
-                    Daily Mileage
-                </a>
-            </div>
-
-            <!-- Fill-ups -->
-            <div t-att-class="state.activeTabName === 'fillups' ? 'sf-menu-item sf-menu-active-item' : 'sf-menu-item'">
-                <a class="sf-menu-link" t-on-click="goToFuelLogs">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 22V2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v20M22 22v-4a2 2 0 0 0-2-2h-3"></path>
-                    </svg>
-                    Fill-ups
-                </a>
-            </div>
-
-            <!-- Trips -->
-            <div t-att-class="state.activeTabName === 'trips' ? 'sf-menu-item sf-menu-active-item' : 'sf-menu-item'">
-                <a class="sf-menu-link" t-on-click="goToTrips">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
-                        <line x1="9" y1="18" x2="9" y2="3"></line>
-                        <line x1="15" y1="21" x2="15" y2="6"></line>
-                    </svg>
-                    Trips
-                </a>
-            </div>
-
-            <!-- Daily Timesheet -->
-            <div t-att-class="state.activeTabName === 'timesheet' ? 'sf-menu-item sf-menu-active-item' : 'sf-menu-item'">
-                <a class="sf-menu-link" t-on-click="goToTimesheet">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <polyline points="12 6 12 12 16 14"></polyline>
-                    </svg>
-                    Daily Timesheet
-                </a>
-            </div>
-
-            <!-- Services Group -->
-            <div t-att-class="state.expandedGroups.services ? 'sf-menu-item sf-menu-group sf-menu-group-active' : 'sf-menu-item sf-menu-group'">
-                <div class="sf-menu-group-title" t-on-click="() => this.toggleGroup('services')">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-                    </svg>
-                    Services
-                    <span class="sf-menu-arrow"><t t-if="state.expandedGroups.services">&#9662;</t><t t-else="">&#9656;</t></span>
-                </div>
-                <div class="sf-sub-menu" t-if="state.expandedGroups.services">
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToServiceLog">Service Log</a>
-                    </div>
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToServiceTasks">Service Tasks</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Other Expenses Group -->
-            <div t-att-class="state.expandedGroups.expenses ? 'sf-menu-item sf-menu-group sf-menu-group-active' : 'sf-menu-item sf-menu-group'">
-                <div class="sf-menu-group-title" t-on-click="() => this.toggleGroup('expenses')">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="1" x2="12" y2="23"></line>
-                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-                    </svg>
-                    Other Expenses
-                    <span class="sf-menu-arrow"><t t-if="state.expandedGroups.expenses">&#9662;</t><t t-else="">&#9656;</t></span>
-                </div>
-                <div class="sf-sub-menu" t-if="state.expandedGroups.expenses">
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToOtherExpenses">Other Expenses</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Reminders Group -->
-            <div t-att-class="state.expandedGroups.reminders ? 'sf-menu-item sf-menu-group sf-menu-group-active' : 'sf-menu-item sf-menu-group'">
-                <div class="sf-menu-group-title" t-on-click="() => this.toggleGroup('reminders')">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                    </svg>
-                    Reminders
-                    <span class="sf-menu-arrow"><t t-if="state.expandedGroups.reminders">&#9662;</t><t t-else="">&#9656;</t></span>
-                </div>
-                <div class="sf-sub-menu" t-if="state.expandedGroups.reminders">
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToReminders">Reminders</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Vehicle Inspections Group -->
-            <div t-att-class="state.expandedGroups.inspections ? 'sf-menu-item sf-menu-group sf-menu-group-active' : 'sf-menu-item sf-menu-group'">
-                <div class="sf-menu-group-title" t-on-click="() => this.toggleGroup('inspections')">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-                        <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-                    </svg>
-                    Vehicle Inspections
-                    <span class="sf-menu-arrow"><t t-if="state.expandedGroups.inspections">&#9662;</t><t t-else="">&#9656;</t></span>
-                </div>
-                <div class="sf-sub-menu" t-if="state.expandedGroups.inspections">
-                    <div t-att-class="state.activeTabName === 'tasks' ? 'sf-sub-menu-item sf-sub-menu-active' : 'sf-sub-menu-item'">
-                        <a t-on-click="goToTasks">
-                            <svg class="sf-sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <line x1="9" y1="6" x2="20" y2="6"></line>
-                                <line x1="9" y1="12" x2="20" y2="12"></line>
-                                <line x1="9" y1="18" x2="20" y2="18"></line>
-                                <path d="M5 6v.01"></path>
-                                <path d="M5 12v.01"></path>
-                                <path d="M5 18v.01"></path>
-                            </svg>
-                            Inspection Tasks
-                        </a>
-                    </div>
-                    <div t-att-class="state.activeTabName === 'forms' ? 'sf-sub-menu-item sf-sub-menu-active' : 'sf-sub-menu-item'">
-                        <a t-on-click="goToForms">
-                            <svg class="sf-sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                <polyline points="14 2 14 8 20 8"></polyline>
-                                <line x1="16" y1="13" x2="8" y2="13"></line>
-                                <line x1="16" y1="17" x2="8" y2="17"></line>
-                                <polyline points="10 9 9 9 8 9"></polyline>
-                            </svg>
-                            Inspection Forms
-                        </a>
-                    </div>
-                    <div t-att-class="state.activeTabName === 'schedules' ? 'sf-sub-menu-item sf-sub-menu-active' : 'sf-sub-menu-item'">
-                        <a t-on-click="goToSchedules">
-                            <svg class="sf-sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                <line x1="16" y1="2" x2="16" y2="6"></line>
-                                <line x1="8" y1="2" x2="8" y2="6"></line>
-                                <line x1="3" y1="10" x2="21" y2="10"></line>
-                            </svg>
-                            Inspection Schedules
-                        </a>
-                    </div>
-                    <div t-att-class="state.activeTabName === 'submissions' ? 'sf-sub-menu-item sf-sub-menu-active' : 'sf-sub-menu-item'">
-                        <a t-on-click="goToSubmissions">
-                            <svg class="sf-sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                <line x1="16" y1="2" x2="16" y2="6"></line>
-                                <line x1="8" y1="2" x2="8" y2="6"></line>
-                                <line x1="3" y1="10" x2="21" y2="10"></line>
-                                <polyline points="9 16 11 18 15 13"></polyline>
-                            </svg>
-                            Inspection Submissions
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Issues -->
-            <div t-att-class="state.activeTabName === 'issues' ? 'sf-menu-item sf-menu-active-item' : 'sf-menu-item'">
-                <a class="sf-menu-link" t-on-click="goToIssues">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                    Issues
-                </a>
-            </div>
-
-            <!-- Work Orders -->
-            <div t-att-class="state.activeTabName === 'work_orders' ? 'sf-menu-item sf-menu-active-item' : 'sf-menu-item'">
-                <a class="sf-menu-link" t-on-click="goToWorkOrders">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-                    Work Orders
-                </a>
-            </div>
-
-            <!-- Inventory Group -->
-            <div t-att-class="state.expandedGroups.inventory ? 'sf-menu-item sf-menu-group sf-menu-group-active' : 'sf-menu-item sf-menu-group'">
-                <div class="sf-menu-group-title" t-on-click="() => this.toggleGroup('inventory')">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                    Inventory
-                    <span class="sf-menu-arrow"><t t-if="state.expandedGroups.inventory">&#9662;</t><t t-else="">&#9656;</t></span>
-                </div>
-                <div class="sf-sub-menu" t-if="state.expandedGroups.inventory">
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToParts">Parts</a>
-                    </div>
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToUsage">Usage</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Assets Group -->
-            <div t-att-class="state.expandedGroups.assets ? 'sf-menu-item sf-menu-group sf-menu-group-active' : 'sf-menu-item sf-menu-group'">
-                <div class="sf-menu-group-title" t-on-click="() => this.toggleGroup('assets')">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-                    Assets
-                    <span class="sf-menu-arrow"><t t-if="state.expandedGroups.assets">&#9662;</t><t t-else="">&#9656;</t></span>
-                </div>
-                <div class="sf-sub-menu" t-if="state.expandedGroups.assets">
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToVehicles">Vehicles</a>
-                    </div>
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToDocuments">Documents</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Users -->
-            <div t-att-class="state.activeTabName === 'users' ? 'sf-menu-item sf-menu-active-item' : 'sf-menu-item'">
-                <a class="sf-menu-link" t-on-click="goToUsers">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    Users
-                </a>
-            </div>
-
-            <!-- Billing -->
-            <div t-att-class="state.activeTabName === 'billing' ? 'sf-menu-item sf-menu-active-item' : 'sf-menu-item'">
-                <a class="sf-menu-link" t-on-click="goToBilling">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-                    Billing
-                </a>
-            </div>
-
-            <!-- Setup Group -->
-            <div t-att-class="state.expandedGroups.setup ? 'sf-menu-item sf-menu-group sf-menu-group-active' : 'sf-menu-item sf-menu-group'">
-                <div class="sf-menu-group-title" t-on-click="() => this.toggleGroup('setup')">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    Setup
-                    <span class="sf-menu-arrow"><t t-if="state.expandedGroups.setup">&#9662;</t><t t-else="">&#9656;</t></span>
-                </div>
-                <div class="sf-sub-menu" t-if="state.expandedGroups.setup">
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToVehicleTypes">Vehicle Types</a>
-                    </div>
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToServiceStations">Service Stations</a>
-                    </div>
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToTaskCategories">Task Categories</a>
-                    </div>
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToServiceTemplates">Service Templates</a>
-                    </div>
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToVehicleGroups">Vehicle Groups</a>
-                    </div>
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToFleetManagerAssignments">Fleet Manager Assignments</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Main Content -->
-    <div class="sf-inspection-page">
-
-        <!-- Header -->
-        <div class="sf-hdr">
+<div class="sf-inspection-page" id="sf_insp_forms_root">
+    <div class="sf-hdr">
+        <div class="sf-title-wrap">
             <span class="sf-title">Inspection Forms</span>
-            <button class="sf-add-btn" t-on-click="onAdd">Add Inspection Form</button>
         </div>
-
-        <!-- Navigation Tabs -->
-        <div class="sf-nav-tabs">
-            <button class="sf-tab" t-on-click="goToTasks">Inspection Tasks</button>
-            <button class="sf-tab sf-tab-active">Inspection Forms</button>
-            <button class="sf-tab" t-on-click="goToSchedules">Inspection Schedules</button>
-            <button class="sf-tab" t-on-click="goToSubmissions">Inspection Submissions</button>
+        <div class="sf-hdr-right">
+            <button class="sf-add-btn sf-desktop-only" t-on-click="onAdd">Add Inspection Form</button>
         </div>
+    </div>
 
-        <!-- Sub-tabs for Active/Archived -->
-        <div class="sf-sub-tabs">
-            <button class="sf-sub-tab" t-att-class="state.activeTab === 'active' ? 'sf-sub-tab-active' : ''" t-on-click="() => this.setActiveTab('active')">Active</button>
-            <button class="sf-sub-tab" t-att-class="state.activeTab === 'archived' ? 'sf-sub-tab-active' : ''" t-on-click="() => this.setActiveTab('archived')">Archived</button>
-        </div>
+    <!-- ═══════════════ MOBILE SEARCH BAR ═══════════════ -->
+    <div class="sf-mob-only sf-mvc-searchbar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="Search" t-att-value="state.keyword" t-on-input="onFilter"/>
+        <label class="sf-mvc-search-label">Search</label>
+        <t t-if="state.keyword">
+            <button type="button" class="sf-mr-mob-icon-btn" t-on-click="onClearKeyword" aria-label="Clear search">&#10005;</button>
+        </t>
+    </div>
 
-        <!-- Card Wrapper -->
-        <div class="sf-card">
-            <!-- Filter bar -->
-            <div class="sf-fbar">
+    <!-- ═══════════════ MOBILE FLAT LIST ═══════════════ -->
+    <div class="sf-mob-only sf-if-mob-list">
+        <t t-if="!state.loading and filtered.length === 0">
+            <div class="sf-mmc-empty">
+                <div class="sf-mmc-empty-title">No Inspection Forms Yet</div>
+            </div>
+        </t>
+        <t t-foreach="filtered" t-as="f" t-key="f.id">
+            <div class="sf-if-mob-row" t-on-click="() => this.onEdit(f.id)"><t t-esc="f.name"/></div>
+        </t>
+    </div>
+
+    <button type="button" class="sf-mobile-fab sf-mob-only" t-on-click="onAdd" aria-label="Add Inspection Form">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add
+    </button>
+
+    <!-- ═══════════════ DESKTOP: Active/Archived tabs + table ═══════════════ -->
+    <div class="sf-sub-tabs sf-desktop-only">
+        <button class="sf-sub-tab" t-att-class="state.activeTab === 'active' ? 'sf-sub-tab-active' : ''" t-on-click="() => this.setActiveTab('active')">Active</button>
+        <button class="sf-sub-tab" t-att-class="state.activeTab === 'archived' ? 'sf-sub-tab-active' : ''" t-on-click="() => this.setActiveTab('archived')">Archived</button>
+    </div>
+    <div class="sf-card sf-log-list-panel sf-desktop-only">
+        <div class="sf-fbar">
             <input class="sf-finput" type="text"
                    placeholder="Filter By Keyword"
                    t-att-value="state.keyword"
                    t-on-input="onFilter"/>
-            <button class="sf-morebtn" t-on-click.stop="toggleMore">&#8942;</button>
         </div>
 
-        <!-- Loading -->
         <t t-if="state.loading">
             <div class="sf-loading">Loading&#8230;</div>
         </t>
-
-        <!-- Table -->
         <t t-else="">
             <div class="sf-table-wrapper">
                 <table class="sf-tbl">
@@ -441,15 +103,6 @@ class SfInspectionFormsView extends Component {
                             <tr>
                                 <td colspan="5">
                                     <div class="sf-empty-state">
-                                        <svg class="sf-empty-svg" viewBox="0 0 64 64" fill="none">
-                                            <rect x="8" y="6" width="48" height="56" rx="4" stroke="#dee2e6" stroke-width="2"/>
-                                            <line x1="18" y1="22" x2="46" y2="22" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
-                                            <line x1="18" y1="31" x2="46" y2="31" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
-                                            <line x1="18" y1="40" x2="36" y2="40" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
-                                            <circle cx="48" cy="50" r="10" fill="#1a3a6c"/>
-                                            <line x1="44" y1="50" x2="52" y2="50" stroke="white" stroke-width="2" stroke-linecap="round"/>
-                                            <line x1="48" y1="46" x2="48" y2="54" stroke="white" stroke-width="2" stroke-linecap="round"/>
-                                        </svg>
                                         <div class="sf-empty-title">No Inspection Forms Yet</div>
                                         <div class="sf-empty-desc">Create reusable checklists to inspect your vehicles.</div>
                                         <button class="sf-add-btn" t-on-click="onAdd">Add Inspection Form</button>
@@ -484,7 +137,6 @@ class SfInspectionFormsView extends Component {
                 </table>
             </div>
 
-            <!-- Pagination -->
             <t t-if="total > 0">
                 <div class="sf-pgbar">
                     <ul class="pagination sf-pagination">
@@ -530,77 +182,209 @@ class SfInspectionFormsView extends Component {
                     </div>
                 </div>
             </t>
+        </t>
+    </div>
+
+    <!-- ═══════════════ FULL-PAGE ADD/EDIT INSPECTION FORM ═══════════════
+         Matches the reference app exactly: back arrow + title + save/
+         delete icons in the header, Form Name / Description fields,
+         Odometer/Signature mandatory checkboxes, a navy "Inspection Task"
+         bar with a + that opens the task picker, and the resulting task
+         list with a drag handle + remove per row. Used for both mobile
+         and desktop — there was no separate desktop design to preserve
+         (Add/Edit previously fell through to a bare native form). -->
+    <t t-if="state.showFormPage">
+        <div class="sf-if-form-page">
+            <div class="sf-hdr">
+                <button type="button" class="sf-mob-back-btn" t-on-click="onCloseForm" aria-label="Back">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                </button>
+                <div class="sf-title-wrap">
+                    <span class="sf-title"><t t-esc="state.form.id ? 'Edit Inspection Form' : 'Add Inspection Form'"/></span>
+                </div>
+                <div class="sf-hdr-right">
+                    <t t-if="state.form.id">
+                        <button type="button" class="sf-if-hdr-icon-btn" t-on-click="onOpenDeleteConfirm" aria-label="Delete">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        </button>
+                    </t>
+                    <button class="sf-save-btn" t-on-click="onSaveForm">Save</button>
+                </div>
+            </div>
+            <div class="sf-if-form-scroll">
+                <div t-attf-class="sf-form-field{{ state.attemptedSave and !state.form.name ? ' sf-input-invalid' : '' }}">
+                    <label class="sf-form-label">Form Name</label>
+                    <input class="sf-form-input" type="text" placeholder="Form Name" t-att-value="state.form.name" t-on-input="(ev) => state.form.name = ev.target.value"/>
+                    <t t-if="state.attemptedSave and !state.form.name">
+                        <div class="sf-required-msg">This is required</div>
+                    </t>
+                </div>
+                <div class="sf-form-field">
+                    <label class="sf-form-label">Description</label>
+                    <input class="sf-form-input" type="text" placeholder="Description" t-att-value="state.form.description" t-on-input="(ev) => state.form.description = ev.target.value"/>
+                </div>
+
+                <label class="sf-if-checkbox-row">
+                    <input type="checkbox" t-att-checked="state.form.odometer_mandatory" t-on-change="(ev) => state.form.odometer_mandatory = ev.target.checked"/>
+                    <span>Odometer is mandatory during submission</span>
+                </label>
+                <label class="sf-if-checkbox-row">
+                    <input type="checkbox" t-att-checked="state.form.signature_mandatory" t-on-change="(ev) => state.form.signature_mandatory = ev.target.checked"/>
+                    <span>Signature is mandatory during submission</span>
+                </label>
+
+                <button type="button" class="sf-if-task-header-btn" t-on-click="onOpenTaskPicker">
+                    <span>Inspection Task</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+                <t t-if="state.attemptedSave and state.form.lines.length === 0">
+                    <div class="sf-required-msg">Please add at least one inspection task</div>
+                </t>
+
+                <t t-if="state.form.lines.length">
+                    <div class="sf-if-reorder-hint">Long press on a task to reorder it</div>
+                    <t t-foreach="state.form.lines" t-as="line" t-key="line.key">
+                        <div class="sf-if-task-row"
+                             t-att-class="state.dragOverKey === line.key ? 'sf-if-task-row-dragover' : ''"
+                             draggable="true"
+                             t-on-dragstart="(ev) => this.onLineDragStart(ev, line.key)"
+                             t-on-dragover="(ev) => this.onLineDragOver(ev, line.key)"
+                             t-on-drop="(ev) => this.onLineDrop(ev, line.key)"
+                             t-on-dragend="onLineDragEnd">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                            <span class="sf-if-task-row-name"><t t-esc="line.task_name"/></span>
+                            <span class="sf-if-task-row-remove" t-on-click.stop="() => this.onRemoveLine(line.key)">&#10005;</span>
+                        </div>
+                    </t>
+                </t>
+            </div>
         </div>
     </t>
 
-    </div>
+    <!-- ═══════════════ TASK PICKER BOTTOM SHEET ═══════════════ -->
+    <t t-if="state.showTaskPicker">
+        <div class="sf-dd-backdrop" t-on-click="onCloseTaskPicker"/>
+        <div class="sf-dd-panel sf-if-task-picker-sheet" t-att-class="state.pickerExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+            <div class="sf-dd-handle-wrap" t-on-pointerdown="onPickerHandlePointerDown"><div class="sf-dd-handle"/></div>
+            <div class="sf-dd-title">Inspection Tasks</div>
+            <div class="sf-dd-search">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" t-att-value="state.pickerSearch" t-on-input="onPickerSearchInput" placeholder="Search" autofocus="autofocus"/>
+                <t t-if="state.pickerSearch">
+                    <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearPickerSearch" aria-label="Clear search">&#10005;</button>
+                </t>
+            </div>
+            <div class="sf-dd-list">
+                <t t-foreach="filteredPickerTasks" t-as="task" t-key="task.id">
+                    <label class="sf-if-picker-row">
+                        <span><t t-esc="task.name"/></span>
+                        <input type="checkbox" t-att-checked="isTaskPicked(task.id)" t-on-change="() => this.onTogglePickerTask(task)"/>
+                    </label>
+                </t>
+                <t t-if="filteredPickerTasks.length === 0">
+                    <div class="sf-dd-empty">No matches</div>
+                </t>
+            </div>
+        </div>
+    </t>
 
-    </div>
+    <!-- ═══════════════ DELETE CONFIRM MODAL ═══════════════ -->
+    <t t-if="state.showDeleteConfirm">
+        <div class="sf-confirm-overlay" t-on-click="onCloseDeleteConfirm">
+            <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                <span class="sf-confirm-close" t-on-click="onCloseDeleteConfirm">&#10005;</span>
+                <div class="sf-confirm-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-confirm-text">
+                    Are you sure you want to delete this inspection form?
+                </div>
+                <div class="sf-confirm-actions">
+                    <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
+                    <button class="sf-confirm-btn-yes" t-on-click="onConfirmDelete">Yes</button>
+                </div>
+            </div>
+        </div>
+    </t>
 
 </div>`;
 
     setup() {
-        this.orm    = useService("orm");
-        this.action = useService("action");
+        this.orm = useService("orm");
         this.notification = useService("notification");
-        this.state  = useState({
-            showWarning: true,
-            forms:    [],
-            loading:  true,
-            keyword:  "",
-            page:     1,
+        useExternalListener(window, "click", () => { this.state.openId = null; });
+
+        this.state = useState({
+            forms: [],
+            loading: true,
+            keyword: "",
+            page: 1,
             pageSize: 10,
-            sortAsc:  true,
-            openId:   null,
-            activeTab: 'active',
-            activeTabName: 'forms',
-            expandedGroups: {
-                services: false,
-                expenses: false,
-                reminders: false,
-                inspections: true,
-                inventory: false,
-                assets: false,
-                setup: false,
-            },
+            sortAsc: true,
+            openId: null,
+            activeTab: "active",
+
+            allTasks: [],
+            showFormPage: false,
+            attemptedSave: false,
+            form: this._emptyForm(),
+
+            showTaskPicker: false,
+            pickerSearch: "",
+            pickerExpanded: false,
+
+            dragOverKey: null,
+
+            showDeleteConfirm: false,
+            deleteId: null,
         });
-        this._closeAll = () => { this.state.openId = null; };
-        onMounted(async () => {
-            document.addEventListener("click", this._closeAll);
-            await this._load();
-        });
-        onWillUnmount(() => {
-            document.removeEventListener("click", this._closeAll);
-        });
+
+        onWillStart(async () => { await this._load(); });
+    }
+
+    _emptyForm() {
+        return {
+            id: false,
+            name: "",
+            description: "",
+            odometer_mandatory: true,
+            signature_mandatory: false,
+            lines: [],
+        };
     }
 
     async _load() {
         try {
-            this.state.forms = await this.orm.searchRead(
-                "simply.fleet.inspection.template",
-                [],
-                ["id", "name", "description", "active", "task_ids"],
-                { order: "name asc", limit: 0, context: { active_test: false } }
-            );
-        } catch (e) { console.error("[SF Forms]", e); }
+            const [forms, tasks] = await Promise.all([
+                this.orm.searchRead(
+                    "simply.fleet.inspection.template", [],
+                    ["id", "name", "description", "active", "task_ids"],
+                    { order: "name asc", limit: 0, context: { active_test: false } }
+                ),
+                this.orm.searchRead(
+                    "simply.fleet.inspection.task", [["active", "=", true]],
+                    ["id", "name"], { order: "name asc", limit: 0 }
+                ),
+            ]);
+            this.state.forms = forms;
+            this.state.allTasks = tasks;
+        } catch (e) { console.error("[SF Inspection Forms]", e); }
         this.state.loading = false;
     }
 
     get filtered() {
-        const showActive = this.state.activeTab === 'active';
+        const showActive = this.state.activeTab === "active";
         let f = this.state.forms.filter(r => r.active === showActive);
         const kw = (this.state.keyword || "").toLowerCase().trim();
-        if (kw) {
-            f = f.filter(r => r.name.toLowerCase().includes(kw));
-        }
+        if (kw) f = f.filter(r => r.name.toLowerCase().includes(kw));
         return this.state.sortAsc ? f : f.slice().reverse();
     }
-    get total()      { return this.filtered.length; }
+    get total() { return this.filtered.length; }
     get totalPages() { return Math.max(1, Math.ceil(this.total / this.state.pageSize)); }
-    get isFirstPage(){ return this.state.page <= 1; }
+    get isFirstPage() { return this.state.page <= 1; }
     get isLastPage() { return this.state.page >= this.totalPages; }
     get fromRecord() { return this.total ? (this.state.page - 1) * this.state.pageSize + 1 : 0; }
-    get toRecord()   { return Math.min(this.state.page * this.state.pageSize, this.total); }
+    get toRecord() { return Math.min(this.state.page * this.state.pageSize, this.total); }
     get paged() {
         const s = (this.state.page - 1) * this.state.pageSize;
         return this.filtered.slice(s, s + this.state.pageSize);
@@ -614,11 +398,11 @@ class SfInspectionFormsView extends Component {
         return a;
     }
 
-    onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; }
-    onSort()       { this.state.sortAsc = !this.state.sortAsc; }
-    toggleMore()   {}
+    onFilter(ev) { this.state.keyword = ev.target.value; this.state.page = 1; }
+    onClearKeyword() { this.state.keyword = ""; this.state.page = 1; }
+    onSort() { this.state.sortAsc = !this.state.sortAsc; }
     setActiveTab(tab) { this.state.activeTab = tab; this.state.page = 1; }
-    gotoPage(p)    { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
+    gotoPage(p) { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
     onPageSize(ev) { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
 
     onKebab(id, ev) {
@@ -626,145 +410,186 @@ class SfInspectionFormsView extends Component {
         this.state.openId = this.state.openId === id ? null : id;
     }
 
-    toggleGroup(group) {
-        this.state.expandedGroups[group] = !this.state.expandedGroups[group];
+    /* ── Add/Edit full-page form ──────────────────────────────── */
+    onAdd() {
+        this.state.openId = null;
+        this.state.form = this._emptyForm();
+        this.state.attemptedSave = false;
+        this.state.showFormPage = true;
     }
-
-    async goToDashboard() {
-        this.notification.add("Dashboard is under construction.", { type: "info" });
-    }
-    async goToReporting() {
-        this.notification.add("Reporting dashboard is under construction.", { type: "info" });
-    }
-    async goToDailyMileage() {
-        await this.action.doAction({ type: "ir.actions.client", tag: "sf_mileage_shell", name: "Daily Mileage", target: "main" });
-    }
-    async goToTrips() {
-        this.notification.add("Trips tracking is not active in this module.", { type: "info" });
-    }
-    async goToTimesheet() {
-        this.notification.add("Daily Timesheet tracking is not active in this module.", { type: "info" });
-    }
-    async goToServiceLog() {
-        await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_shell", params: { page: "log" }, name: "Service Log", target: "main" });
-    }
-    async goToServiceTasks() {
-        await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_shell", params: { page: "tasks" }, name: "Service Tasks", target: "main" });
-    }
-    async goToOtherExpenses() {
-        this.notification.add("Other Expenses tracking is not active in this module.", { type: "info" });
-    }
-    async goToReminders() {
-        this.notification.add("Reminders are configured inside vehicle documents.", { type: "info" });
-    }
-
-    async goToTasks() {
-        await this.action.doAction({ type: "ir.actions.client", tag: "sf_inspection_tasks", name: "Inspection Tasks", target: "main" });
-    }
-    async goToForms() {
-        await this.action.doAction({ type: "ir.actions.client", tag: "sf_inspection_forms", name: "Inspection Forms", target: "main" });
-    }
-    async goToSchedules() {
-        await this.action.doAction({ type: "ir.actions.client", tag: "sf_inspection_schedules", name: "Inspection Schedules", target: "main" });
-    }
-    async goToSubmissions() {
-        await this.action.doAction({ type: "ir.actions.client", tag: "sf_inspection_submissions", name: "Inspection Submissions", target: "main" });
-    }
-    async goToIssues() {
-        await this.action.doAction({
-            type: "ir.actions.act_window",
-            res_model: "simply.fleet.vehicle.inspection",
-            views: [[false, "list"], [false, "form"]],
-            context: { search_default_with_issues: 1 },
-            target: "current",
-        });
-    }
-    async goToWorkOrders() {
-        await this.action.doAction("simply_fleet.action_simply_fleet_work_order");
-    }
-    async goToParts() {
-        await this.action.doAction({
-            type: "ir.actions.act_window",
-            res_model: "product.template",
-            views: [[false, "kanban"], [false, "list"], [false, "form"]],
-            context: { search_default_filter_to_purchase: 1 },
-            target: "current",
-        });
-    }
-    async goToUsage() {
-        await this.action.doAction({
-            type: "ir.actions.act_window",
-            res_model: "simply.vehicle.work.order.part.line",
-            views: [[false, "list"], [false, "form"]],
-            target: "current",
-        });
-    }
-    async goToVehicles() {
-        await this.action.doAction("simply_fleet.action_simply_fleet_vehicle");
-    }
-    async goToDocuments() {
-        await this.action.doAction("simply_fleet.action_simply_fleet_document");
-    }
-    async goToUsers() {
-        await this.action.doAction("base.action_res_users");
-    }
-    async goToBilling() {
-        try {
-            await this.action.doAction("account.action_move_out_invoice_type");
-        } catch (e) {
-            this.notification.add("Billing & Invoicing is managed in Odoo Accounting.", { type: "info" });
-        }
-    }
-    async goToVehicleTypes() {
-        await this.action.doAction("simply_fleet.action_simply_fleet_vehicle_type");
-    }
-    async goToServiceStations() {
-        await this.action.doAction("simply_fleet.action_fleet_service_station");
-    }
-    async goToTaskCategories() {
-        await this.action.doAction("simply_fleet.action_fleet_service_task_category");
-    }
-    async goToServiceTemplates() {
-        await this.action.doAction("simply_fleet.action_fleet_service_template");
-    }
-    async goToVehicleGroups() {
-        await this.action.doAction("simply_fleet.action_simply_fleet_vehicle_group");
-    }
-    async goToFleetManagerAssignments() {
-        await this.action.doAction("simply_fleet.action_fleet_manager_assignment");
-    }
-
-    async onAdd() {
-        await this.action.doAction({
-            type: "ir.actions.act_window",
-            res_model: "simply.fleet.inspection.template",
-            views: [[false, "form"]],
-            target: "current",
-        });
-    }
-
     async onEdit(id, ev) {
         if (ev) ev.stopPropagation();
         this.state.openId = null;
-        await this.action.doAction({
-            type: "ir.actions.act_window",
-            res_model: "simply.fleet.inspection.template",
-            res_id: id,
-            views: [[false, "form"]],
-            target: "current",
-        });
+        try {
+            const [rec] = await this.orm.read(
+                "simply.fleet.inspection.template", [id],
+                ["id", "name", "description", "odometer_mandatory", "signature_mandatory", "template_line_ids"]
+            );
+            const lineRecs = rec.template_line_ids.length
+                ? await this.orm.read("simply.fleet.inspection.template.line", rec.template_line_ids, ["id", "task_id", "sequence"])
+                : [];
+            lineRecs.sort((a, b) => a.sequence - b.sequence);
+            this.state.form = {
+                id: rec.id,
+                name: rec.name || "",
+                description: rec.description || "",
+                odometer_mandatory: rec.odometer_mandatory,
+                signature_mandatory: rec.signature_mandatory,
+                lines: lineRecs.map(l => ({
+                    key: "l" + (_lineSeq++),
+                    lineId: l.id,
+                    task_id: Array.isArray(l.task_id) ? l.task_id[0] : l.task_id,
+                    task_name: Array.isArray(l.task_id) ? l.task_id[1] : "",
+                })),
+            };
+            this.state.attemptedSave = false;
+            this.state.showFormPage = true;
+        } catch (e) { console.error("[SF Inspection Forms] edit", e); }
+    }
+    onCloseForm() { this.state.showFormPage = false; }
+
+    async onSaveForm() {
+        this.state.attemptedSave = true;
+        const f = this.state.form;
+        if (!f.name || f.lines.length === 0) return;
+
+        const vals = {
+            name: f.name,
+            description: f.description || false,
+            odometer_mandatory: f.odometer_mandatory,
+            signature_mandatory: f.signature_mandatory,
+            task_ids: [[6, 0, f.lines.map(l => l.task_id)]],
+        };
+        try {
+            let id = f.id;
+            if (id) {
+                await this.orm.write("simply.fleet.inspection.template", [id], vals);
+            } else {
+                id = await this.orm.create("simply.fleet.inspection.template", [vals]);
+            }
+            // task_ids write (re)builds template_line_ids with default
+            // sequencing — re-apply this form's own order on top of that.
+            const [saved] = await this.orm.read("simply.fleet.inspection.template", [id], ["template_line_ids"]);
+            const lineRecs = saved.template_line_ids.length
+                ? await this.orm.read("simply.fleet.inspection.template.line", saved.template_line_ids, ["id", "task_id"])
+                : [];
+            const lineIdByTask = Object.fromEntries(lineRecs.map(l => [Array.isArray(l.task_id) ? l.task_id[0] : l.task_id, l.id]));
+            let seq = 10;
+            for (const line of f.lines) {
+                const lineId = lineIdByTask[line.task_id];
+                if (lineId) await this.orm.write("simply.fleet.inspection.template.line", [lineId], { sequence: seq });
+                seq += 10;
+            }
+
+            this.notification.add(
+                f.id ? "Inspection Form updated successfully" : "Inspection Form added successfully",
+                { type: "success" }
+            );
+            this.state.showFormPage = false;
+            await this._load();
+        } catch (e) {
+            this.notification.add(e.data?.message || e.message || "Save failed", { type: "danger" });
+        }
     }
 
-    async onDelete(id, ev) {
-        ev.stopPropagation();
-        this.state.openId = null;
-        if (!confirm("Delete this inspection form?")) return;
+    /* ── Task picker bottom sheet ──────────────────────────────── */
+    onOpenTaskPicker() {
+        this.state.pickerSearch = "";
+        this.state.pickerExpanded = false;
+        this.state.showTaskPicker = true;
+    }
+    onCloseTaskPicker() { this.state.showTaskPicker = false; }
+    onPickerSearchInput(ev) { this.state.pickerSearch = ev.target.value; }
+    onClearPickerSearch() { this.state.pickerSearch = ""; }
+    get filteredPickerTasks() {
+        const kw = (this.state.pickerSearch || "").toLowerCase().trim();
+        if (!kw) return this.state.allTasks;
+        return this.state.allTasks.filter(t => (t.name || "").toLowerCase().includes(kw));
+    }
+    isTaskPicked(taskId) {
+        return this.state.form.lines.some(l => l.task_id === taskId);
+    }
+    onTogglePickerTask(task) {
+        const idx = this.state.form.lines.findIndex(l => l.task_id === task.id);
+        if (idx !== -1) {
+            this.state.form.lines.splice(idx, 1);
+        } else {
+            this.state.form.lines.push({ key: "l" + (_lineSeq++), lineId: false, task_id: task.id, task_name: task.name });
+        }
+    }
+    onPickerHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-if-task-picker-sheet");
+        if (!panel) return;
+        const startY = ev.clientY;
+        const startExpanded = this.state.pickerExpanded;
+        const onMove = (mv) => {
+            const dy = mv.clientY - startY;
+            if (!startExpanded && dy < -40) this.state.pickerExpanded = true;
+            if (startExpanded && dy > 40) this.state.pickerExpanded = false;
+        };
+        const onUp = () => {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+    }
+
+    onRemoveLine(key) {
+        const idx = this.state.form.lines.findIndex(l => l.key === key);
+        if (idx !== -1) this.state.form.lines.splice(idx, 1);
+    }
+
+    /* ── Task line drag-reorder — same recipe as the Work Order shell's
+       column drag-reorder. ──────────────────────────────────────── */
+    onLineDragStart(ev, key) {
+        this._dragLineKey = key;
+        if (ev.dataTransfer) {
+            ev.dataTransfer.effectAllowed = "move";
+            ev.dataTransfer.setData("text/plain", key);
+        }
+    }
+    onLineDragOver(ev, key) {
+        ev.preventDefault();
+        this.state.dragOverKey = key;
+    }
+    onLineDrop(ev, key) {
+        ev.preventDefault();
+        this.state.dragOverKey = null;
+        const lines = this.state.form.lines;
+        const from = lines.findIndex(l => l.key === this._dragLineKey);
+        const to = lines.findIndex(l => l.key === key);
+        if (from === -1 || to === -1 || from === to) return;
+        const next = lines.slice();
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        this.state.form.lines = next;
+    }
+    onLineDragEnd() {
+        this.state.dragOverKey = null;
+        this._dragLineKey = null;
+    }
+
+    onOpenDeleteConfirm() { this.state.showDeleteConfirm = true; }
+    onCloseDeleteConfirm() { this.state.showDeleteConfirm = false; }
+    async onConfirmDelete() {
+        const id = this.state.deleteId || this.state.form.id;
+        if (!id) return;
         try {
             await this.orm.unlink("simply.fleet.inspection.template", [id]);
             this.state.forms = this.state.forms.filter(f => f.id !== id);
+            this.state.showDeleteConfirm = false;
+            this.state.showFormPage = false;
+            this.state.deleteId = null;
         } catch (e) {
-            alert("Delete failed: " + (e.data?.message || e.message || "Error"));
+            this.notification.add(e.data?.message || e.message || "Delete failed", { type: "danger" });
         }
+    }
+    onDelete(id, ev) {
+        if (ev) ev.stopPropagation();
+        this.state.openId = null;
+        this.state.deleteId = id;
+        this.state.showDeleteConfirm = true;
     }
 }
 
