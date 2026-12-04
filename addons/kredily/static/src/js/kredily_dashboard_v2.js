@@ -668,6 +668,14 @@ export class KredilyDashboard extends Component {
             dashboardSearchDropdownResults: [],
             dashboardSearchDropdownOpen: false,
             cmdPaletteOpen: false,
+            qaShortcutsOpen: false,
+            qaPinned: (() => {
+                try {
+                    const v = JSON.parse(localStorage.getItem('kd_qa_pinned') || 'null');
+                    if (Array.isArray(v)) return v;
+                } catch (e) { /* ignore */ }
+                return ['attendance', 'leave', 'payroll', 'directory', 'id_card', 'expense', 'timesheet'];
+            })(),
             companyProfileTab: 'overview',
             companyProfile: null,
             companyProfileEditing: false,
@@ -10638,6 +10646,42 @@ export class KredilyDashboard extends Component {
     }
 
     // ── Command Palette ("Ask anything" search modal) ────────
+    get qaShortcutOptions() {
+        return [
+            { key: 'attendance', label: 'Attendance', icon: '\u{1F4CA}', rgb: '91,91,255' },
+            { key: 'leave', label: 'Leave', icon: '\u{1F3D6}', rgb: '16,185,129' },
+            { key: 'payroll', label: 'Payroll', icon: '\u{1F4B0}', rgb: '234,179,8' },
+            { key: 'directory', label: 'Directory', icon: '\u{1F465}', rgb: '59,130,246' },
+            { key: 'performance', label: 'Performance', icon: '\u{1F3C6}', rgb: '239,68,68' },
+            { key: 'id_card', label: 'ID Card', icon: '\u{1F575}', rgb: '107,114,128' },
+            { key: 'insurance', label: 'Insurance', icon: '\u{1F6E1}', rgb: '14,165,233' },
+            { key: 'expense', label: 'Expense', icon: '\u{1F9FE}', rgb: '249,115,22' },
+            { key: 'konnect', label: 'Konnect', icon: '\u{1F4AC}', rgb: '139,92,246' },
+            { key: 'timesheet', label: 'Timesheet', icon: '\u{23F1}', rgb: '20,184,166' },
+            { key: 'bazaar', label: 'Bazaar', icon: '\u{1F6CD}', rgb: '236,72,153' },
+        ];
+    }
+
+    openQaShortcuts() {
+        this.state.qaShortcutsOpen = true;
+    }
+
+    closeQaShortcuts() {
+        this.state.qaShortcutsOpen = false;
+    }
+
+    isQaPinned(key) {
+        return this.state.qaPinned.includes(key);
+    }
+
+    toggleQaPinned(key) {
+        const list = this.state.qaPinned.slice();
+        const i = list.indexOf(key);
+        if (i >= 0) list.splice(i, 1); else list.push(key);
+        this.state.qaPinned = list;
+        try { localStorage.setItem('kd_qa_pinned', JSON.stringify(list)); } catch (e) { /* ignore */ }
+    }
+
     openCommandPalette() {
         this.state.cmdPaletteOpen = true;
         this.state.dashboardSearchTerm = '';

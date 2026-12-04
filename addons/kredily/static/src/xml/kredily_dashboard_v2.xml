@@ -814,6 +814,27 @@
           </div>
       </header>
 
+      <!-- Quick Access shortcuts — opened from the Customisable gear in the Quick Access section -->
+      <t t-if="state.qaShortcutsOpen">
+        <div class="kd-qa-overlay" t-on-click="closeQaShortcuts"/>
+        <div class="kd-qa-modal" role="dialog" aria-label="Quick Access shortcuts">
+          <div class="kd-qa-head">
+            <div class="kd-qa-title"><span class="kd-qa-bolt">&#9889;</span> Quick Access shortcuts</div>
+            <button type="button" class="kd-qa-close" title="Close" t-on-click="closeQaShortcuts">&#10005;</button>
+          </div>
+          <div class="kd-qa-sub">Toggle the shortcuts you want pinned to your dashboard.</div>
+          <div class="kd-qa-list">
+            <t t-foreach="qaShortcutOptions" t-as="opt" t-key="opt.key">
+              <label t-attf-class="kd-qa-opt {{ isQaPinned(opt.key) ? 'on' : '' }}">
+                <input type="checkbox" class="kd-qa-check" t-att-checked="isQaPinned(opt.key)" t-on-change="() => this.toggleQaPinned(opt.key)"/>
+                <span class="kd-qa-opt-icon" t-attf-style="--qa-c: {{ opt.rgb }};" t-out="opt.icon"/>
+                <span class="kd-qa-opt-label" t-esc="opt.label"/>
+              </label>
+            </t>
+          </div>
+        </div>
+      </t>
+
       <!-- Command Palette — "Ask anything" search modal opened from the topbar search bar -->
       <t t-if="state.cmdPaletteOpen">
         <div class="kd-cmdk-overlay" t-on-click="closeCommandPalette"/>
@@ -1259,56 +1280,60 @@
         <div class="knd2-section-title-row">
           <div class="knd2-section-title">&#9889; Quick Access</div>
           <span class="knd2-qa-right">
-            <span class="knd2-qa-customisable">Customisable</span>
-            <button type="button" class="knd2-qa-gear" title="Add or remove shortcuts">&#9881;</button>
+            <span class="knd2-qa-customisable" t-on-click="openQaShortcuts">Customisable</span>
+            <button type="button" class="knd2-qa-gear" title="Add or remove shortcuts" t-on-click="openQaShortcuts">&#9881;</button>
           </span>
         </div>
         <div class="knd2-qa-grid">
-          <div class="knd2-qa-btn" title="Attendance" t-on-click="openAttendanceV2">
+          <div class="knd2-qa-btn" t-if="isQaPinned('attendance')" title="Attendance" t-on-click="openAttendanceV2">
             <div class="knd2-qa-icon-wrap" style="--qa-c: 91,91,255;">&#128202;</div>
             <div class="knd2-qa-label">Attendance</div>
           </div>
-          <div class="knd2-qa-btn" title="Leave" t-on-click="openLeaveV2">
+          <div class="knd2-qa-btn" t-if="isQaPinned('leave')" title="Leave" t-on-click="openLeaveV2">
             <div class="knd2-qa-icon-wrap" style="--qa-c: 16,185,129;">&#127966;</div>
             <div class="knd2-qa-label">Leave</div>
           </div>
-          <div class="knd2-qa-btn" title="Payroll" t-on-click="openPayrollV2">
+          <div class="knd2-qa-btn" t-if="isQaPinned('payroll')" title="Payroll" t-on-click="openPayrollV2">
             <div class="knd2-qa-icon-wrap" style="--qa-c: 234,179,8;">&#128176;</div>
             <div class="knd2-qa-label">Payroll</div>
           </div>
-          <div class="knd2-qa-btn" title="Directory" t-on-click="openPeopleDiscover">
+          <div class="knd2-qa-btn" t-if="isQaPinned('directory')" title="Directory" t-on-click="openPeopleDiscover">
             <div class="knd2-qa-icon-wrap" style="--qa-c: 59,130,246;">&#128101;</div>
             <div class="knd2-qa-label">Directory</div>
           </div>
-          <div class="knd2-qa-btn" title="Performance">
+          <div class="knd2-qa-btn" t-if="isQaPinned('performance')" title="Performance">
             <div class="knd2-qa-icon-wrap" style="--qa-c: 239,68,68;">&#127942;</div>
             <div class="knd2-qa-label">Performance</div>
           </div>
-          <div class="knd2-qa-btn" title="ID Card" t-on-click="() => this.openSidebarModule('id_card')">
+          <div class="knd2-qa-btn" t-if="isQaPinned('id_card')" title="ID Card" t-on-click="() => this.openSidebarModule('id_card')">
             <div class="knd2-qa-icon-wrap" style="--qa-c: 107,114,128;">&#128373;</div>
             <div class="knd2-qa-label">ID Card</div>
           </div>
-          <div class="knd2-qa-btn" title="Insurance" t-on-click="() => this.openSidebarModule('insurance')">
+          <div class="knd2-qa-btn" t-if="isQaPinned('insurance')" title="Insurance" t-on-click="() => this.openSidebarModule('insurance')">
             <span class="knd2-qa-new-badge">NEW</span>
             <div class="knd2-qa-icon-wrap" style="--qa-c: 14,165,233; color: rgb(14,165,233);">
               <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="22" height="22"><path d="M10 2.5l6 2.2v4.6c0 3.6-2.5 6.2-6 8.2-3.5-2-6-4.6-6-8.2V4.7z"/><path d="M7.6 10l1.8 1.8 3.2-3.6"/></svg>
             </div>
             <div class="knd2-qa-label">Insurance</div>
           </div>
-          <div class="knd2-qa-btn" title="Expense" t-on-click="() => this.openSidebarModule('expense')">
+          <div class="knd2-qa-btn" t-if="isQaPinned('expense')" title="Expense" t-on-click="() => this.openSidebarModule('expense')">
             <span class="knd2-qa-new-badge">NEW</span>
             <div class="knd2-qa-icon-wrap" style="--qa-c: 249,115,22;">&#129534;</div>
             <div class="knd2-qa-label">Expense</div>
           </div>
-          <div class="knd2-qa-btn" title="Konnect" t-on-click="() => this.openSidebarModule('konnect')">
+          <div class="knd2-qa-btn" t-if="isQaPinned('konnect')" title="Konnect" t-on-click="() => this.openSidebarModule('konnect')">
             <div class="knd2-qa-icon-wrap" style="--qa-c: 139,92,246;">&#128172;</div>
             <div class="knd2-qa-label">Konnect</div>
           </div>
-          <div class="knd2-qa-btn" title="Timesheet">
+          <div class="knd2-qa-btn" t-if="isQaPinned('timesheet')" title="Timesheet">
             <div class="knd2-qa-icon-wrap" style="--qa-c: 20,184,166; color: rgb(20,184,166);">
               <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="22" height="22"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></svg>
             </div>
             <div class="knd2-qa-label">Timesheet</div>
+          </div>
+          <div class="knd2-qa-btn" t-if="isQaPinned('bazaar')" title="Bazaar">
+            <div class="knd2-qa-icon-wrap" style="--qa-c: 236,72,153;">&#128717;</div>
+            <div class="knd2-qa-label">Bazaar</div>
           </div>
         </div>
         </div>
