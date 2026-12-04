@@ -87,6 +87,8 @@ export class KredilyPeopleXP extends Component {
             cultureDept: "",
             cultureDesig: "",
             meView: "wallet",
+            helpOpen: false,
+            notifOpen: false,
         });
         onWillStart(async () => {
             await this.loadData();
@@ -354,5 +356,37 @@ export class KredilyPeopleXP extends Component {
 
     notYet(label) {
         this.notification.add(`${label} isn't set up in this workspace yet.`, { type: "info" });
+    }
+
+    openHelp() {
+        this.state.helpOpen = true;
+    }
+
+    closeHelp() {
+        this.state.helpOpen = false;
+    }
+
+    openNotifications() {
+        this.state.notifOpen = true;
+    }
+
+    closeNotifications() {
+        this.state.notifOpen = false;
+    }
+
+    get recentNotifications() {
+        return this.state.posts.slice(0, 8);
+    }
+
+    get helpSections() {
+        return [
+            { title: "Feed", text: "Posts from your team and the company. Use the filters to show one kind of post, and + Recognize to thank a colleague." },
+            { title: "Recognition", text: "Who is being recognized most, and who is recognizing others." },
+            { title: "Culture OS", text: "Managers see culture metrics and coaching notes for their teams." },
+            { title: "Gift Vouchers", text: "Browse vouchers and use your points to redeem them." },
+            { title: "My Insights", text: "Your own recognition activity, and suggested next steps." },
+            { title: "Me", text: "Your wallet, points and personal details." },
+            { title: "Directory", text: "Find colleagues. Managers see the full team list." },
+        ];
     }
 }
