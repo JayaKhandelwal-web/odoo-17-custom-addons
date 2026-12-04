@@ -132,9 +132,19 @@ class HrEmployeePt(models.Model):
         return {row[0]: i for i, row in enumerate(self.env.cr.fetchall(), start=1)}
 
     def _payroll_id(self, fallback=''):
-        """The ID shown in payroll screens: the employee's running serial number."""
+        """The ID shown in payroll screens: the employee's Employee ID (kredily_employee_code),
+        so it always matches the ID on the employee's profile. Running serial is only a fallback."""
+        if len(self) == 1 and self.kredily_employee_code:
+            return self.kredily_employee_code
         serial = self._payroll_serials().get(self.id) if len(self) == 1 else None
-        return str(serial) if serial else (fallback or (self.kredily_employee_code if len(self) == 1 else '') or '')
+        return str(serial) if serial else (fallback or '')
+
+    @api.model
+    def _payroll_id_lookup(self, search):
+        """Employee ids whose payroll ID (see _payroll_id) equals the search text."""
+        target = (search or '').strip()
+        emps = self.env['hr.employee'].sudo().with_context(active_test=False).search([])
+        return [e.id for e in emps if e._payroll_id() == target]
 
     @api.model_create_multi
     def create(self, vals_list):

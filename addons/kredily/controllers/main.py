@@ -1068,11 +1068,22 @@ class KredilyController(http.Controller):
                 'compliance_score': self._compliance_data()['score'],
             }
         except Exception:
+        # Only Kredily topics: anything else gets a short scope reply (with or without AI)
+        if not re.search(
+                r"^\s*(hi|hello|hey|thanks|thank you|help)\b|kredily|employee|people|staff|team|leave|attendance|"
+                r"present|absent|late|payroll|payslip|salary|salaries|\bpf\b|\besi\b|\bpt\b|tds|\btax\b|gratuity|"
+                r"compliance|expense|claim|timesheet|holiday|letter|profile|setup|set up|onboard|\badd\b|insurance|"
+                r"voucher|reward|performance|headcount|birthday|anniversary|pending|approve|shift|bonus|loan|hold|"
+                r"cycle|invoice|company|policy", low):
+            return {'reply': "I can only help with Kredily: employees, attendance, leave, payroll, compliance, "
+                             "expenses and setup. Try asking about one of those.", 'actions': []}
             _logger.exception('Kai snapshot failed')
         text, err = request.env['kredily.claude'].ask(
             "You are KAI, an HR and payroll assistant inside Kredily for an Indian company. "
             "Answer briefly in plain text. Use only the JSON snapshot for company figures; "
-            "if the answer is not in it, say you don't have that data. Never invent numbers.",
+            "if the answer is not in it, say you don't have that data. Never invent numbers. "
+            "Only answer questions about Kredily, HR, payroll, compliance and this company's data. "
+            "For anything else, say you can only help with Kredily.",
             json.dumps({'question': message, 'snapshot': snapshot}, default=str), max_tokens=300)
         if text:
             return {'reply': text}
@@ -3922,7 +3933,7 @@ class KredilyController(http.Controller):
             domain.append(('job_id.name', 'ilike', search))
             if search.strip().isdigit():
                 # A number is the ID shown on screen (running serial of active employees).
-                ids = [e for e, n in env['hr.employee']._payroll_serials().items() if str(n) == search.strip()]
+                ids = env['hr.employee']._payroll_id_lookup(search)
                 domain = [('id', 'in', ids)]
 
         if filters:

@@ -5728,6 +5728,7 @@
                   <t t-foreach="idStudioFieldDefs" t-as="fd" t-key="fd.key">
                     <div class="ids-fieldrow">
                       <span class="fn" t-esc="fd.label"/>
+                      <button t-if="fd.custom" class="ids-cf-del" title="Remove this field" t-on-click="() => this.removeIdStudioCustomField(fd.key)">&#10005;</button>
                       <select class="ids-slotsel" t-on-change="(ev) => this.setIdStudioFieldSlot(fd.key, ev)">
                         <option value="header" t-att-selected="state.idStudio.fieldSlots[fd.key]==='header'">Header band</option>
                         <option value="undername" t-att-selected="state.idStudio.fieldSlots[fd.key]==='undername'">Under name</option>
@@ -5741,7 +5742,23 @@
                 </div>
                 <div style="display:flex;gap:8px;margin-top:13px;">
                   <button class="btn bs bsm" style="flex:1;justify-content:center;" t-on-click="resetIdStudioFieldSlots">&#8635; Reset</button>
-                  <button class="btn bs bsm" disabled="1" title="Custom fields arrive in the ID Studio 2.0 rollout" style="flex:1;justify-content:center;opacity:.5;cursor:default;">&#65291; Add field</button>
+                  <button class="btn bs bsm" style="flex:1;justify-content:center;" t-on-click="openIdStudioAddField">&#65291; Add field</button>
+                </div>
+                <div t-if="state.idStudio.addFieldOpen" class="ids-addfield" style="margin-top:12px;border:1px solid var(--line, #e5e7eb);border-radius:10px;padding:11px;display:flex;flex-direction:column;gap:8px;">
+                  <div class="ids-lbl2" style="margin:0;">New field</div>
+                  <input type="text" class="ids-cf-input" placeholder="Field name, e.g. Work Email" t-att-value="state.idStudio.newField.label" t-on-input="(ev) => this.onIdStudioNewField('label', ev)"/>
+                  <input type="text" class="ids-cf-input" placeholder="Value shown on the card, e.g. abc@company.com" t-att-value="state.idStudio.newField.value" t-on-input="(ev) => this.onIdStudioNewField('value', ev)"/>
+                  <select class="ids-slotsel" t-on-change="(ev) => this.onIdStudioNewField('slot', ev)">
+                    <option value="header" t-att-selected="state.idStudio.newField.slot==='header'">Header band</option>
+                    <option value="undername" t-att-selected="state.idStudio.newField.slot==='undername'">Under name</option>
+                    <option value="info" t-att-selected="state.idStudio.newField.slot==='info'">Info grid</option>
+                    <option value="footer" t-att-selected="state.idStudio.newField.slot==='footer'">Footer band</option>
+                    <option value="back" t-att-selected="state.idStudio.newField.slot==='back'">Back side</option>
+                  </select>
+                  <div style="display:flex;gap:8px;">
+                    <button class="btn bs bsm" style="flex:1;justify-content:center;" t-on-click="closeIdStudioAddField">Cancel</button>
+                    <button class="btn bp bsm" style="flex:1;justify-content:center;" t-on-click="addIdStudioCustomField">Add to card</button>
+                  </div>
                 </div>
               </div>
             </t>
