@@ -1209,6 +1209,431 @@
                         </div>
                     </t>
 
+                    <!-- ═══════════ REPORTS › VOLUME & PASSENGERS ═══════════ -->
+                    <!-- ═══════════ REPORTS › SALES PIPELINE ═══════════ -->
+                    <t t-if="state.activePage === 'report_pipeline' and state.pipeFilter">
+                        <div class="tp_pipe2_page">
+                            <div class="tp_pipe2_head">
+                                <h2 class="tp_pipe2_title"><span class="tp_pipe2_ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18l-7 9v6l-4-2v-4z"/></svg></span>Sales Pipeline <span class="tp_vol_new">New</span></h2>
+                                <p class="tp_pipe2_desc">Funnel is point-in-time — every deal currently sitting in each open stage. The date range above filters Won/Lost totals plus the per-rep, response-time and source/size analytics below.</p>
+                                <button type="button" class="tp_pipe2_settings" t-on-click="openPipelineModal"><span>⚙</span> Pipeline Settings</button>
+                            </div>
+                            <div class="tp_vol_filters tp_pipe2_filters">
+                                <div class="tp_conv_field tp_conv_datefield">
+                                    <label>Date Range</label>
+                                    <button type="button" class="tp_conv_static" t-on-click="() => this.toggleVolPicker()"><span class="tp_conv_cal">▦</span><t t-esc="pipeRangeText"/><span class="tp_conv_caret">▾</span></button>
+                                    <div t-if="state.volPicker" class="tp_conv_picker">
+                                        <div class="tp_conv_presets">
+                                            <t t-foreach="volPresets" t-as="pr" t-key="pr.key">
+                                                <button type="button" t-attf-class="tp_conv_preset {{ state.volPicker.preset === pr.key ? 'tp_conv_preset_on' : '' }}" t-on-click="() => this.pickVolPreset(pr.key)"><t t-esc="pr.label"/></button>
+                                            </t>
+                                        </div>
+                                        <div class="tp_conv_pick_main">
+                                            <div class="tp_conv_pick_inputs">
+                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="volPickerText.start"/></div>
+                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="volPickerText.end"/></div>
+                                            </div>
+                                            <div class="tp_conv_cals">
+                                                <t t-foreach="volCalendars" t-as="cal" t-key="cal.title">
+                                                    <div class="tp_conv_cal_box">
+                                                        <div class="tp_conv_cal_head">
+                                                            <button t-if="cal.showPrev" type="button" class="tp_conv_nav" t-on-click="() => this.shiftVolView(-1)">‹</button>
+                                                            <span class="tp_conv_cal_title"><t t-esc="cal.title"/></span>
+                                                            <button t-if="cal.showNext" type="button" class="tp_conv_nav" t-on-click="() => this.shiftVolView(1)">›</button>
+                                                        </div>
+                                                        <div class="tp_conv_cal_dows"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+                                                        <t t-foreach="cal.weeks" t-as="wk" t-key="wk[0].key">
+                                                            <div class="tp_conv_cal_row"><t t-foreach="wk" t-as="c" t-key="c.key"><button type="button" t-attf-class="{{c.cls}}" t-on-click="() => this.pickVolDay(c.date)"><t t-esc="c.label"/></button></t></div>
+                                                        </t>
+                                                    </div>
+                                                </t>
+                                            </div>
+                                            <div class="tp_conv_pick_foot">
+                                                <button type="button" class="tp_conv_apply" t-on-click="() => this.applyVolPicker()">Apply</button>
+                                                <button type="button" class="tp_conv_cancel" t-on-click="() => this.closeVolPicker()">Cancel</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Staff</label>
+                                    <select class="tp_conv_select" t-on-change="(ev) => this.setPipeFilter('staff', ev.target.value)">
+                                        <option value="">All</option>
+                                        <t t-foreach="pipeStaffOptions" t-as="sf" t-key="sf"><option t-att-value="sf" t-att-selected="state.pipeFilter.staff === sf"><t t-esc="sf"/></option></t>
+                                    </select>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Pickup Location</label>
+                                    <input type="text" class="tp_conv_select" placeholder="Town, county, postcode or address" t-on-input="(ev) => this.setPipeFilter('pickup', ev.target.value)"/>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Booked</label>
+                                    <select class="tp_conv_select" t-on-change="(ev) => this.setPipeFilter('booked', ev.target.value)">
+                                        <option value="any" t-att-selected="state.pipeFilter.booked === 'any'">Any</option>
+                                        <option value="yes" t-att-selected="state.pipeFilter.booked === 'yes'">Booked only</option>
+                                        <option value="no" t-att-selected="state.pipeFilter.booked === 'no'">Not booked</option>
+                                    </select>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Priced</label>
+                                    <select class="tp_conv_select" t-on-change="(ev) => this.setPipeFilter('priced', ev.target.value)">
+                                        <option value="any" t-att-selected="state.pipeFilter.priced === 'any'">Any</option>
+                                        <option value="yes" t-att-selected="state.pipeFilter.priced === 'yes'">Priced only</option>
+                                        <option value="no" t-att-selected="state.pipeFilter.priced === 'no'">Not priced</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="tp_vol_tiles">
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Orders</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#b8c7e0" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="pipeStats.total"/></div><div class="tp_sum_kpi_amt"><t t-esc="pipeStats.openCount"/> open</div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Won</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9ee0a8" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></span></div><div class="tp_sum_kpi_n tp_pipe2_green"><t t-esc="pipeStats.won"/></div><div class="tp_sum_kpi_amt">₹<t t-esc="formatAmount(pipeStats.wonValue)"/></div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Win rate</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#f5c77a" stroke-width="1.8" stroke-linecap="round"><path d="M6 18L18 6M8 6h.01M16 18h.01"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="pipeStats.winRate.toFixed(1)"/>%</div><div class="tp_sum_kpi_amt">Won / (Won + Lost)</div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Quote response</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#f5d08a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="pipeDays(pipeStats.p50)"/></div><div class="tp_sum_kpi_amt">P50 · P90 <t t-esc="pipeDays(pipeStats.p90)"/></div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Open pipeline</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9fc3f7" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="pipeStats.openCount"/></div><div class="tp_sum_kpi_amt">₹<t t-esc="formatAmount(pipeStats.openTotal)"/></div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Weighted</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#cfd6e0" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span></div><div class="tp_sum_kpi_n">₹<t t-esc="formatAmount(pipeStats.weighted)"/></div><div class="tp_sum_kpi_amt">no target set</div></div>
+                            </div>
+                            <div class="tp_pipe2_row">
+                                <div class="tp_sum_card">
+                                    <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 9v6l-4-2v-4z"/></svg><b>Deal Count Funnel</b><span>count by stage</span></div>
+                                    <div class="tp_pipe2_funnel">
+                                        <t t-foreach="pipeStats.byStage" t-as="s" t-key="s.key">
+                                            <div t-attf-class="tp_pipe2_frow {{ state.pipeHover === s.key ? 'tp_pipe2_frow_on' : '' }}"><span class="tp_pipe2_flabel"><t t-esc="s.label"/></span><div class="tp_pipe2_ftrack" t-on-mouseenter="() => this.setPipeHover(s.key)" t-on-mouseleave="() => this.setPipeHover(null)"><div t-if="s.count" t-attf-class="tp_pipe2_fbar tp_pipe2_st_{{s.key}}" t-att-style="'width:' + pipeBarPct(s.count) + '%'"><t t-esc="s.count"/></div><div t-if="state.pipeHover === s.key and s.count" class="tp_pipe2_tip"><div class="tp_pipe2_tip_h"><t t-esc="s.label"/></div><div class="tp_pipe2_tip_b"><span t-attf-class="tp_pipe2_dot tp_pipe2_st_{{s.key}}"></span><span>Orders:</span><b><t t-esc="s.count"/></b></div></div></div></div>
+                                        </t>
+                                        <div class="tp_pipe2_axisrow"><span></span><div class="tp_pipe2_axis_track"><t t-foreach="pipeTicks" t-as="tk" t-key="tk.key"><span class="tp_pipe2_tick" t-att-style="'left:' + tk.pos + '%'"><t t-esc="tk.label"/></span></t></div></div>
+                                    </div>
+                                </div>
+                                <div class="tp_sum_card">
+                                    <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><b>Value Funnel · Max vs Weighted</b><span>max ₹ at each stage and weighted ₹ (× probability)</span></div>
+                                    <t t-if="!pipeHasValue()"><div class="tp_pipe2_empty">No value in this period.</div></t>
+                                    <t t-if="pipeHasValue()">
+                                        <t t-foreach="pipeStats.byStage" t-as="s" t-key="s.key">
+                                            <div class="tp_pipe2_frow"><span class="tp_pipe2_flabel"><t t-esc="s.label"/></span><div class="tp_pipe2_ftrack"><div class="tp_pipe2_vbar tp_pipe2_max" t-att-style="'width:' + pipeValPct(s.total) + '%'"></div><div class="tp_pipe2_vbar tp_pipe2_wgt" t-att-style="'width:' + pipeValPct(s.weighted) + '%'"></div></div></div>
+                                        </t>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="tp_sum_card">
+                                <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.5.2 4.4 2 5 4.6"/></svg><b>Per-Rep Performance</b><span>filter date range to slice</span></div>
+                                <table class="tp_table tp_sum_table">
+                                    <thead><tr><th>SALES REP</th><th>TOTAL</th><th>QUOTED</th><th>NEGOTIATING</th><th>WON</th><th>LOST</th><th>WIN RATE</th><th>WON VALUE</th><th>OPEN VALUE</th></tr></thead>
+                                    <tbody>
+                                        <t t-if="!pipeRepRows.length"><tr><td colspan="9" class="tp_empty" style="text-align:center">No deals in this period.</td></tr></t>
+                                        <t t-foreach="pipeRepRows" t-as="rp" t-key="rp.rep"><tr><td><t t-esc="rp.rep"/></td><td><t t-esc="rp.total"/></td><td><t t-esc="rp.quoted"/></td><td><t t-esc="rp.negotiating"/></td><td class="tp_pipe2_green"><t t-esc="rp.won"/></td><td class="tp_pipe2_red"><t t-esc="rp.lost"/></td><td class="tp_pipe2_red"><t t-esc="rp.winRate.toFixed(1)"/>%</td><td>₹<t t-esc="formatAmount(rp.wonValue)"/></td><td>₹<t t-esc="formatAmount(rp.openValue)"/></td></tr></t>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="tp_pipe2_row">
+                                <div class="tp_sum_card">
+                                    <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/></svg><b>Quote Response Time Distribution</b><span>time from quote sent → next deal action</span></div>
+                                    <t t-if="pipeStats.p50 == null"><div class="tp_pipe2_empty">No quote responses in this period.</div></t>
+                                    <t t-if="pipeStats.p50 != null"><div class="tp_pipe2_resp"><div>P50 <b><t t-esc="pipeDays(pipeStats.p50)"/></b></div><div>P90 <b><t t-esc="pipeDays(pipeStats.p90)"/></b></div></div></t>
+                                </div>
+                                <div class="tp_sum_card">
+                                    <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 4v4h-4M21 12a9 9 0 0 1-15 6.7L3 16M3 20v-4h4"/></svg><b>Repeat Customers</b><span>won 2+ deals in this period</span></div>
+                                    <div class="tp_pipe2_rep">
+                                        <div class="tp_pipe2_repbig"><t t-esc="pipeRepeat.rate == null ? '—' : pipeRepeat.rate.toFixed(0) + '%'"/></div>
+                                        <div class="tp_pipe2_muted">repeat rate</div>
+                                        <div class="tp_pipe2_kv"><span>Repeat customers</span><b><t t-esc="pipeRepeat.repeat"/></b></div>
+                                        <div class="tp_pipe2_kv"><span>Total winning customers</span><b><t t-esc="pipeRepeat.total"/></b></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tp_pipe2_row">
+                                <div class="tp_sum_card">
+                                    <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg><b>Win Rate by Source</b><span>enquiry source attribution</span></div>
+                                    <table class="tp_table tp_sum_table">
+                                        <thead><tr><th>SOURCE</th><th>WON</th><th>LOST</th><th>WIN RATE</th><th>WON VALUE</th></tr></thead>
+                                        <tbody>
+                                            <t t-if="!pipeSourceRows.length"><tr><td colspan="5" class="tp_empty" style="text-align:center">No won or lost deals.</td></tr></t>
+                                            <t t-foreach="pipeSourceRows" t-as="sr" t-key="sr.key"><tr><td><t t-esc="sr.key"/></td><td class="tp_pipe2_green"><t t-esc="sr.won"/></td><td class="tp_pipe2_red"><t t-esc="sr.lost"/></td><td><t t-esc="sr.winRate.toFixed(1)"/>%</td><td>₹<t t-esc="formatAmount(sr.wonValue)"/></td></tr></t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="tp_sum_card">
+                                    <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><b>Win Rate by Deal Size</b><span>how price affects close rate</span></div>
+                                    <table class="tp_table tp_sum_table">
+                                        <thead><tr><th>DEAL SIZE</th><th>WON</th><th>LOST</th><th>WIN RATE</th><th>WON VALUE</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="pipeSizeRows" t-as="zr" t-key="zr.key"><tr><td><t t-esc="zr.key"/></td><td class="tp_pipe2_green"><t t-esc="zr.won"/></td><td class="tp_pipe2_red"><t t-esc="zr.lost"/></td><td><t t-if="zr.winRate == null">—</t><t t-if="zr.winRate != null"><t t-esc="zr.winRate.toFixed(1)"/>%</t></td><td>₹<t t-esc="formatAmount(zr.wonValue)"/></td></tr></t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ═══════════ REPORTS › ORDER GRAPHS ═══════════ -->
+                    <t t-if="state.activePage === 'report_graphs' and state.gFilter">
+                        <div class="tp_g_page">
+                            <div class="tp_g_head">
+                                <h2 class="tp_g_title"><span class="tp_g_ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span>Order Graphs</h2>
+                                <p class="tp_g_desc">Order pipeline volume over time. Toggle status, switch between count/value, optionally split by staff.</p>
+                            </div>
+                            <div class="tp_vol_filters tp_g_filters">
+                                <div class="tp_conv_field tp_g_span2 tp_conv_datefield">
+                                    <label>Date Range</label>
+                                    <button type="button" class="tp_conv_static" t-on-click="() => this.toggleVolPicker()"><span class="tp_conv_cal">▦</span><t t-esc="pipeRangeText"/><span class="tp_conv_caret">▾</span></button>
+                                    <div t-if="state.volPicker" class="tp_conv_picker">
+                                        <div class="tp_conv_presets">
+                                            <t t-foreach="volPresets" t-as="pr" t-key="pr.key">
+                                                <button type="button" t-attf-class="tp_conv_preset {{ state.volPicker.preset === pr.key ? 'tp_conv_preset_on' : '' }}" t-on-click="() => this.pickVolPreset(pr.key)"><t t-esc="pr.label"/></button>
+                                            </t>
+                                        </div>
+                                        <div class="tp_conv_pick_main">
+                                            <div class="tp_conv_pick_inputs">
+                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="volPickerText.start"/></div>
+                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="volPickerText.end"/></div>
+                                            </div>
+                                            <div class="tp_conv_cals">
+                                                <t t-foreach="volCalendars" t-as="cal" t-key="cal.title">
+                                                    <div class="tp_conv_cal_box">
+                                                        <div class="tp_conv_cal_head">
+                                                            <button t-if="cal.showPrev" type="button" class="tp_conv_nav" t-on-click="() => this.shiftVolView(-1)">‹</button>
+                                                            <span class="tp_conv_cal_title"><t t-esc="cal.title"/></span>
+                                                            <button t-if="cal.showNext" type="button" class="tp_conv_nav" t-on-click="() => this.shiftVolView(1)">›</button>
+                                                        </div>
+                                                        <div class="tp_conv_cal_dows"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+                                                        <t t-foreach="cal.weeks" t-as="wk" t-key="wk[0].key">
+                                                            <div class="tp_conv_cal_row"><t t-foreach="wk" t-as="c" t-key="c.key"><button type="button" t-attf-class="{{c.cls}}" t-on-click="() => this.pickVolDay(c.date)"><t t-esc="c.label"/></button></t></div>
+                                                        </t>
+                                                    </div>
+                                                </t>
+                                            </div>
+                                            <div class="tp_conv_pick_foot">
+                                                <button type="button" class="tp_conv_apply" t-on-click="() => this.applyVolPicker()">Apply</button>
+                                                <button type="button" class="tp_conv_cancel" t-on-click="() => this.closeVolPicker()">Cancel</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Display</label>
+                                    <select class="tp_conv_select" t-on-change="(ev) => this.setGFilter('display', ev.target.value)">
+                                        <option value="count" t-att-selected="state.gFilter.display === 'count'">By count</option>
+                                        <option value="value" t-att-selected="state.gFilter.display === 'value'">By value</option>
+                                    </select>
+                                </div>
+                                <div class="tp_conv_field tp_g_span2">
+                                    <label>Statuses</label>
+                                    <div class="tp_g_checks">
+                                        <t t-foreach="graphStatusOptions" t-as="gs" t-key="gs.key">
+                                            <label class="tp_g_check"><input type="checkbox" t-att-checked="state.gFilter.statuses.includes(gs.key)" t-on-change="() => this.toggleGStatus(gs.key)"/><span><t t-esc="gs.label"/></span></label>
+                                        </t>
+                                    </div>
+                                </div>
+                                <div class="tp_conv_field tp_g_span2">
+                                    <label>Staff</label>
+                                    <div class="tp_g_staffrow">
+                                        <select class="tp_conv_select" t-on-change="(ev) => this.setGFilter('staff', ev.target.value)">
+                                            <option value="">All</option>
+                                            <t t-foreach="gStaffOptions" t-as="gf" t-key="gf"><option t-att-value="gf" t-att-selected="state.gFilter.staff === gf"><t t-esc="gf"/></option></t>
+                                        </select>
+                                        <label class="tp_g_check tp_g_sep"><input type="checkbox" t-att-checked="state.gFilter.separate" t-on-change="() => this.toggleGSeparate()"/><span>SEPARATE</span></label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tp_vol_tiles tp_g_tiles">
+                                <t t-foreach="gTiles" t-as="gt" t-key="gt.key">
+                                    <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label"><t t-esc="gt.label.toUpperCase()"/></div></div><div class="tp_sum_kpi_n"><t t-esc="gt.text"/></div><div class="tp_sum_kpi_amt">in selected window</div></div>
+                                </t>
+                            </div>
+                            <div class="tp_sum_card tp_g_card">
+                                <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><b>Pipeline Over Time</b><span>stacked area · auto-bucketed by day</span></div>
+                                <div class="tp_g_legend">
+                                    <t t-foreach="gChart.areas" t-as="ar" t-key="ar.key"><span><i t-att-style="'background:' + ar.color"></i><t t-esc="ar.label"/></span></t>
+                                </div>
+                                <svg class="tp_g_svg" viewBox="0 0 760 300" preserveAspectRatio="xMidYMid meet">
+                                    <t t-foreach="gChart.yTicks" t-as="yt" t-key="yt.key">
+                                        <line x1="44" x2="744" t-att-y1="yt.y" t-att-y2="yt.y" stroke="#e5e7eb" stroke-dasharray="3 3"/>
+                                        <text x="36" t-att-y="yt.y + 3" text-anchor="end" font-size="10" fill="#6b7280"><t t-esc="yt.label"/></text>
+                                    </t>
+                                    <t t-foreach="gChart.areas" t-as="ar" t-key="ar.key">
+                                        <path t-att-d="ar.area" t-att-fill="ar.color" fill-opacity="0.25" stroke="none"/>
+                                        <path t-att-d="ar.line" fill="none" t-att-stroke="ar.color" stroke-width="2" stroke-linejoin="round"/>
+                                    </t>
+                                    <t t-foreach="gChart.xLabels" t-as="xl" t-key="xl.key">
+                                        <text t-att-x="xl.x" y="282" text-anchor="end" font-size="9" fill="#6b7280" t-att-transform="'rotate(-45 ' + xl.x + ' 282)'"><t t-esc="xl.label"/></text>
+                                    </t>
+                                    <t t-foreach="gChart.valueLabels" t-as="vl" t-key="vl.key">
+                                        <text t-att-x="vl.x" t-att-y="vl.y" text-anchor="middle" font-size="10" fill="#2563eb"><t t-esc="vl.text"/></text>
+                                    </t>
+                                </svg>
+                            </div>
+                        </div>
+                    </t>
+
+                    <t t-if="state.activePage === 'report_volume'">
+                        <div class="tp_conv_page tp_vol_page">
+                            <div class="tp_vol_head">
+                                <div>
+                                    <h2 class="tp_conv_title"><svg class="tp_vol_title_ico" viewBox="0 0 24 24" fill="none" stroke="#5b8def" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.5.2 4.4 2 5 4.6"/></svg>Volume &amp; Passengers <span class="tp_vol_new">New</span></h2>
+                                    <div class="tp_conv_sub">Orders, value and passengers per month — filter by pickup location, status, and whether orders are booked or priced.</div>
+                                </div>
+                                <div class="tp_vol_exports">
+                                    <button type="button" class="tp_vol_btn" t-on-click="() => this.exportVolumeCsv()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3H6v18h12V9z"/><path d="M14 3v6h6"/></svg>CSV</button>
+                                    <button type="button" class="tp_vol_btn" t-on-click="() => this.exportVolumeXlsx()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3H6v18h12V9z"/><path d="M14 3v6h6"/></svg>XLSX</button>
+                                    <button type="button" class="tp_vol_btn" t-on-click="() => this.exportVolumePdf()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3H6v18h12V9z"/><path d="M14 3v6h6"/></svg>PDF</button>
+                                </div>
+                            </div>
+                            <div class="tp_vol_filters">
+                                <div class="tp_conv_field tp_vol_span2 tp_conv_datefield">
+                                    <label>Date Range</label>
+                                    <button type="button" class="tp_conv_static" t-on-click="() => this.toggleVolPicker()"><span class="tp_conv_cal">▦</span><t t-esc="volRangeText"/><span class="tp_conv_caret">▾</span></button>
+                                    <div t-if="state.volPicker" class="tp_conv_picker">
+                                        <div class="tp_conv_presets">
+                                            <t t-foreach="volPresets" t-as="pr" t-key="pr.key">
+                                                <button type="button" t-attf-class="tp_conv_preset {{ state.volPicker.preset === pr.key ? 'tp_conv_preset_on' : '' }}" t-on-click="() => this.pickVolPreset(pr.key)"><t t-esc="pr.label"/></button>
+                                            </t>
+                                        </div>
+                                        <div class="tp_conv_pick_main">
+                                            <div class="tp_conv_pick_inputs">
+                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="volPickerText.start"/></div>
+                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="volPickerText.end"/></div>
+                                            </div>
+                                            <div class="tp_conv_cals">
+                                                <t t-foreach="volCalendars" t-as="cal" t-key="cal.title">
+                                                    <div class="tp_conv_cal_box">
+                                                        <div class="tp_conv_cal_head">
+                                                            <button t-if="cal.showPrev" type="button" class="tp_conv_nav" t-on-click="() => this.shiftVolView(-1)">‹</button>
+                                                            <span class="tp_conv_cal_title"><t t-esc="cal.title"/></span>
+                                                            <button t-if="cal.showNext" type="button" class="tp_conv_nav" t-on-click="() => this.shiftVolView(1)">›</button>
+                                                        </div>
+                                                        <div class="tp_conv_cal_dows"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+                                                        <t t-foreach="cal.weeks" t-as="wk" t-key="wk[0].key">
+                                                            <div class="tp_conv_cal_row"><t t-foreach="wk" t-as="c" t-key="c.key"><button type="button" t-attf-class="{{c.cls}}" t-on-click="() => this.pickVolDay(c.date)"><t t-esc="c.label"/></button></t></div>
+                                                        </t>
+                                                    </div>
+                                                </t>
+                                            </div>
+                                            <div class="tp_conv_pick_foot">
+                                                <button type="button" class="tp_conv_apply" t-on-click="() => this.applyVolPicker()">Apply</button>
+                                                <button type="button" class="tp_conv_cancel" t-on-click="() => this.closeVolPicker()">Cancel</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Date Type</label>
+                                    <select class="tp_conv_select" t-on-change="(ev) => this.setVolFilter('dateType', ev.target.value)">
+                                        <option value="created" t-att-selected="volFilter.dateType === 'created'">Created Date</option>
+                                        <option value="confirmed" t-att-selected="volFilter.dateType === 'confirmed'">Confirmed Date</option>
+                                        <option value="priced" t-att-selected="volFilter.dateType === 'priced'">Priced Date</option>
+                                        <option value="completed" t-att-selected="volFilter.dateType === 'completed'">Completed Date</option>
+                                    </select>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Pickup Location</label>
+                                    <input type="text" class="tp_conv_select" placeholder="Town, county, postcode or address" t-on-input="(ev) => this.setVolFilter('pickup', ev.target.value)"/>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Booked</label>
+                                    <select class="tp_conv_select" t-on-change="(ev) => this.setVolFilter('booked', ev.target.value)">
+                                        <option value="any" t-att-selected="volFilter.booked === 'any'">Any</option>
+                                        <option value="yes" t-att-selected="volFilter.booked === 'yes'">Booked only</option>
+                                        <option value="no" t-att-selected="volFilter.booked === 'no'">Not booked</option>
+                                    </select>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Priced</label>
+                                    <select class="tp_conv_select" t-on-change="(ev) => this.setVolFilter('priced', ev.target.value)">
+                                        <option value="any" t-att-selected="volFilter.priced === 'any'">Any</option>
+                                        <option value="yes" t-att-selected="volFilter.priced === 'yes'">Priced only</option>
+                                        <option value="no" t-att-selected="volFilter.priced === 'no'">Not priced</option>
+                                    </select>
+                                </div>
+                                <div class="tp_conv_field tp_vol_span2 tp_vol_dd">
+                                    <label>Status</label>
+                                    <div t-attf-class="tp_vol_dd_box tp_vol_dd_multi {{ state.volDd === 'status' ? 'tp_vol_dd_open' : '' }}" t-on-click="() => this.toggleVolDd('status')">
+                                        <t t-if="!volFilter.states.length and state.volDd !== 'status'"><span class="tp_vol_dd_ph">All</span></t>
+                                        <t t-foreach="volSel('states', volStatusOptions)" t-as="ch" t-key="ch.key"><span class="tp_vol_chip"><span class="tp_vol_chip_x" t-on-click="(ev) => this.removeVolOpt(ev, 'states', ch.key)">×</span><t t-esc="ch.label"/></span></t>
+                                        <input t-if="state.volDd === 'status'" type="text" class="tp_vol_dd_search" t-on-click="(ev) => ev.stopPropagation()" t-on-input="(ev) => this.setVolDdQuery(ev)"/>
+                                        <span t-if="volFilter.states.length" class="tp_vol_dd_clear" t-on-click="(ev) => this.clearVolOpts(ev, 'states')">×</span>
+                                    </div>
+                                    <div t-if="state.volDd === 'status'" class="tp_vol_dd_list">
+                                        <t t-foreach="volDdList(volStatusOptions)" t-as="so" t-key="so.key"><div t-attf-class="tp_vol_dd_item {{ volFilter.states.includes(so.key) ? 'tp_vol_dd_on' : '' }}" t-on-click="() => this.toggleVolOpt('states', so.key)"><t t-esc="so.label"/></div></t>
+                                    </div>
+                                </div>
+                                <div class="tp_conv_field tp_vol_span2 tp_vol_dd">
+                                    <label>Staff</label>
+                                    <div t-attf-class="tp_vol_dd_box tp_vol_dd_multi {{ state.volDd === 'staff' ? 'tp_vol_dd_open' : '' }}" t-on-click="() => this.toggleVolDd('staff')">
+                                        <t t-if="!volFilter.staffs.length and state.volDd !== 'staff'"><span class="tp_vol_dd_ph">All</span></t>
+                                        <t t-foreach="volSel('staffs', volStaffOpts)" t-as="ch" t-key="ch.key"><span class="tp_vol_chip"><span class="tp_vol_chip_x" t-on-click="(ev) => this.removeVolOpt(ev, 'staffs', ch.key)">×</span><t t-esc="ch.label"/></span></t>
+                                        <input t-if="state.volDd === 'staff'" type="text" class="tp_vol_dd_search" t-on-click="(ev) => ev.stopPropagation()" t-on-input="(ev) => this.setVolDdQuery(ev)"/>
+                                        <span t-if="volFilter.staffs.length" class="tp_vol_dd_clear" t-on-click="(ev) => this.clearVolOpts(ev, 'staffs')">×</span>
+                                    </div>
+                                    <div t-if="state.volDd === 'staff'" class="tp_vol_dd_list">
+                                        <t t-foreach="volDdList(volStaffOpts)" t-as="so" t-key="so.key"><div t-attf-class="tp_vol_dd_item {{ volFilter.staffs.includes(so.key) ? 'tp_vol_dd_on' : '' }}" t-on-click="() => this.toggleVolOpt('staffs', so.key)"><t t-esc="so.label"/></div></t>
+                                    </div>
+                                </div>
+                                <div class="tp_conv_field tp_vol_span2 tp_vol_dd">
+                                    <label>Vehicle Type</label>
+                                    <div t-attf-class="tp_vol_dd_box tp_vol_dd_multi {{ state.volDd === 'vehicle' ? 'tp_vol_dd_open' : '' }}" t-on-click="() => this.toggleVolDd('vehicle')">
+                                        <t t-if="!volFilter.vehicles.length and state.volDd !== 'vehicle'"><span class="tp_vol_dd_ph">All</span></t>
+                                        <t t-foreach="volSel('vehicles', volVehicleOpts)" t-as="ch" t-key="ch.key"><span class="tp_vol_chip"><span class="tp_vol_chip_x" t-on-click="(ev) => this.removeVolOpt(ev, 'vehicles', ch.key)">×</span><t t-esc="ch.label"/></span></t>
+                                        <input t-if="state.volDd === 'vehicle'" type="text" class="tp_vol_dd_search" t-on-click="(ev) => ev.stopPropagation()" t-on-input="(ev) => this.setVolDdQuery(ev)"/>
+                                        <span t-if="volFilter.vehicles.length" class="tp_vol_dd_clear" t-on-click="(ev) => this.clearVolOpts(ev, 'vehicles')">×</span>
+                                    </div>
+                                    <div t-if="state.volDd === 'vehicle'" class="tp_vol_dd_list">
+                                        <t t-foreach="volDdList(volVehicleOpts)" t-as="so" t-key="so.key"><div t-attf-class="tp_vol_dd_item {{ volFilter.vehicles.includes(so.key) ? 'tp_vol_dd_on' : '' }}" t-on-click="() => this.toggleVolOpt('vehicles', so.key)"><t t-esc="so.label"/></div></t>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tp_vol_tiles">
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Orders</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#b8c7e0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="volTotals.orders"/></div><div class="tp_sum_kpi_amt">in period</div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Order value</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9ee0a8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span></div><div class="tp_sum_kpi_n">₹<t t-esc="volTotals.value"/></div><div class="tp_sum_kpi_amt">total</div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Passengers</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#f5c77a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.5.2 4.4 2 5 4.6"/></svg></span></div><div class="tp_sum_kpi_n tp_vol_orange"><t t-esc="volTotals.pax"/></div><div class="tp_sum_kpi_amt">total headcount</div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Avg value / order</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9fc3f7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg></span></div><div class="tp_sum_kpi_n">₹<t t-esc="volTotals.avgValue.toFixed(2)"/></div><div class="tp_sum_kpi_amt">mean</div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Avg pax / order</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#f5d08a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 21c.7-4 3.5-6 7-6s6.3 2 7 6"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="volTotals.avgPax.toFixed(1)"/></div><div class="tp_sum_kpi_amt">mean</div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Months</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#cfd6e0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="volTotals.activeMonths"/></div><div class="tp_sum_kpi_amt">with activity</div></div>
+                            </div>
+                            <div class="tp_conv_card">
+                                <div class="tp_conv_card_head"><svg class="tp_conv_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="4" height="9"/><rect x="10" y="7" width="4" height="14"/><rect x="17" y="3" width="4" height="18"/></svg><b>Orders &amp; Passengers by Month</b><span class="tp_vol_sub">· value overlaid</span><span>click a bar for that month's orders</span></div>
+                                <div class="tp_vol_legend"><span><i style="background:#5d9cec"></i>Orders</span><span><i style="background:#f0962d"></i>Passengers</span><span><i style="background:#34a853"></i>Order Value</span></div>
+                                <svg class="tp_conv_svg" viewBox="0 0 720 300" preserveAspectRatio="xMidYMid meet">
+                                    <t t-foreach="volChart.ticks" t-as="tk" t-key="tk_index">
+                                        <line x1="56" x2="664" t-att-y1="tk.y" t-att-y2="tk.y" stroke="#d1d5db" stroke-width="1" stroke-dasharray="3 3"/>
+                                        <text x="50" t-att-y="tk.y + 3" text-anchor="end" font-size="8" fill="#6b7280"><t t-esc="tk.labelL"/></text>
+                                        <text x="670" t-att-y="tk.y + 3" text-anchor="start" font-size="8" fill="#6b7280"><t t-esc="tk.labelR"/></text>
+                                    </t>
+                                    <text transform="translate(12,150) rotate(-90)" text-anchor="middle" font-size="8" font-weight="600" fill="#6b7280">Orders / Passengers</text>
+                                    <text transform="translate(712,150) rotate(90)" text-anchor="middle" font-size="8" font-weight="600" fill="#6b7280">Order Value</text>
+                                    <t t-foreach="volChart.bars" t-as="b" t-key="b.label">
+                                        <rect class="tp_vol_bar" t-att-x="b.ox" t-att-y="b.oy" t-att-width="b.bw" t-att-height="b.oh" fill="#5d9cec" opacity="0.9" t-on-click="() => this.setVolDrill(b.label)"/>
+                                        <rect class="tp_vol_bar" t-att-x="b.px" t-att-y="b.py" t-att-width="b.bw" t-att-height="b.ph2" fill="#f0962d" opacity="0.9" t-on-click="() => this.setVolDrill(b.label)"/>
+                                        <text t-att-x="b.cx" y="288" text-anchor="middle" font-size="8" fill="#6b7280"><t t-esc="b.label"/></text>
+                                    </t>
+                                    <path fill="none" stroke="#34a853" stroke-width="2" stroke-linejoin="round" t-att-d="volChart.linePath"/>
+                                    <t t-foreach="volChart.linePts" t-as="lp" t-key="lp_index">
+                                        <circle r="3" t-att-cx="lp.x" t-att-cy="lp.y" fill="#34a853" stroke="#fff" stroke-width="1.5"/>
+                                    </t>
+                                </svg>
+                            </div>
+                            <div class="tp_sum_card">
+                                <div class="tp_sum_card_head tp_vol_mb_head"><b><svg class="tp_vol_mb_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg>Monthly Breakdown</b><span class="tp_vol_mb_hint">click any row for matching orders</span></div>
+                                <table class="tp_table tp_sum_table">
+                                    <thead><tr><th class="tp_vol_th_blank"></th><th class="tp_vol_th_sort tp_vol_th_on">MONTH<span class="tp_vol_sort">▴</span></th><th class="tp_vol_th_sort">ORDERS<span class="tp_vol_sort">⇅</span></th><th class="tp_vol_th_sort">ORDER VALUE<span class="tp_vol_sort">⇅</span></th><th class="tp_vol_th_sort">PASSENGERS<span class="tp_vol_sort">⇅</span></th><th class="tp_vol_th_sort">AVG VALUE / ORDER<span class="tp_vol_sort">⇅</span></th><th class="tp_vol_th_sort">AVG PAX / ORDER<span class="tp_vol_sort">⇅</span></th></tr></thead>
+                                    <tbody>
+                                        <t t-if="!volMonths.length"><tr><td colspan="7" class="tp_empty" style="text-align:center">No matching records found</td></tr></t>
+                                        <t t-foreach="volMonths" t-as="vm" t-key="vm.label">
+                                            <tr class="tp_vol_mb_row" t-on-click="() => this.toggleVolMonth(vm.label)"><td class="tp_vol_td_blank"><span t-attf-class="tp_vol_diamond {{ state.volDrill === vm.label ? 'tp_vol_diamond_on' : '' }}"><t t-esc="state.volDrill === vm.label ? '×' : '+'"/></span></td><td><t t-esc="vm.label"/></td><td><t t-esc="vm.orders"/></td><td>₹<t t-esc="vm.value"/></td><td><t t-esc="vm.pax"/></td><td>₹<t t-esc="vm.avgValue.toFixed(2)"/></td><td><t t-esc="vm.avgPax.toFixed(1)"/></td></tr>
+                                            <tr t-if="state.volDrill === vm.label" class="tp_vol_mb_open"><td colspan="7">
+                                                <div class="tp_vol_drill_panel">
+                                                    <div class="tp_vol_drill_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>ORDERS IN <t t-esc="state.volDrill.toUpperCase()"/></div>
+                                                    <table class="tp_vol_drill_tbl">
+                                                        <thead><tr><th>ORDER</th><th>DATE</th><th>STATUS</th><th>CUSTOMER</th><th class="tp_r">VALUE</th><th class="tp_r">PAX</th></tr></thead>
+                                                        <tbody>
+                                                            <t t-if="!volDrillRows.length"><tr><td colspan="6" class="tp_empty" style="text-align:center">No matching records found</td></tr></t>
+                                                            <t t-foreach="volDrillRows" t-as="dr" t-key="dr.id"><tr><td class="tp_vol_link"><t t-esc="dr.name"/></td><td><t t-esc="ymd(dr.created)"/></td><td><span t-attf-class="tp_vol_pill tp_vol_pill_{{dr.state}}"><t t-esc="volStateText(dr.state)"/></span></td><td><t t-esc="dr.customer"/></td><td class="tp_r">₹<t t-esc="dr.amount"/></td><td class="tp_r tp_vol_link"><t t-esc="dr.pax"/></td></tr></t>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </td></tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </t>
+
                     <!-- ═══════════ REPORTS › CONVERSION RATES ═══════════ -->
                     <t t-if="state.activePage === 'report_conversion'">
                         <div class="tp_conv_page">
@@ -1296,14 +1721,14 @@
                             </div>
                             <div class="tp_conv_card">
                                 <div class="tp_conv_card_head"><svg class="tp_conv_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><b><t t-esc="convRangeLabel"/> Conversion %</b><span>one line per staff</span></div>
-                                <svg class="tp_conv_svg" viewBox="0 0 720 340" preserveAspectRatio="xMidYMid meet">
+                                <svg class="tp_conv_svg" viewBox="0 0 720 340" preserveAspectRatio="xMidYMid meet" t-on-mousemove="(ev) => this.onConvMove(ev)" t-on-mouseleave="() => this.clearConvHover()">
                                     <t t-foreach="convChart.yTicks" t-as="tk" t-key="tk.label">
                                         <line x1="44" x2="704" t-att-y1="tk.y" t-att-y2="tk.y" stroke="#d1d5db" stroke-width="1" stroke-dasharray="3 3"/>
-                                        <text x="38" t-att-y="tk.y + 4" text-anchor="end" font-size="11" fill="#6b7280"><t t-esc="tk.label"/></text>
+                                        <text x="38" t-att-y="tk.y + 3" text-anchor="end" font-size="8" fill="#6b7280"><t t-esc="tk.label"/></text>
                                     </t>
                                     <t t-foreach="convChart.xLabels" t-as="xl" t-key="xl.label">
                                         <rect t-if="convChart.hoverIdx === xl.i" t-att-x="xl.x - 32" y="308" width="64" height="22" rx="2" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1"/>
-                                        <text t-att-x="xl.x" y="322" text-anchor="middle" font-size="11" t-att-fill="convChart.hoverIdx === xl.i ? '#111827' : '#6b7280'"><t t-esc="xl.label"/></text>
+                                        <text t-att-x="xl.x" y="322" text-anchor="middle" font-size="8" t-att-fill="convChart.hoverIdx === xl.i ? '#111827' : '#6b7280'"><t t-esc="xl.label"/></text>
                                     </t>
                                     <t t-foreach="convChart.series" t-as="s" t-key="s.name">
                                         <path fill="none" stroke-width="2.5" stroke-linejoin="round" t-att-d="s.path" t-att-stroke="s.color"/>
@@ -1311,10 +1736,7 @@
                                             <circle t-att-r="convChart.hoverIdx === p_index ? 5 : 3.5" t-att-cx="p.x" t-att-cy="p.y" t-att-fill="s.color" stroke="#fff" stroke-width="1.5"/>
                                         </t>
                                     </t>
-                                    <line t-if="convChart.hoverIdx >= 0" t-att-x1="convChart.hoverX" t-att-x2="convChart.hoverX" y1="16" y2="300" stroke="#9ca3af" stroke-width="1" stroke-dasharray="4 4"/>
-                                    <t t-foreach="convChart.xLabels" t-as="xl" t-key="xl.label">
-                                        <rect t-att-x="xl.x - convChart.colW / 2" y="16" t-att-width="convChart.colW" height="292" fill="transparent" t-on-mouseenter="() => this.setConvHover(xl.i)" t-on-mouseleave="() => this.clearConvHover()"/>
-                                    </t>
+                                    <g class="tp_conv_guide" t-attf-style="transform:translateX({{convChart.hoverX}}px);opacity:{{convChart.hoverIdx >= 0 ? 1 : 0}}"><line x1="0" x2="0" y1="16" y2="300" stroke="#9ca3af" stroke-width="1" stroke-dasharray="4 4"/></g>
                                 </svg>
                                 <div t-if="convChart.hoverIdx >= 0" class="tp_conv_tip" t-attf-style="left:{{convChart.tipLeftPct}}%">
                                     <div class="tp_conv_tip_head"><t t-esc="convChart.hoverLabel"/></div>

@@ -4794,3 +4794,245 @@ select.tp_jsx_input, .tp_ag_f select, .tp_vr_f select { -webkit-appearance: menu
 .tp_conv_card_ico { width:18px; height:18px; flex:0 0 18px; color:#111827; }
 .tp_conv_legend { margin:12px 16px 4px; }
 .tp_conv_svg { margin:0 16px 12px; width:calc(100% - 32px); }
+
+/* Conversion chart hover: smooth movement of the guide, tooltip and points. */
+.tp_conv_guide { transition:transform .16s ease-out, opacity .15s ease; }
+.tp_conv_svg circle { transition:r .15s ease; }
+.tp_conv_tip { transition:left .16s ease-out, opacity .15s ease; }
+.tp_conv_svg text { transition:fill .15s ease; }
+
+/* Volume & Passengers page */
+.tp_vol_head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+.tp_vol_new { display:inline-block; margin-left:8px; padding:2px 8px; border-radius:10px; background:#dcfce7; color:#15803d; font:600 11px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; vertical-align:middle; }
+.tp_vol_exports { display:flex; gap:0; }
+.tp_vol_btn { height:30px; padding:0 12px; border:1px solid #d1d5db; background:#fff; color:#111827; font:500 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; margin-left:-1px; }
+.tp_vol_btn:first-child { border-radius:4px 0 0 4px; margin-left:0; }
+.tp_vol_btn:last-child { border-radius:0 4px 4px 0; }
+.tp_vol_btn:hover:not(:disabled) { background:#f3f4f6; }
+.tp_vol_btn:disabled { color:#9ca3af; cursor:not-allowed; }
+.tp_vol_filters { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px 18px; align-items:end; border:1px solid #e5e7eb; border-radius:6px; padding:16px 18px; background:#fff; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_vol_wide { grid-column:span 2; }
+.tp_vol_dates { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.tp_vol_filters input[type=date], .tp_vol_filters input[type=text] { appearance:auto; }
+.tp_vol_filters .tp_conv_select:hover, .tp_vol_filters .tp_conv_select:focus { border-color:#86b7fe; outline:0; box-shadow:0 0 0 .15rem rgba(13,110,253,.18); }
+.tp_vol_tiles { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:12px; }
+.tp_vol_tiles .tp_conv_stat { min-height:0; }
+.tp_vol_legend { display:flex; gap:16px; flex-wrap:wrap; margin:12px 16px 4px; font:500 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_vol_legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; }
+@media (max-width: 1100px) { .tp_vol_tiles { grid-template-columns:repeat(3, minmax(0,1fr)); } .tp_vol_filters { grid-template-columns:repeat(2, minmax(0,1fr)); } .tp_vol_wide { grid-column:1 / -1; } }
+
+/* Volume & Passengers header: title icon and export buttons with document icons (as on the reference). */
+.tp_vol_title_ico { width:30px; height:30px; margin-right:10px; vertical-align:-6px; }
+.tp_vol_exports { display:flex; border:1px solid #d1d5db; border-radius:4px; overflow:hidden; background:#fff; }
+.tp_vol_btn { display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 12px; border:0; border-left:1px solid #d1d5db; background:#fff; color:#374151; font:500 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; margin:0; }
+.tp_vol_btn:first-child { border-left:0; }
+.tp_vol_btn svg { width:14px; height:14px; }
+.tp_vol_btn:hover { background:#f3f4f6; }
+
+/* Volume & Passengers: 6-column filter grid (row 1: range, type, pickup, booked, priced; row 2: status, staff, vehicle). */
+.tp_vol_filters { grid-template-columns:repeat(6, minmax(0,1fr)); }
+.tp_vol_span2 { grid-column:span 2; }
+.tp_vol_filters .tp_conv_field > .tp_conv_select, .tp_vol_filters .tp_conv_chips { min-height:40px; }
+.tp_vol_filters .tp_conv_chips { align-items:center; }
+.tp_vol_ph { color:#6b7280; font:400 13px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; padding:4px 6px; }
+.tp_vol_dates { display:flex; align-items:center; border:1px solid #ced4da; border-radius:4px; background:#fff; overflow:hidden; }
+.tp_vol_dates .tp_conv_select { border:0; border-radius:0; flex:1; min-width:0; background-image:none; padding:0 10px; }
+.tp_vol_dates .tp_conv_select + .tp_conv_select { border-left:1px solid #ced4da; }
+.tp_vol_filters select.tp_conv_select { background-position:right 12px center; }
+/* Chart header and clickable bars */
+.tp_vol_sub { margin-left:0 !important; font:400 14px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
+.tp_vol_bar { cursor:pointer; transition:opacity .15s ease; }
+.tp_vol_bar:hover { opacity:1 !important; }
+.tp_vol_legend i { border-radius:50%; }
+.tp_vol_drill_x { margin-left:auto; cursor:pointer; font-size:18px; line-height:1; color:#374151; }
+.tp_vol_drill_x:hover { color:#111827; }
+/* Tiles: passengers value in orange, as on the reference */
+.tp_vol_orange { color:#f0962d !important; }
+
+/* Volume filter dropdowns (Status, Staff, Vehicle Type): box shows "All" in grey, list opens below with orange selected rows. */
+.tp_vol_dd { position:relative; }
+.tp_vol_dd_box { display:flex; align-items:center; justify-content:space-between; width:100%; height:36px; box-sizing:border-box; padding:0 12px; border:1px solid #d1d5db; border-radius:4px; background:#fff; color:#9ca3af; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; text-align:left; cursor:pointer; }
+.tp_vol_dd_box:hover { border-color:#9ca3af; }
+.tp_vol_dd_set { color:#111827; }
+.tp_vol_dd_open { border-color:#374151 !important; color:#111827 !important; }
+.tp_vol_dd_caret { color:#6b7280; font-size:12px; margin-left:8px; }
+.tp_vol_dd_list { position:absolute; left:0; right:0; top:100%; z-index:50; margin-top:4px; max-height:220px; overflow-y:auto; padding:4px 0; box-sizing:border-box; background:#fff; border:1px solid #d1d5db; border-radius:4px; box-shadow:0 6px 16px rgba(0,0,0,.12); }
+.tp_vol_dd_item { padding:8px 12px; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; cursor:pointer; }
+.tp_vol_dd_item:hover { background:#f3f4f6; }
+.tp_vol_dd_on { background:#fdf0e0; color:#f0962d; }
+.tp_vol_dd_on:hover { background:#fdf0e0; }
+.tp_vol_dd_item:hover { background:#e5e7eb; }
+
+/* Status box: selected items show as removable chips inside the box, with a clear x at the top right. */
+.tp_vol_dd_multi { position:relative; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:6px; height:auto; min-height:40px; padding:6px 30px 6px 8px; align-content:flex-start; }
+.tp_vol_dd_ph { color:#9ca3af; }
+.tp_vol_chip { display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border-radius:3px; background:#fdf0e0; color:#b45309; font:500 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_vol_chip_x { color:#b45309; font-size:13px; line-height:1; cursor:pointer; }
+.tp_vol_chip_x:hover { color:#111827; }
+.tp_vol_dd_clear { position:absolute; right:8px; top:8px; color:#374151; font-size:16px; line-height:1; cursor:pointer; }
+.tp_vol_dd_search { flex:1 1 60px; min-width:60px; height:24px; border:0; outline:0; padding:0; background:transparent; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_vol_dd_multi .tp_vol_dd_search:focus { box-shadow:none; }
+
+/* Monthly Breakdown heading: table icon, note at right; sortable column icons. */
+.tp_vol_mb_head { display:flex; align-items:center; justify-content:flex-start; }
+.tp_vol_mb_head b { display:inline-flex; align-items:center; gap:8px; }
+.tp_vol_mb_ico { width:16px; height:16px; }
+.tp_vol_mb_hint { margin-left:auto; font:400 12px/17px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
+.tp_vol_th_sort { white-space:nowrap; }
+.tp_vol_sort { margin-left:8px; color:#9ca3af; font-size:10px; }
+.tp_vol_th_on .tp_vol_sort { color:#f0962d; }
+
+/* Monthly Breakdown table: grid lines on the heading top and bottom and between every column, as on the reference. */
+.tp_vol_mb_head + .tp_sum_table { border-collapse:collapse; border-top:1px solid #d1d5db; }
+.tp_vol_mb_head + .tp_sum_table > thead > tr > th { border-left:1px solid #d1d5db; border-right:0; border-top:1px solid #d1d5db; border-bottom:1px solid #d1d5db; }
+.tp_vol_mb_head + .tp_sum_table > thead > tr > th:last-child { border-right:1px solid #d1d5db; }
+.tp_vol_mb_head + .tp_sum_table > tbody > tr > td { border-left:1px solid #e5e7eb; border-right:0; }
+.tp_vol_mb_head + .tp_sum_table > tbody > tr > td:last-child { border-right:1px solid #e5e7eb; }
+.tp_vol_mb_head + .tp_sum_table > tbody > tr > td { border-bottom:1px solid #e5e7eb; }
+.tp_vol_th_blank, .tp_vol_td_blank { width:36px; min-width:36px; padding:0 !important; text-align:center; }
+
+/* Monthly rows open on click: blue diamond with + / ×, then the orders panel under the row. */
+.tp_vol_mb_row { cursor:pointer; }
+.tp_vol_mb_row:hover > td { background:#f5f6f8; }
+/* Closed row: a small grey square with a plain +. Open row: a blue diamond with a white ×. */
+.tp_vol_diamond { position:relative; isolation:isolate; display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin:0 auto; box-sizing:border-box; border:1px solid #d1d5db; border-radius:3px; background:#f3f4f6; color:#374151; font:500 16px/1 Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_vol_diamond_on { border:0; background:transparent; color:#fff; }
+.tp_vol_diamond_on::before { content:''; position:absolute; inset:1px; z-index:-1; background:#5d9cec; transform:rotate(45deg); border-radius:2px; }
+.tp_vol_mb_open > td { padding:12px 14px 16px !important; background:#f9fafb; border-top:2px solid #5d9cec; }
+.tp_vol_drill_panel { background:#fff; border:1px solid #e5e7eb; border-radius:4px; padding:12px 14px 6px; }
+.tp_vol_drill_head { display:flex; align-items:center; gap:8px; font:600 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.6px; color:#374151; margin-bottom:10px; }
+.tp_vol_drill_head svg { width:14px; height:14px; }
+.tp_vol_drill_tbl { width:100%; border-collapse:collapse; }
+.tp_vol_drill_tbl th { text-align:left; font:500 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.6px; text-transform:uppercase; color:#6b7280; padding:10px 12px; border-bottom:1px solid #d1d5db; background:#fafaf7; }
+.tp_vol_drill_tbl td { padding:12px; border-bottom:1px solid #e5e7eb; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_vol_drill_tbl .tp_r { text-align:right; }
+.tp_vol_drill_tbl th.tp_r { text-align:right; }
+.tp_vol_link { color:#f0962d; }
+.tp_vol_pill { display:inline-block; padding:2px 8px; border-radius:999px; background:#e5e7eb; color:#374151; font:600 11px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.5px; text-transform:uppercase; }
+.tp_vol_pill_cancelled { background:#fde2e2; color:#c2410c; }
+.tp_vol_pill_confirmed, .tp_vol_pill_completed { background:#dcfce7; color:#15803d; }
+.tp_vol_pill_unconfirmed { background:#fef3c7; color:#b45309; }
+
+/* ── Reports › Sales Pipeline ── */
+.tp_pipe2_page { display:flex; flex-direction:column; gap:16px; }
+.tp_pipe2_head { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.tp_pipe2_title { display:flex; align-items:center; gap:10px; margin:0; font:700 22px/28px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_pipe2_ico { display:inline-flex; color:#5d9cec; }
+.tp_pipe2_ico svg { width:20px; height:20px; }
+.tp_pipe2_desc { flex-basis:100%; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
+.tp_pipe2_head { row-gap:14px; }
+.tp_pipe2_settings { margin-top:4px; }
+.tp_pipe2_settings { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid #d1d5db; border-radius:4px; background:#fff; color:#374151; font:500 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_pipe2_settings:hover { border-color:#9ca3af; }
+/* All five filters on one row, as on the reference: date range, staff, pickup, booked, priced. */
+.tp_pipe2_filters { grid-template-columns:1.25fr 1fr 1.35fr 0.8fr 0.8fr; }
+.tp_pipe2_filters .tp_conv_field { min-width:0; }
+.tp_pipe2_filters .tp_conv_field > .tp_conv_select, .tp_pipe2_filters .tp_conv_static { min-width:0; }
+.tp_pipe2_dates { display:flex; align-items:center; gap:6px; }
+.tp_pipe2_dates .tp_conv_select { flex:1; min-width:0; }
+.tp_pipe2_dates span { color:#6b7280; font-size:12px; }
+.tp_pipe2_row { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:stretch; }
+.tp_pipe2_row > .tp_sum_card { min-width:0; }
+/* Deal Count Funnel and Value Funnel row: taller boxes, as on the reference. */
+.tp_pipe2_row:has(.tp_pipe2_funnel) > .tp_sum_card { min-height:450px; display:flex; flex-direction:column; }
+/* The funnel rows share the whole box height, so no white space is left under the axis. */
+.tp_pipe2_funnel { flex:1 1 auto; display:flex; flex-direction:column; justify-content:center; width:100%; max-width:none; margin:0; padding:16px 18px 20px; box-sizing:border-box; }
+.tp_pipe2_funnel .tp_pipe2_frow { flex:1 1 0; height:auto; min-height:58px; }
+.tp_pipe2_funnel .tp_pipe2_fbar { top:50%; transform:translateY(-50%); height:42px; font-size:13px; }
+.tp_pipe2_funnel .tp_pipe2_flabel { font-size:14px; }
+.tp_pipe2_funnel .tp_pipe2_tick { font-size:11px; }
+.tp_pipe2_funnel .tp_pipe2_axisrow { flex:0 0 auto; }
+/* Quote Response and Repeat Customers row: taller boxes, wider left box, narrower right box. */
+.tp_pipe2_row:has(.tp_pipe2_rep) { grid-template-columns:1.3fr 0.7fr; }
+.tp_pipe2_row:has(.tp_pipe2_rep) > .tp_sum_card { min-height:340px; display:flex; flex-direction:column; }
+.tp_pipe2_row:has(.tp_pipe2_rep) > .tp_sum_card > .tp_pipe2_empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+/* ── Reports › Order Graphs ── */
+.tp_g_page { display:flex; flex-direction:column; gap:16px; }
+.tp_g_head { display:flex; flex-direction:column; gap:4px; }
+.tp_g_title { display:flex; align-items:center; gap:10px; margin:0; font:700 22px/28px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_g_ico { display:inline-flex; color:#5d9cec; }
+.tp_g_ico svg { width:20px; height:20px; }
+.tp_g_desc { margin:0; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
+.tp_g_span2 { grid-column:span 2; }
+.tp_g_checks { display:flex; align-items:center; gap:14px; min-height:36px; flex-wrap:wrap; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_g_check { display:inline-flex; align-items:center; gap:6px; cursor:pointer; white-space:nowrap; }
+.tp_g_check input { margin:0; accent-color:#5d9cec; }
+.tp_g_staffrow { display:flex; align-items:center; gap:10px; }
+.tp_g_staffrow select { flex:1; min-width:0; }
+.tp_g_sep { font:500 11px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.4px; color:#6b7280; }
+.tp_g_legend { display:flex; gap:16px; padding:8px 16px 0; font:500 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_g_legend span { display:inline-flex; align-items:center; gap:6px; }
+.tp_g_legend i { width:12px; height:12px; border-radius:2px; display:inline-block; }
+.tp_g_svg { display:block; width:100%; height:auto; padding:8px 8px 12px; box-sizing:border-box; }
+.tp_g_tiles .tp_sum_kpi_n { font-size:26px; }
+/* Funnel row: narrower Deal Count box on the left, wider Value Funnel box on the right. */
+.tp_pipe2_row:has(.tp_pipe2_funnel) { grid-template-columns:0.75fr 1.25fr; }
+/* Deal Count Funnel, as on the reference: one row per stage with dashed row lines, vertical grid every 0.1, axis under the rows. */
+.tp_pipe2_funnel { padding:8px 4px 0; }
+.tp_pipe2_frow { display:grid; grid-template-columns:110px 1fr; align-items:stretch; height:42px; }
+.tp_pipe2_flabel { display:flex; align-items:center; justify-content:flex-end; padding-right:14px; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; text-align:right; }
+.tp_pipe2_ftrack { position:relative; height:100%; border-left:1px solid #d1d5db; }
+.tp_pipe2_fbar { position:absolute; left:0; top:6px; height:30px; min-width:0; display:flex; align-items:center; padding:0 6px; box-sizing:border-box; color:#fff; font:600 12px/1 Inter, Roboto, ui-sans-serif, system-ui, sans-serif; transition:width .25s ease; }
+.tp_pipe2_axisrow { display:grid; grid-template-columns:110px 1fr; }
+.tp_pipe2_axis_track { position:relative; height:22px; border-top:1px solid #9ca3af; margin-left:0; }
+.tp_pipe2_tick { position:absolute; top:6px; transform:translateX(-50%); font:400 10px/14px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#4b5563; }
+.tp_pipe2_tick::before { content:''; position:absolute; left:50%; top:-7px; width:1px; height:5px; background:#9ca3af; }
+
+/* Funnel hover tooltip, as on the reference: stage name on a grey header, then a coloured dot and Orders count. */
+/* Hovered stage: its row and bar grey out, and the tooltip fades in on the right. */
+.tp_pipe2_frow { transition:background .15s ease; }
+.tp_pipe2_frow_on { background:#f5f6f8; }
+.tp_pipe2_frow_on .tp_pipe2_fbar { background:#cdd1d7 !important; transition:background .15s ease; }
+.tp_pipe2_tip { animation:tp_pipe2_tipin .18s ease-out; }
+@keyframes tp_pipe2_tipin { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+.tp_pipe2_tip { position:absolute; top:-18px; right:0; left:auto; z-index:30; width:150px; max-width:calc(100% - 4px); background:#fff; border:1px solid #d1d5db; border-radius:4px; box-shadow:0 6px 16px rgba(17,24,39,.14); pointer-events:none; overflow:hidden; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_pipe2_tip_h { background:#eef1f5; padding:9px 12px; border-bottom:1px solid #e5e7eb; font-weight:500; }
+.tp_pipe2_tip_b { display:flex; align-items:center; gap:8px; padding:10px 12px; }
+.tp_pipe2_tip_b b { margin-left:auto; color:#111827; }
+.tp_pipe2_dot { display:inline-block; width:12px; height:12px; border-radius:50%; flex:0 0 auto; }
+.tp_pipe2_dot.tp_pipe2_st_enquiry { background:#9ca3af; }
+.tp_pipe2_dot.tp_pipe2_st_quoted { background:#5d9cec; }
+.tp_pipe2_dot.tp_pipe2_st_negotiating { background:#f0962d; }
+.tp_pipe2_dot.tp_pipe2_st_won { background:#34a853; }
+.tp_pipe2_dot.tp_pipe2_st_lost { background:#e5534b; }
+.tp_pipe2_st_enquiry { background:#9ca3af; }
+.tp_pipe2_st_quoted { background:#5d9cec; }
+.tp_pipe2_st_negotiating { background:#f0962d; }
+.tp_pipe2_st_won { background:#34a853; }
+.tp_pipe2_st_lost { background:#e5534b; }
+.tp_pipe2_vbar { position:absolute; left:0; top:4px; height:9px; border-radius:2px; transition:width .25s ease; }
+.tp_pipe2_vbar.tp_pipe2_max { top:3px; background:#d1d5db; height:11px; }
+.tp_pipe2_vbar.tp_pipe2_wgt { top:12px; background:#5d9cec; height:9px; }
+.tp_pipe2_axis { display:flex; justify-content:space-between; margin:6px 0 0 120px; font:400 11px/14px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
+.tp_pipe2_empty { padding:40px 12px; text-align:center; color:#6b7280; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_pipe2_green { color:#16a34a; font-weight:600; }
+.tp_pipe2_red { color:#dc2626; font-weight:600; }
+.tp_pipe2_page .tp_sum_card { min-width:0; }
+/* Win Rate tables: columns sit close together and the table fits its box, so nothing is cut off or scrolled. */
+.tp_pipe2_page .tp_sum_card table { width:auto; max-width:100%; }
+.tp_pipe2_page .tp_sum_card th { white-space:nowrap; padding:10px 2px; font-size:11px; letter-spacing:0; }
+.tp_pipe2_page .tp_sum_card td { padding:10px 2px; white-space:nowrap; }
+/* Table cells: the table's own text colour rule is more specific than the plain class, so these win inside the Sales Pipeline page. */
+.tp_pipe2_page td.tp_pipe2_green, .tp_pipe2_page td.tp_pipe2_green * { color:#16a34a !important; }
+.tp_pipe2_page td.tp_pipe2_red, .tp_pipe2_page td.tp_pipe2_red * { color:#dc2626 !important; }
+.tp_pipe2_resp { display:flex; gap:32px; padding:12px 4px; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_pipe2_resp b { font-size:20px; color:#111827; margin-left:6px; }
+.tp_pipe2_rep { padding:8px 4px; }
+.tp_pipe2_repbig { font:700 26px/30px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#16a34a; }
+.tp_pipe2_muted { color:#6b7280; font:400 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; margin-bottom:14px; }
+.tp_pipe2_kv { display:flex; justify-content:space-between; padding:8px 0; border-top:1px solid #e5e7eb; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_pipe2_kv b { color:#111827; }
+@media (max-width: 900px) { .tp_pipe2_row { grid-template-columns:1fr; } }
+
+/* Card headings on Sales Pipeline: larger title, icon at the left, and a line under the heading as on the other modules. */
+.tp_pipe2_page .tp_sum_card { padding:0; }
+.tp_pipe2_page .tp_sum_card > .tp_sum_card_head { display:flex; align-items:center; justify-content:flex-start; gap:8px; margin:0; padding:14px 16px 12px; border-bottom:1px solid #d1d5db; }
+.tp_pipe2_page .tp_sum_card > .tp_sum_card_head b { font:700 17px/22px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_pipe2_page .tp_sum_card > .tp_sum_card_head span { margin-left:auto; white-space:nowrap; font:400 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
+.tp_pipe2_page .tp_sum_card > .tp_sum_card_head b { white-space:nowrap; }
+.tp_pipe2_page .tp_sum_card_ico { width:16px; height:16px; color:#374151; flex:0 0 auto; }
+.tp_pipe2_page .tp_pipe2_funnel, .tp_pipe2_page .tp_pipe2_resp, .tp_pipe2_page .tp_pipe2_rep, .tp_pipe2_page .tp_pipe2_empty { margin:0; }
+.tp_pipe2_page .tp_sum_card > .tp_pipe2_funnel { padding:8px 16px 16px; }
+.tp_pipe2_page .tp_sum_card > .tp_pipe2_empty, .tp_pipe2_page .tp_sum_card > .tp_pipe2_resp, .tp_pipe2_page .tp_sum_card > .tp_pipe2_rep { padding-left:16px; padding-right:16px; }
+.tp_pipe2_page .tp_sum_card > .tp_pipe2_frow { margin:0 16px; }
+.tp_pipe2_page .tp_sum_card > .tp_sum_table { margin:0; }
