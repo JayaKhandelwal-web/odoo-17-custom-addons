@@ -80,8 +80,8 @@ const SIDEBAR_ITEMS = [
         key: 'reports', label: 'Reports', icon: 'chart', children: [
             { heading: 'Performance & Sales' },
             { label: 'Summary', target: 'report_summary' }, { label: 'Margin & Profitability', target: 'report_margin' }, { label: 'Customer Performance', target: 'report_customers' },
-            { label: 'Conversion Rates', target: 'report_conversion' }, { label: 'Volume & Passengers' }, { label: 'Sales Pipeline' },
-            { label: 'Order Graphs' }, { label: 'Regional' }, { label: 'Traffic Source' },
+            { label: 'Conversion Rates', target: 'report_conversion' }, { label: 'Volume & Passengers', target: 'report_volume' }, { label: 'Sales Pipeline', target: 'report_pipeline' },
+            { label: 'Order Graphs', target: 'report_graphs' }, { label: 'Regional' }, { label: 'Traffic Source' },
             { heading: 'Operations' },
             { label: 'Driver Scorecard' }, { label: 'Driver Coverage' }, { label: 'Driver Allocation' },
             { label: 'Change Requests' }, { label: 'Audit Log' }, { label: 'Feedback' }, { label: 'Emails' },
@@ -285,6 +285,7 @@ export class TransportersShell extends Component {
         if (this.state.convPicker && (inSelect || !hit('.tp_conv_datefield'))) this.closeConvPicker();
         if (this.state.showUserMenu && !hit('.tp_user_chip, .tp_user_menu')) this.state.showUserMenu = false;
         if (this.state.customerViewMenu && !hit('.tp_cv_dd, .tp_cv_menu, .tp_cv_tagbar')) this.state.customerViewMenu = '';
+        if (this.state.volDd && !hit('.tp_vol_dd')) this.state.volDd = null;
     }
 
     // ── User menu ────────────────────────────────────────────────
@@ -401,6 +402,9 @@ export class TransportersShell extends Component {
         if (key === 'report_margin') return this.fetchReportMargin();
         if (key === 'report_customers') return this.fetchReportMargin();
         if (key === 'report_conversion') return this.fetchReportConversion();
+        if (key === 'report_volume') return this.fetchReportVolume();
+        if (key === 'report_pipeline') return this.fetchReportPipeline();
+        if (key === 'report_graphs') return this.fetchReportGraphs();
         if (key === 'order_new') {
             if (!this.state.vehiclesRows.length) await this.fetchVehicles();
             if (!this.state.driversRows.length) await this.fetchDrivers();
@@ -1522,6 +1526,585 @@ export class TransportersShell extends Component {
         this.state.sumVehicle = vt;
     }
 
+    // ── Reports > Volume & Passengers: orders, value and passengers per month with filters and CSV export. ──
+    async fetchReportVolume() {
+        const orders = await this.orm.searchRead('transporters.order', [],
+            ['name', 'state', 'create_date', 'amount_total', 'pickup_location', 'user_id', 'customer_id', 'leg_ids'], { limit: 5000 });
+        const ids = orders.reduce((acc, o) => acc.concat(o.leg_ids || []), []);
+        const legs = ids.length ? await this.orm.searchRead('transporters.order.leg', [['id', 'in', ids]], ['order_id', 'vehicle_type'], { limit: 10000 }) : [];
+        const vt = {};
+        legs.forEach((l) => { if (l.order_id && l.vehicle_type) vt[l.order_id[0]] = l.vehicle_type; });
+        // Passengers are not stored on orders yet, so every order counts 0 passengers for now.
+        this.state.volOrders = orders.map((o) => ({
+            id: o.id,
+            name: o.name,
+            state: o.state,
+            amount: o.amount_total || 0,
+            created: o.create_date ? new Date(o.create_date.replace(' ', 'T') + 'Z') : null,
+            pickup: o.pickup_location || '',
+            staff: o.user_id ? o.user_id[1] : 'Unassigned',
+            customer: o.customer_id ? o.customer_id[1] : '',
+            vehicle: vt[o.id] || '',
+            pax: 0,
+        }));
+    }
+
+    get volStateOptions() {
+        return [
+            { key: 'unconfirmed', label: 'Unconfirmed' }, { key: 'quote', label: 'Quote' },
+            { key: 'confirmed', label: 'Confirmed' }, { key: 'completed', label: 'Completed' },
+            { key: 'cancelled', label: 'Cancelled' },
+        ];
+    }
+
+    get volStaffOptions() { return [...new Set((this.state.volOrders || []).map((o) => o.staff))].sort(); }
+    get volVehicleOptions() { return [...new Set((this.state.volOrders || []).map((o) => o.vehicle).filter(Boolean))].sort(); }
+
+    get volFilter() {
+        if (this.state.volF) return this.state.volF;
+        const n = new Date();
+        return { from: new Date(n.getFullYear(), 0, 1), to: new Date(n.getFullYear(), n.getMonth(), n.getDate()), dateType: 'created', pickup: '', booked: 'any', priced: 'any', states: [], staffs: [], vehicles: [] };
+    }
+
+    setVolFilter(key, value) { this.state.volF = { ...this.volFilter, [key]: value }; }
+
+    setVolDate(key, value) {
+        if (!value) return;
+        const [y, m, d] = value.split('-').map(Number);
+        this.setVolFilter(key, new Date(y, m - 1, d));
+    }
+
+    toggleVolState(key) {
+        const cur = this.volFilter.states;
+        this.setVolFilter('states', cur.includes(key) ? cur.filter((s) => s !== key) : [...cur, key]);
+    }
+
+    get volFromStr() { return this.ymd(this.volFilter.from); }
+    get volToStr() { return this.ymd(this.volFilter.to); }
+
+    ymd(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+
+    get volRangeText() {
+        const fmt = (d) => `${d.getDate()} ${d.toLocaleString('en-US', { month: 'short' })} ${d.getFullYear()}`;
+        return `${fmt(this.volFilter.from)} — ${fmt(this.volFilter.to)}`;
+    }
+
+    get volRows() {
+        const f = this.volFilter;
+        const end = new Date(f.to.getFullYear(), f.to.getMonth(), f.to.getDate() + 1);
+        const pick = f.pickup.trim().toLowerCase();
+        const booked = ['confirmed', 'completed'];
+        return (this.state.volOrders || []).filter((o) => o.created && o.created >= f.from && o.created < end
+            && (!pick || o.pickup.toLowerCase().includes(pick))
+            && (f.booked === 'any' || (f.booked === 'yes') === booked.includes(o.state))
+            && (f.priced === 'any' || (f.priced === 'yes') === (o.amount > 0))
+            && (!f.states.length || this.volAllowedStates(f).includes(o.state))
+            && (!f.staffs.length || f.staffs.includes(o.staff))
+            && (!f.vehicles.length || f.vehicles.includes(o.vehicle)));
+    }
+
+    get volMonths() {
+        const f = this.volFilter;
+        const rows = this.volRows;
+        const end = new Date(f.to.getFullYear(), f.to.getMonth(), f.to.getDate() + 1);
+        const out = [];
+        for (let d = new Date(f.from.getFullYear(), f.from.getMonth(), 1); d < end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+            const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+            const inMonth = rows.filter((o) => o.created >= d && o.created < next);
+            const orders = inMonth.length;
+            const value = inMonth.reduce((s, o) => s + o.amount, 0);
+            const pax = inMonth.reduce((s, o) => s + o.pax, 0);
+            out.push({
+                label: `${d.toLocaleString('en-US', { month: 'short' })} ${d.getFullYear()}`,
+                orders, value, pax,
+                avgValue: orders ? value / orders : 0,
+                avgPax: orders ? pax / orders : 0,
+            });
+        }
+        return out;
+    }
+
+    // ── Volume & Passengers date picker: same presets, calendar and Apply / Cancel as Conversion Rates. ──
+    get volPresets() {
+        return [
+            { key: '30', label: 'Last 30 Days' }, { key: 'MONTH', label: 'This Month' }, { key: 'LMONTH', label: 'Last Month' },
+            { key: 'QTR', label: 'This Quarter' }, { key: 'LQTR', label: 'Last Quarter' }, { key: 'YTD', label: 'YTD' },
+            { key: 'YEAR', label: 'This Year' }, { key: 'LYEAR', label: 'Last Year' }, { key: 'L12', label: 'Last 12 Months' },
+            { key: 'custom', label: 'Custom Range' },
+        ];
+    }
+
+    volPresetDates(key) {
+        const n = new Date();
+        const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
+        const today = new Date(y, m, d);
+        const q = Math.floor(m / 3) * 3;
+        switch (key) {
+            case '30': return { start: new Date(y, m, d - 29), end: today };
+            case 'MONTH': return { start: new Date(y, m, 1), end: today };
+            case 'LMONTH': return { start: new Date(y, m - 1, 1), end: new Date(y, m, 0) };
+            case 'QTR': return { start: new Date(y, q, 1), end: today };
+            case 'LQTR': return { start: new Date(y, q - 3, 1), end: new Date(y, q, 0) };
+            case 'YTD': return { start: new Date(y, 0, 1), end: today };
+            case 'YEAR': return { start: new Date(y, 0, 1), end: new Date(y, 11, 31) };
+            case 'LYEAR': return { start: new Date(y - 1, 0, 1), end: new Date(y - 1, 11, 31) };
+            case 'L12': return { start: new Date(y - 1, m, d + 1), end: today };
+            default: { const r = this.pickerRange(); return { start: r.from, end: r.to }; }
+        }
+    }
+
+    get volPickerText() {
+        const p = this.state.volPicker;
+        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
+        return { start: f(p && p.start), end: f(p && p.end) };
+    }
+
+    // The shared date picker works on whichever report is open: Volume & Passengers or Sales Pipeline.
+    get onPipePage() { return this.state.activePage === 'report_pipeline' && !!this.state.pipeFilter; }
+    get onGraphPage() { return this.state.activePage === 'report_graphs' && !!this.state.gFilter; }
+
+    pickerRange() {
+        if (this.onGraphPage) {
+            const toDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+            return { from: toDate(this.state.gFilter.from), to: toDate(this.state.gFilter.to) };
+        }
+        if (this.onPipePage) {
+            const toDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+            return { from: toDate(this.state.pipeFilter.from), to: toDate(this.state.pipeFilter.to) };
+        }
+        return { from: this.volFilter.from, to: this.volFilter.to };
+    }
+
+    get pipeRangeText() {
+        const r = this.pickerRange();
+        const fmt = (d) => `${d.getDate()} ${d.toLocaleString('en-US', { month: 'short' })} ${d.getFullYear()}`;
+        return `${fmt(r.from)} — ${fmt(r.to)}`;
+    }
+
+    openVolPicker() {
+        const r = this.pickerRange();
+        this.state.volPicker = { start: r.from, end: r.to, preset: 'custom', pick: 'start', view: new Date(r.to.getFullYear(), r.to.getMonth(), 1) };
+    }
+
+    toggleVolPicker() { if (this.state.volPicker) this.state.volPicker = null; else this.openVolPicker(); }
+
+    closeVolPicker() { this.state.volPicker = null; }
+
+    applyVolPicker() {
+        const p = this.state.volPicker;
+        if (!p) return;
+        if (this.onGraphPage) {
+            this.state.gFilter = { ...this.state.gFilter, from: this.ymd(p.start), to: this.ymd(p.end) };
+        } else if (this.onPipePage) {
+            const iso = (d) => this.ymd(d);
+            this.state.pipeFilter = { ...this.state.pipeFilter, from: iso(p.start), to: iso(p.end) };
+        } else {
+            this.state.volF = { ...this.volFilter, from: p.start, to: p.end };
+        }
+        this.state.volPicker = null;
+    }
+
+    pickVolPreset(key) {
+        const p = this.state.volPicker;
+        if (!p) return;
+        if (key === 'custom') { p.preset = 'custom'; return; }
+        const r = this.volPresetDates(key);
+        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
+        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
+    }
+
+    pickVolDay(d) {
+        const p = this.state.volPicker;
+        if (!p) return;
+        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
+        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
+        else { p.end = d; p.pick = 'start'; }
+        p.preset = 'custom';
+    }
+
+    shiftVolView(n) {
+        const p = this.state.volPicker;
+        if (!p) return;
+        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
+    }
+
+    get volCalendars() {
+        const p = this.state.volPicker;
+        if (!p) return [];
+        const same = (a, b) => a && b && a.getTime() === b.getTime();
+        return [0, 1].map((k) => {
+            const first = new Date(p.view.getFullYear(), p.view.getMonth() + k, 1);
+            const lead = (first.getDay() + 6) % 7;
+            const gridStart = new Date(first.getFullYear(), first.getMonth(), 1 - lead);
+            const weeks = [];
+            for (let w = 0; w < 6; w++) {
+                const wk = [];
+                for (let i = 0; i < 7; i++) {
+                    const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + w * 7 + i);
+                    const cls = ['tp_conv_day'];
+                    if (d.getMonth() !== first.getMonth()) cls.push('tp_conv_day_out');
+                    if (same(d, p.start) || same(d, p.end)) cls.push('tp_conv_day_sel');
+                    else if (d > p.start && d < p.end) cls.push('tp_conv_day_in');
+                    wk.push({ key: `${d.getTime()}`, label: d.getDate(), date: d, cls: cls.join(' ') });
+                }
+                weeks.push(wk);
+            }
+            return { title: first.toLocaleString('en-US', { month: 'short', year: 'numeric' }), weeks, showPrev: k === 0, showNext: k === 1 };
+        });
+    }
+
+    // ── Volume & Passengers filter dropdowns (Status, Staff, Vehicle Type): open list, tick items, "All" when empty. ──
+    get volStatusOptions() {
+        return [
+            { key: 'unopened', label: 'Unopened', states: [] }, { key: 'quote', label: 'Quote', states: ['quote'] },
+            { key: 'priced', label: 'Priced', states: [] }, { key: 'reserved', label: 'Reserved', states: ['unconfirmed'] },
+            { key: 'confirmed', label: 'Confirmed', states: ['confirmed'] }, { key: 'completed', label: 'Completed', states: ['completed'] },
+            { key: 'cancelled', label: 'Cancelled', states: ['cancelled'] },
+        ];
+    }
+
+    get volVehicleOpts() {
+        return ['Saloon car', 'Executive car', 'MPV / People carrier', 'Minibus', 'Coach'].map((v) => ({ key: v, label: v }));
+    }
+
+    get volStaffOpts() { return this.volStaffOptions.map((s) => ({ key: s, label: s })); }
+
+    volAllowedStates(f) { return this.volStatusOptions.filter((o) => f.states.includes(o.key)).flatMap((o) => o.states); }
+
+    toggleVolDd(name) { this.state.volDd = this.state.volDd === name ? null : name; this.state.volDdQuery = ''; }
+
+    toggleVolOpt(group, key) {
+        const cur = this.volFilter[group];
+        this.setVolFilter(group, cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key]);
+    }
+
+    volDdText(group, options) {
+        const sel = this.volFilter[group];
+        if (!sel.length) return 'All';
+        return options.filter((o) => sel.includes(o.key)).map((o) => o.label).join(', ');
+    }
+
+    get volStatusText() { return this.volDdText('states', this.volStatusOptions); }
+    // Shared helpers for the multi-select boxes: selected chips, clear ×, and the search text filter in the list.
+    volSel(group, options) { return options.filter((o) => this.volFilter[group].includes(o.key)); }
+    removeVolOpt(ev, group, key) { ev.stopPropagation(); this.toggleVolOpt(group, key); }
+    clearVolOpts(ev, group) { ev.stopPropagation(); this.setVolFilter(group, []); }
+    setVolDdQuery(ev) { this.state.volDdQuery = ev.target.value; }
+    volDdList(options) {
+        const q = (this.state.volDdQuery || '').trim().toLowerCase();
+        return q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
+    }
+    get volVehicleText() { return this.volDdText('vehicles', this.volVehicleOpts); }
+    get volStaffText() { return this.volDdText('staffs', this.volStaffOpts); }
+
+    // Clicking a bar lists that month's orders below the chart; clicking again closes it.
+    setVolDrill(label) { this.state.volDrill = label; }
+    // Clicking a Monthly Breakdown row opens its orders right under that row; clicking it again closes them.
+    toggleVolMonth(label) { this.state.volDrill = this.state.volDrill === label ? null : label; }
+    volStateText(k) { const o = this.volStatusOptions.find((s) => s.states.includes(k)); return o ? o.label : k; }
+
+    // ── Reports > Sales Pipeline: funnel by stage, value, per-rep, response time, repeat customers, source and deal size ──
+    async fetchReportPipeline() {
+        const orders = await this.orm.searchRead('transporters.order', [],
+            ['name', 'customer_id', 'user_id', 'state', 'stage', 'create_date', 'write_date', 'amount_total', 'enquiry_source', 'pickup_location'], { limit: 5000 });
+        const iso = (s) => (s ? new Date(s.replace(' ', 'T') + 'Z') : null);
+        this.state.pipeOrders = orders.map((o) => ({
+            id: o.id, name: o.name,
+            customer: o.customer_id ? o.customer_id[1] : '',
+            staff: o.user_id ? o.user_id[1] : 'Unassigned',
+            state: o.state, stage: o.stage || 'enquiry', amount: o.amount_total || 0,
+            created: iso(o.create_date), updated: iso(o.write_date),
+            source: o.enquiry_source || '', pickup: o.pickup_location || '',
+        }));
+        if (!this.state.pipeFilter) {
+            const n = new Date();
+            this.state.pipeFilter = { from: this.ymd(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.ymd(n), staff: '', pickup: '', booked: 'any', priced: 'any' };
+        }
+    }
+
+    setPipeFilter(key, val) { this.state.pipeFilter = { ...this.state.pipeFilter, [key]: val }; }
+
+    get pipeStaffOptions() { return [...new Set((this.state.pipeOrders || []).map((o) => o.staff))].sort(); }
+
+    get pipeRows() {
+        const f = this.state.pipeFilter;
+        if (!f) return [];
+        const booked = ['unconfirmed', 'confirmed', 'completed'];
+        const pk = (f.pickup || '').toLowerCase().trim();
+        return (this.state.pipeOrders || []).filter((o) => {
+            if (!o.created) return false;
+            const d = this.ymd(o.created);
+            if (d < f.from || d > f.to) return false;
+            if (f.staff && o.staff !== f.staff) return false;
+            if (pk && !o.pickup.toLowerCase().includes(pk)) return false;
+            if (f.booked === 'yes' && !booked.includes(o.state)) return false;
+            if (f.booked === 'no' && booked.includes(o.state)) return false;
+            if (f.priced === 'yes' && !(o.amount > 0)) return false;
+            if (f.priced === 'no' && o.amount > 0) return false;
+            return true;
+        });
+    }
+
+    get pipeStats() {
+        const rows = this.pipeRows;
+        const byStage = STAGE_DEFS.map((def) => {
+            const rs = rows.filter((r) => r.stage === def.key);
+            const total = rs.reduce((s, r) => s + r.amount, 0);
+            return { ...def, count: rs.length, total, weighted: total * (def.probability / 100), rows: rs };
+        });
+        const get = (k) => byStage.find((s) => s.key === k);
+        const open = byStage.filter((s) => s.key !== 'won' && s.key !== 'lost');
+        const won = get('won').count;
+        const lost = get('lost').count;
+        const pct = (arr, p) => (arr.length ? arr[Math.min(arr.length - 1, Math.ceil(p * arr.length) - 1)] : null);
+        const responses = rows
+            .filter((r) => ['negotiating', 'won', 'lost'].includes(r.stage) && r.created && r.updated)
+            .map((r) => (r.updated - r.created) / 86400000)
+            .sort((a, b) => a - b);
+        return {
+            byStage,
+            won, lost,
+            wonValue: get('won').total,
+            winRate: won + lost ? (won / (won + lost)) * 100 : 0,
+            openCount: open.reduce((s, x) => s + x.count, 0),
+            openTotal: open.reduce((s, x) => s + x.total, 0),
+            weighted: open.reduce((s, x) => s + x.weighted, 0),
+            p50: pct(responses, 0.5), p90: pct(responses, 0.9),
+            total: rows.length,
+        };
+    }
+
+    // Bar lengths scale to the biggest stage, so the largest bar fills the track.
+    pipeBarPct(n) { const max = Math.max(1, ...this.pipeStats.byStage.map((s) => s.count)); return (n / max) * 100; }
+    pipeValPct(v) { const max = Math.max(1, ...this.pipeStats.byStage.map((s) => s.total)); return (v / max) * 100; }
+    pipeHasValue() { return this.pipeStats.byStage.some((s) => s.total > 0); }
+    setPipeHover(k) { this.state.pipeHover = k; }
+    // The tooltip sits over the end of its bar, kept inside the track.
+    pipeTipLeft(n) { return Math.max(0, Math.min(this.pipeBarPct(n) - 30, 62)); }
+
+    // ── Reports > Order Graphs: orders per day by status (stacked area), or one line per staff when split ──
+    async fetchReportGraphs() {
+        const orders = await this.orm.searchRead('transporters.order', [],
+            ['name', 'state', 'create_date', 'amount_total', 'user_id'], { limit: 5000 });
+        this.state.gOrders = orders.map((o) => ({
+            id: o.id,
+            status: o.state,
+            created: o.create_date ? new Date(o.create_date.replace(' ', 'T') + 'Z') : null,
+            amount: o.amount_total || 0,
+            staff: o.user_id ? o.user_id[1] : 'Unassigned',
+        }));
+        if (!this.state.gFilter) {
+            const n = new Date();
+            this.state.gFilter = { from: this.ymd(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.ymd(n), display: 'count', statuses: ['quote'], staff: '', separate: false };
+        }
+    }
+
+    setGFilter(key, val) { this.state.gFilter = { ...this.state.gFilter, [key]: val }; }
+    toggleGStatus(key) {
+        const cur = this.state.gFilter.statuses;
+        this.setGFilter('statuses', cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]);
+    }
+    toggleGSeparate() { this.setGFilter('separate', !this.state.gFilter.separate); }
+
+    get graphStatusOptions() {
+        return [
+            { key: 'quote', label: 'Quotes', color: '#5d9cec', states: ['quote'] },
+            { key: 'unconfirmed', label: 'Reserved', color: '#f0962d', states: ['unconfirmed'] },
+            { key: 'confirmed', label: 'Confirmed', color: '#34a853', states: ['confirmed'] },
+            { key: 'completed', label: 'Done', color: '#7c5cd6', states: ['completed'] },
+            { key: 'cancelled', label: 'Cancelled', color: '#e5534b', states: ['cancelled'] },
+        ];
+    }
+
+    get gStaffOptions() { return [...new Set((this.state.gOrders || []).map((o) => o.staff))].sort(); }
+
+    // Orders inside the date range and staff filter (status is applied per series).
+    get gRows() {
+        const f = this.state.gFilter;
+        if (!f) return [];
+        return (this.state.gOrders || []).filter((o) => {
+            if (!o.created) return false;
+            const d = this.ymd(o.created);
+            if (d < f.from || d > f.to) return false;
+            if (f.staff && o.staff !== f.staff) return false;
+            return true;
+        });
+    }
+
+    // Tiles: count of orders in each status, shown as a dash when there are none.
+    get gTiles() {
+        const rows = this.gRows;
+        return this.graphStatusOptions.map((o) => {
+            const n = rows.filter((r) => o.states.includes(r.status)).length;
+            return { key: o.key, label: o.label, text: n ? String(n) : '—' };
+        });
+    }
+
+    get gChart() {
+        const f = this.state.gFilter;
+        const W = 760; const L = 44; const R = 16; const T = 16; const H = 300; const B = 60;
+        const pw = W - L - R; const ph = H - T - B;
+        const days = [];
+        const end = new Date(f.to.split('-')[0], f.to.split('-')[1] - 1, f.to.split('-')[2]);
+        for (let d = new Date(f.from.split('-')[0], f.from.split('-')[1] - 1, f.from.split('-')[2]); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+            days.push(this.ymd(d));
+        }
+        const n = days.length;
+        const rows = this.gRows;
+        const PALETTE = ['#5d9cec', '#f0962d', '#34a853', '#7c5cd6', '#e5534b', '#0ea5e9', '#a16207', '#db2777'];
+        const defs = f.separate
+            ? [...new Set(rows.map((r) => r.staff))].sort().map((s, i) => ({ key: s, label: s, color: PALETTE[i % PALETTE.length], stacked: false, match: (r) => r.staff === s }))
+            : this.graphStatusOptions.filter((o) => f.statuses.includes(o.key))
+                .map((o) => ({ key: o.key, label: o.label, color: o.color, stacked: true, match: (r) => o.states.includes(r.status) }));
+        const valueOf = (r) => (f.display === 'value' ? r.amount : 1);
+        const series = defs.map((def) => ({ ...def, vals: days.map((d) => rows.filter((r) => this.ymd(r.created) === d && def.match(r)).reduce((s, r) => s + valueOf(r), 0)) }));
+        // Stacked series build on each other; split series are drawn on their own.
+        const tops = days.map(() => 0);
+        const stackedSeries = series.map((s) => {
+            const bottom = [...tops];
+            s.vals.forEach((v, i) => { tops[i] += v; });
+            return { ...s, bottom, top: [...tops] };
+        });
+        const raw = series.length ? Math.max(...series.map((s) => Math.max(0, ...s.vals)), ...tops) : 0;
+        const yMax = Math.max(3, Math.ceil(raw / 3) * 3);
+        const x = (i) => (n > 1 ? L + (i * pw) / (n - 1) : L + pw / 2);
+        const y = (v) => T + ph - (v / yMax) * ph;
+        const pts = (vals) => vals.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`);
+        const areas = stackedSeries.map((s) => {
+            const top = s.top.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`);
+            const bot = s.bottom.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).reverse();
+            return { key: s.key, label: s.label, color: s.color, area: `M ${top.join(' L ')} L ${bot.join(' L ')} Z`, line: `M ${pts(s.top).join(' L ')}` };
+        });
+        const splitLines = series.filter((s) => !s.stacked).map((s) => ({ key: s.key, label: s.label, color: s.color, area: '', line: `M ${pts(s.vals).join(' L ')}` }));
+        const yTicks = [0, 1, 2, 3].map((k) => ({ key: k, y: y((yMax * k) / 3), label: String(Math.round((yMax * k) / 3)) }));
+        const step = Math.max(1, Math.ceil(n / 31));
+        const xLabels = days.map((d, i) => ({ key: i, x: x(i), label: `${new Date(d.split('-')[0], d.split('-')[1] - 1, d.split('-')[2]).toLocaleString('en-US', { month: 'short' })} ${Number(d.split('-')[2])}` })).filter((_, i) => i % step === 0);
+        const totals = days.map((_, i) => tops[i]);
+        const valueLabels = f.separate ? [] : totals.map((v, i) => ({ key: i, x: x(i), y: y(v) - 8, text: f.display === 'value' ? this.formatAmount(v) : String(v) }));
+        return { W, H, L, yTicks, xLabels, areas: [...areas, ...splitLines], valueLabels, hasSeries: series.length > 0 };
+    }
+    // Axis ticks 0.0 to 1.0 in steps of 0.1.
+    get pipeTicks() { return Array.from({ length: 11 }, (_, i) => ({ key: i, pos: i * 10, label: (i / 10).toFixed(1) })); }
+    pipeDays(v) { return v == null ? '—' : v.toFixed(1) + 'd'; }
+
+    // Per rep: deals, stage counts and value for each salesperson in the filter.
+    get pipeRepRows() {
+        const map = {};
+        this.pipeRows.forEach((r) => {
+            const m = map[r.staff] || (map[r.staff] = { rep: r.staff, total: 0, quoted: 0, negotiating: 0, won: 0, lost: 0, wonValue: 0, openValue: 0 });
+            m.total += 1;
+            if (r.stage === 'quoted') m.quoted += 1;
+            if (r.stage === 'negotiating') m.negotiating += 1;
+            if (r.stage === 'won') { m.won += 1; m.wonValue += r.amount; }
+            if (r.stage === 'lost') m.lost += 1;
+            if (r.stage !== 'won' && r.stage !== 'lost') m.openValue += r.amount;
+        });
+        return Object.values(map).map((m) => ({ ...m, winRate: m.won + m.lost ? (m.won / (m.won + m.lost)) * 100 : 0 }));
+    }
+
+    // Win rate grouped by a key function over the won and lost deals.
+    pipeWinGroups(keyFn) {
+        const map = {};
+        this.pipeRows.filter((r) => r.stage === 'won' || r.stage === 'lost').forEach((r) => {
+            const k = keyFn(r);
+            const m = map[k] || (map[k] = { key: k, won: 0, lost: 0, wonValue: 0 });
+            if (r.stage === 'won') { m.won += 1; m.wonValue += r.amount; } else { m.lost += 1; }
+        });
+        return Object.values(map).map((m) => ({ ...m, winRate: m.won + m.lost ? (m.won / (m.won + m.lost)) * 100 : null }));
+    }
+
+    get pipeSourceRows() { return this.pipeWinGroups((r) => r.source || 'Unknown'); }
+
+    get pipeSizeRows() {
+        const buckets = [{ label: '£0–1k', min: 0, max: 1000 }, { label: '£1–5k', min: 1000, max: 5000 }, { label: '£5–25k', min: 5000, max: 25000 }, { label: '£25k+', min: 25000, max: Infinity }];
+        const groups = this.pipeWinGroups((r) => buckets.find((b) => r.amount >= b.min && r.amount < b.max).label);
+        return buckets.map((b) => groups.find((g) => g.key === b.label) || { key: b.label, won: 0, lost: 0, wonValue: 0, winRate: null });
+    }
+
+    // Repeat customers: customers with two or more won deals in the period.
+    get pipeRepeat() {
+        const won = {};
+        this.pipeRows.filter((r) => r.stage === 'won' && r.customer).forEach((r) => { won[r.customer] = (won[r.customer] || 0) + 1; });
+        const total = Object.keys(won).length;
+        const repeat = Object.values(won).filter((n) => n >= 2).length;
+        return { repeat, total, rate: total ? (repeat / total) * 100 : null };
+    }
+
+    get volDrillRows() {
+        if (!this.state.volDrill) return [];
+        const [mon, yr] = this.state.volDrill.split(' ');
+        return this.volRows.filter((o) => o.created.toLocaleString('en-US', { month: 'short' }) === mon
+            && String(o.created.getFullYear()) === yr);
+    }
+
+    get volTotals() {
+        const m = this.volMonths;
+        const orders = m.reduce((s, x) => s + x.orders, 0);
+        const value = m.reduce((s, x) => s + x.value, 0);
+        const pax = m.reduce((s, x) => s + x.pax, 0);
+        return {
+            orders, value, pax,
+            avgValue: orders ? value / orders : 0,
+            avgPax: orders ? pax / orders : 0,
+            activeMonths: m.filter((x) => x.orders > 0).length,
+        };
+    }
+
+    // Grouped bars (orders, passengers) on the left scale and an order value line on the right scale.
+    get volChart() {
+        const W = 720; const H = 300; const L = 56; const R = 56; const T = 16; const B = 36;
+        const pw = W - L - R; const ph = H - T - B;
+        const m = this.volMonths;
+        const n = Math.max(1, m.length);
+        const maxL = Math.max(2, Math.ceil(Math.max(0, ...m.map((x) => Math.max(x.orders, x.pax)))));
+        const maxR = Math.max(1, Math.ceil(Math.max(0, ...m.map((x) => x.value))));
+        const yL = (v) => T + ph - (v / maxL) * ph;
+        const yR = (v) => T + ph - (v / maxR) * ph;
+        const gw = pw / n;
+        const bw = Math.min(22, gw * 0.3);
+        const bars = m.map((x, i) => {
+            const cx = L + gw * i + gw / 2;
+            return {
+                label: x.label, cx,
+                ox: cx - bw - 2, px: cx + 2, bw,
+                oy: yL(x.orders), oh: T + ph - yL(x.orders),
+                py: yL(x.pax), ph2: T + ph - yL(x.pax),
+            };
+        });
+        const linePts = m.map((x, i) => ({ x: L + gw * i + gw / 2, y: yR(x.value) }));
+        const linePath = linePts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        // Eleven ticks on each axis, rounded, matching the reference (2, 2, 2, 1 ... 0 on the left; ₹ values on the right).
+        const ticks = Array.from({ length: 11 }, (_, k) => ({
+            y: yL((maxL * k) / 10),
+            labelL: `${Math.round((maxL * k) / 10)}`,
+            labelR: `₹${Math.round((maxR * k) / 10)}`,
+        }));
+        return { W, H, L, R, T, ph, pw, bars, linePath, linePts, ticks };
+    }
+
+    exportVolumeXlsx() {
+        const rows = this.volMonths.map((m) => `<tr><td>${m.label}</td><td>${m.orders}</td><td>${m.value}</td><td>${m.pax}</td><td>${m.avgValue.toFixed(2)}</td><td>${m.avgPax.toFixed(1)}</td></tr>`).join('');
+        const html = `<html><head><meta charset="utf-8"></head><body><table><thead><tr><th>Month</th><th>Orders</th><th>Order Value</th><th>Passengers</th><th>Avg Value / Order</th><th>Avg Pax / Order</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+        const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'volume_passengers.xls';
+        a.click();
+    }
+
+    exportVolumePdf() { window.print(); }
+
+    exportVolumeCsv() {
+        const head = ['Month', 'Orders', 'Order Value', 'Passengers', 'Avg Value / Order', 'Avg Pax / Order'];
+        const lines = [head.join(',')].concat(this.volMonths.map((m) =>
+            [m.label, m.orders, m.value, m.pax, m.avgValue.toFixed(2), m.avgPax.toFixed(1)].join(',')));
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'volume_passengers.csv';
+        a.click();
+    }
+
     // ── Reports > Conversion Rates: share of each period's quotes/reservations that reached the
     //    "from" state and then the next state, by staff. Display switches count / value; Range
     //    switches weekly / monthly / quarterly buckets over the last 90 days (as on the reference). ──
@@ -1627,6 +2210,20 @@ export class TransportersShell extends Component {
 
     setConvHover(i) { this.state.convHover = i; }
     clearConvHover() { this.state.convHover = null; }
+
+    // Snap to the nearest period under the cursor, so the guide, tooltip and point follow the mouse smoothly.
+    onConvMove(ev) {
+        const svg = ev.currentTarget;
+        const box = svg.getBoundingClientRect();
+        if (!box.width) return;
+        const vx = ((ev.clientX - box.left) / box.width) * 720;
+        const n = this.convBuckets.length;
+        if (n < 1) return;
+        const L = 44; const pw = 660;
+        const step = n > 1 ? pw / (n - 1) : pw;
+        const i = Math.min(n - 1, Math.max(0, Math.round((vx - L) / step)));
+        if (this.state.convHover !== i) this.state.convHover = i;
+    }
 
     get convCalendars() {
         const p = this.state.convPicker;
@@ -1748,7 +2345,7 @@ export class TransportersShell extends Component {
         const cells = this.convCells;
         const names = Object.keys(cells);
         const maxPct = Math.max(0, ...names.flatMap((n) => cells[n].map((c) => c.pct)));
-        const yMax = Math.max(1, Math.ceil(maxPct));
+        const yMax = Math.max(2, Math.ceil(maxPct)); // reference scale never drops below 2%
         const n = buckets.length;
         const x = (i) => (n <= 1 ? L + pw / 2 : L + (i * pw) / (n - 1));
         const y = (v) => T + ph - (v / yMax) * ph;
