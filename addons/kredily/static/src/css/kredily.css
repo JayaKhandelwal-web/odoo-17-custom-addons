@@ -18861,8 +18861,6 @@ body.kredily-show-home.kredily-force-fullscreen .o_main_navbar {
     position: relative;
 }
 
-    /* Own stacking context: the weather FX (z-index:-1) must paint above the page's background */
-    isolation: isolate;
 /* ===================== Weather background FX ===================== */
 .knd2-home { --wfx-particle: rgba(90,110,150,0.55); --wfx-rain-top: rgba(80,120,190,0); --wfx-rain-bot: rgba(80,120,190,0.6); }
 .knd2-home[data-theme="dark"] { --wfx-particle: rgba(255,255,255,0.85); --wfx-rain-top: rgba(147,197,253,0); --wfx-rain-bot: rgba(147,197,253,0.65); }
