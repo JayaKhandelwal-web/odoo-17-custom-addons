@@ -41,6 +41,20 @@ function _saveOnbDraft(draft) {
     } catch (e) { /* storage unavailable */ }
 }
 
+// ID Studio custom fields added with "+ Add field": [{ key, label, value, slot }]
+const ID_CUSTOM_FIELDS_KEY = 'kd_ids_custom_fields';
+function _loadIdCustomFields() {
+    try {
+        const list = JSON.parse(localStorage.getItem(ID_CUSTOM_FIELDS_KEY) || '[]');
+        return Array.isArray(list) ? list.filter((f) => f && f.key && f.label) : [];
+    } catch (e) { return []; }
+}
+function _saveIdCustomFields(list) {
+    try {
+        localStorage.setItem(ID_CUSTOM_FIELDS_KEY, JSON.stringify(list));
+    } catch (e) { /* storage unavailable */ }
+}
+
 const MONTHS = [
     "January","February","March","April","May","June",
     "July","August","September","October","November","December"
@@ -1970,7 +1984,11 @@ export class KredilyDashboard extends Component {
                     employee_id: 'header', department: 'info', grade: 'info',
                     blood_group: 'undername', joining_date: 'hidden', valid_until: 'footer',
                     emergency_contact: 'back', office_address: 'back', custom_access: 'hidden',
+                    ..._loadIdCustomFields().reduce((acc, f) => ({ ...acc, [f.key]: f.slot || 'info' }), {}),
                 },
+                customFields: _loadIdCustomFields(),
+                addFieldOpen: false,
+                newField: { label: '', value: '', slot: 'info' },
                 employees: [],
                 employeesLoaded: false,
                 selectedEmployeeId: null,
@@ -10848,7 +10866,7 @@ export class KredilyDashboard extends Component {
         ];
     }
     get idStudioFieldDefs() {
-        return [
+        const base = [
             { key: 'employee_id', label: 'Employee ID' },
             { key: 'department', label: 'Department' },
             { key: 'grade', label: 'Grade' },
@@ -10859,8 +10877,43 @@ export class KredilyDashboard extends Component {
             { key: 'office_address', label: 'Office Address' },
             { key: 'custom_access', label: 'Custom · Access' },
         ];
+        const extra = this.state.idStudio.customFields.map((f) => ({ key: f.key, label: f.label, custom: true }));
+        return [...base, ...extra];
+    }
+    openIdStudioAddField() {
+        this.state.idStudio.newField = { label: '', value: '', slot: 'info' };
+        this.state.idStudio.addFieldOpen = true;
+    }
+    closeIdStudioAddField() {
+        this.state.idStudio.addFieldOpen = false;
+    }
+    addIdStudioCustomField() {
+        const nf = this.state.idStudio.newField;
+        const label = (nf.label || '').trim();
+        if (!label) {
+            this.notification.add("Enter a field name.", { type: "warning" });
+            return;
+        }
+        const key = 'cf_' + Date.now().toString(36);
+        const list = [...this.state.idStudio.customFields, { key, label, value: (nf.value || '').trim(), slot: nf.slot || 'info' }];
+        this.state.idStudio.customFields = list;
+        this.state.idStudio.fieldSlots[key] = nf.slot || 'info';
+        _saveIdCustomFields(list);
+        this.state.idStudio.addFieldOpen = false;
+        this.state.idStudio.newField = { label: '', value: '', slot: 'info' };
+    }
+    removeIdStudioCustomField(key) {
+        const ids = this.state.idStudio;
+        ids.customFields = ids.customFields.filter((f) => f.key !== key);
+        delete ids.fieldSlots[key];
+        _saveIdCustomFields(ids.customFields);
+    }
+    onIdStudioNewField(field, ev) {
+        this.state.idStudio.newField[field] = ev.target.value;
     }
     _idStudioFieldValue(key, emp) {
+        const custom = this.state.idStudio.customFields.find((f) => f.key === key);
+        if (custom) return { value: custom.value };
         switch (key) {
             case 'employee_id': return { value: emp.code, mono: true };
             case 'department': return { value: emp.department };
@@ -10966,6 +11019,7 @@ export class KredilyDashboard extends Component {
             employee_id: 'header', department: 'info', grade: 'info',
             blood_group: 'undername', joining_date: 'hidden', valid_until: 'footer',
             emergency_contact: 'back', office_address: 'back', custom_access: 'hidden',
+            ...Object.fromEntries(this.state.idStudio.customFields.map((f) => [f.key, 'info'])),
         };
     }
     async onIdStudioEmployeeChange(ev) {

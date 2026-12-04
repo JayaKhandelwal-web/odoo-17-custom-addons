@@ -396,8 +396,7 @@ class KredilyPayRegister(models.Model):
         self._compute_payroll(payroll_id)
         domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
-            serials = self.env['hr.employee']._payroll_serials()
-            by_serial = [emp_id for emp_id, n in serials.items() if str(n) == search.strip()]
+            by_serial = self.env['hr.employee']._payroll_id_lookup(search)
             if search.strip().isdigit():
                 # A number is the ID shown on screen: match that exactly.
                 domain += [('employee_id', 'in', by_serial)]
@@ -538,7 +537,7 @@ class KredilyPayRegister(models.Model):
         if payment_mode:
             domain.append(('payment_mode', '=', payment_mode))
         if search:
-            by_serial = [e for e, n in self.env['hr.employee']._payroll_serials().items() if str(n) == search.strip()]
+            by_serial = self.env['hr.employee']._payroll_id_lookup(search)
             if search.strip().isdigit():
                 domain += [('employee_id', 'in', by_serial)]
             else:

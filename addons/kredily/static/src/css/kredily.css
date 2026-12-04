@@ -3322,13 +3322,13 @@ body.kredily-active .o_web_client {
 /* Payslip Preview Modal */
 .kd-payslip-modal {
     position: fixed;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%);
+    top: 120px; left: 50%;
+    transform: translateX(-50%);
     background: #fff;
     border-radius: 6px;
     width: 1160px;
     max-width: 95vw;
-    max-height: 92vh;
+    max-height: calc(100vh - 136px);
     box-shadow: 0 10px 44px rgba(0,0,0,0.28);
     z-index: 1001;
     display: flex;
