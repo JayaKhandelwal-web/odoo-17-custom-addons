@@ -298,7 +298,9 @@ class FleetXConfig(models.Model):
     @api.model
     def auto_sync_vehicles(self):
         """Automatic sync method called by cron job"""
-        configs = self.search([('active', '=', True)])
+        # Cron jobs run as base.user_admin, who is not a FleetX admin; run as
+        # superuser so the sync can write its status back to the config.
+        configs = self.sudo().search([('active', '=', True)])
         for config in configs:
             try:
                 _logger.info(f'Auto sync starting for config: {config.name}')
@@ -309,7 +311,9 @@ class FleetXConfig(models.Model):
     @api.model
     def cron_health_check(self):
         """Health check for all active configurations (called by cron)"""
-        configs = self.search([('active', '=', True)])
+        # Run as superuser: the cron user is not a FleetX admin and the
+        # error branch below writes sync_status/error_message.
+        configs = self.sudo().search([('active', '=', True)])
         for config in configs:
             try:
                 config.test_connection()

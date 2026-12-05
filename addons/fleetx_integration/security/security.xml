@@ -33,6 +33,12 @@
             <field name="comment">Administrator has full access to all FleetX features</field>
         </record>
 
+        <!-- FleetX cron jobs run as base.user_admin; it must be an admin so the
+             server actions' model access check passes -->
+        <record id="base.user_admin" model="res.users">
+            <field name="groups_id" eval="[(4, ref('group_fleetx_admin'))]"/>
+        </record>
+
         <!-- Multi-company Rules -->
         <record id="fleetx_config_company_rule" model="ir.rule">
             <field name="name">FleetX Config: multi-company</field>

@@ -1369,7 +1369,7 @@
                                 <p class="tp_g_desc">Order pipeline volume over time. Toggle status, switch between count/value, optionally split by staff.</p>
                             </div>
                             <div class="tp_vol_filters tp_g_filters">
-                                <div class="tp_conv_field tp_g_span2 tp_conv_datefield">
+                                <div class="tp_conv_field tp_conv_datefield tp_g_date">
                                     <label>Date Range</label>
                                     <button type="button" class="tp_conv_static" t-on-click="() => this.toggleVolPicker()"><span class="tp_conv_cal">▦</span><t t-esc="pipeRangeText"/><span class="tp_conv_caret">▾</span></button>
                                     <div t-if="state.volPicker" class="tp_conv_picker">
@@ -1412,7 +1412,7 @@
                                         <option value="value" t-att-selected="state.gFilter.display === 'value'">By value</option>
                                     </select>
                                 </div>
-                                <div class="tp_conv_field tp_g_span2">
+                                <div class="tp_conv_field tp_g_statuses">
                                     <label>Statuses</label>
                                     <div class="tp_g_checks">
                                         <t t-foreach="graphStatusOptions" t-as="gs" t-key="gs.key">
@@ -1420,24 +1420,29 @@
                                         </t>
                                     </div>
                                 </div>
-                                <div class="tp_conv_field tp_g_span2">
-                                    <label>Staff</label>
-                                    <div class="tp_g_staffrow">
-                                        <select class="tp_conv_select" t-on-change="(ev) => this.setGFilter('staff', ev.target.value)">
-                                            <option value="">All</option>
-                                            <t t-foreach="gStaffOptions" t-as="gf" t-key="gf"><option t-att-value="gf" t-att-selected="state.gFilter.staff === gf"><t t-esc="gf"/></option></t>
-                                        </select>
+                                <div class="tp_conv_field tp_g_staff">
+                                    <div class="tp_g_labelrow">
+                                        <label>Staff</label>
                                         <label class="tp_g_check tp_g_sep"><input type="checkbox" t-att-checked="state.gFilter.separate" t-on-change="() => this.toggleGSeparate()"/><span>SEPARATE</span></label>
                                     </div>
+                                    <select class="tp_conv_select" t-on-change="(ev) => this.setGFilter('staff', ev.target.value)">
+                                        <option value="">All</option>
+                                        <t t-foreach="gStaffOptions" t-as="gf" t-key="gf"><option t-att-value="gf" t-att-selected="state.gFilter.staff === gf"><t t-esc="gf"/></option></t>
+                                    </select>
                                 </div>
                             </div>
                             <div class="tp_vol_tiles tp_g_tiles">
-                                <t t-foreach="gTiles" t-as="gt" t-key="gt.key">
-                                    <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label"><t t-esc="gt.label.toUpperCase()"/></div></div><div class="tp_sum_kpi_n"><t t-esc="gt.text"/></div><div class="tp_sum_kpi_amt">in selected window</div></div>
+                                <t t-foreach="gTiles" t-as="tile" t-key="tile.key">
+                                    <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label"><t t-esc="tile.label.toUpperCase()"/></div>
+                                        <svg t-if="tile.key === 'quote'" class="tp_g_tile_ico" viewBox="0 0 24 24" fill="none" stroke="#9fc3f7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" fill="#9fc3f7" stroke="none"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7" stroke="#ffffff"/><circle cx="12" cy="17" r="1" fill="#ffffff" stroke="none"/></svg>
+                                        <svg t-if="tile.key === 'unconfirmed'" class="tp_g_tile_ico" viewBox="0 0 24 24" fill="none" stroke="#f5d08a" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+                                        <svg t-if="tile.key === 'confirmed'" class="tp_g_tile_ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#9ee0a8"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                        <svg t-if="tile.key === 'completed'" class="tp_g_tile_ico" viewBox="0 0 24 24" fill="none" stroke="#9ee0a8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>
+                                    </div><div class="tp_g_tile_n"><t t-esc="tile.text"/></div><div class="tp_g_tile_sub">in selected window</div></div>
                                 </t>
                             </div>
                             <div class="tp_sum_card tp_g_card">
-                                <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><b>Pipeline Over Time</b><span>stacked area · auto-bucketed by day</span></div>
+                                <div class="tp_sum_card_head tp_g_chart_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><b>Pipeline Over Time</b><span>stacked area · auto-bucketed by day / week / month</span></div>
                                 <div class="tp_g_legend">
                                     <t t-foreach="gChart.areas" t-as="ar" t-key="ar.key"><span><i t-att-style="'background:' + ar.color"></i><t t-esc="ar.label"/></span></t>
                                 </div>
@@ -1451,12 +1456,190 @@
                                         <path t-att-d="ar.line" fill="none" t-att-stroke="ar.color" stroke-width="2" stroke-linejoin="round"/>
                                     </t>
                                     <t t-foreach="gChart.xLabels" t-as="xl" t-key="xl.key">
-                                        <text t-att-x="xl.x" y="282" text-anchor="end" font-size="9" fill="#6b7280" t-att-transform="'rotate(-45 ' + xl.x + ' 282)'"><t t-esc="xl.label"/></text>
+                                        <text t-att-x="xl.x" y="292" text-anchor="middle" font-size="8" fill="#1f2937"><t t-esc="xl.label"/></text>
                                     </t>
                                     <t t-foreach="gChart.valueLabels" t-as="vl" t-key="vl.key">
-                                        <text t-att-x="vl.x" t-att-y="vl.y" text-anchor="middle" font-size="10" fill="#2563eb"><t t-esc="vl.text"/></text>
+                                        <rect t-att-x="vl.x - 8" t-att-y="vl.y - 7" width="16" height="14" rx="2" fill="#5d9cec"/><text t-att-x="vl.x" t-att-y="vl.y + 3" text-anchor="middle" font-size="9" font-weight="600" fill="#ffffff"><t t-esc="vl.text"/></text>
+                                    </t>
+                                <t t-foreach="gChart.dayCols" t-as="dc" t-key="dc.key">
+                                        <rect class="tp_g_col" t-att-x="dc.x" y="16" t-att-width="dc.w" height="268" fill="transparent"/>
+                                        <g class="tp_g_tip">
+                                            <line t-att-x1="dc.xc" t-att-x2="dc.xc" y1="16" y2="284" stroke="#9ca3af" stroke-dasharray="4 3"/>
+                                            <rect t-att-x="dc.tipX" t-att-y="dc.tipY" width="128" t-att-height="dc.h" rx="4" fill="#ffffff" stroke="#d1d5db"/>
+                                            <rect t-att-x="dc.tipX" t-att-y="dc.tipY" width="128" height="22" rx="4" fill="#eef1f5"/>
+                                            <text t-att-x="dc.tipX + 8" t-att-y="dc.tipY + 15" font-size="10" fill="#374151"><t t-esc="dc.date"/></text>
+                                            <t t-foreach="dc.rows" t-as="tr" t-key="tr.key">
+                                                <circle t-att-cx="tr.cx" t-att-cy="tr.cy" r="4" t-att-fill="tr.color"/>
+                                                <text t-att-x="tr.cx + 9" t-att-y="tr.cy + 3.5" font-size="10" fill="#374151"><t t-esc="tr.label"/></text>
+                                                <text t-att-x="tr.vx" t-att-y="tr.cy + 3.5" font-size="10" font-weight="700" text-anchor="end" fill="#111827"><t t-esc="tr.value"/></text>
+                                            </t>
+                                            <rect t-att-x="dc.xc - 30" y="286" width="60" height="15" rx="2" fill="#eef1f5" stroke="#9ca3af" stroke-width="0.6"/>
+                                            <text t-att-x="dc.xc" y="297" text-anchor="middle" font-size="9" fill="#111827"><t t-esc="dc.date"/></text>
+                                        </g>
                                     </t>
                                 </svg>
+                            </div>
+                        </div>
+                    </t>
+
+                    <t t-if="state.activePage === 'report_regional' and state.rFilter">
+                        <div class="tp_g_page">
+                            <div class="tp_g_head">
+                                <h2 class="tp_g_title"><span class="tp_g_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#5b8def" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>Regional Performance<span class="tp_rg_badge">NEW</span></h2>
+                                <p class="tp_g_desc">Performance by pickup region — quotes, conversion, vehicle &amp; supplier mix, margin. Group by the regions you draw on the map, or by the town, county and country recorded against each journey.</p>
+                                <div class="tp_rg_exports">
+                                    <button type="button" class="tp_rg_btn" t-on-click="() => this.exportRegional('csv')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>CSV</button>
+                                    <button type="button" class="tp_rg_btn" t-on-click="() => this.exportRegional('xlsx')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>XLSX</button>
+                                    <button type="button" class="tp_rg_btn" t-on-click="() => this.exportRegional('pdf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>PDF</button>
+                                    <button type="button" class="tp_rg_btn" disabled="disabled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Schedule</button>
+                                </div>
+                            </div>
+                            <div class="tp_rg_groupbox">
+                                <div class="tp_conv_field">
+                                    <label>Group By</label>
+                                    <select class="tp_conv_select tp_rg_sel" t-on-change="(ev) => this.setRFilter('groupBy', ev.target.value)">
+                                        <option value="circles" t-att-selected="state.rFilter.groupBy === 'circles'">Regions drawn on the map</option>
+                                        <option value="structured" t-att-selected="state.rFilter.groupBy === 'structured'">Recorded journey geography</option>
+                                        <option value="matrix" t-att-selected="state.rFilter.groupBy === 'matrix'">Pickup → dropoff matrix</option>
+                                    </select>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Level</label>
+                                    <select class="tp_conv_select tp_rg_sel" t-on-change="(ev) => this.setRFilter('level', ev.target.value)">
+                                        <option value="town" t-att-selected="state.rFilter.level === 'town'">Town / city</option>
+                                        <option value="county" t-att-selected="state.rFilter.level === 'county'">County / state</option>
+                                        <option value="district" t-att-selected="state.rFilter.level === 'district'">District</option>
+                                        <option value="country" t-att-selected="state.rFilter.level === 'country'">Country</option>
+                                    </select>
+                                </div>
+                                <p class="tp_rg_help">Orders are grouped on the geography recorded against each journey. Every order in the period is counted; those we could not place are shown as their own row.</p>
+                            </div>
+                            <div class="tp_vol_filters tp_g_filters tp_rg_fb">
+                                <div class="tp_conv_field tp_conv_datefield tp_g_date">
+                                    <label>Date Range</label>
+                                    <button type="button" class="tp_conv_static" t-on-click="() => this.toggleRPicker()"><span class="tp_conv_cal">▦</span><t t-esc="rRangeText"/><span class="tp_conv_caret">▾</span></button>
+                                    <div t-if="state.rPicker" class="tp_conv_picker">
+                                        <div class="tp_conv_presets">
+                                            <t t-foreach="rPresets" t-as="pr" t-key="pr.key">
+                                                <button type="button" t-attf-class="tp_conv_preset {{ state.rPicker.preset === pr.key ? 'tp_conv_preset_on' : '' }}" t-on-click="() => this.pickRPreset(pr.key)"><t t-esc="pr.label"/></button>
+                                            </t>
+                                        </div>
+                                        <div class="tp_conv_pick_main">
+                                            <div class="tp_conv_pick_inputs">
+                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="rPickerText.start"/></div>
+                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="rPickerText.end"/></div>
+                                            </div>
+                                            <div class="tp_conv_cals">
+                                                <t t-foreach="rCalendars" t-as="cal" t-key="cal.title">
+                                                    <div class="tp_conv_cal_box">
+                                                        <div class="tp_conv_cal_head">
+                                                            <button t-if="cal.showPrev" type="button" class="tp_conv_nav" t-on-click="() => this.shiftRView(-1)">‹</button>
+                                                            <span class="tp_conv_cal_title"><t t-esc="cal.title"/></span>
+                                                            <button t-if="cal.showNext" type="button" class="tp_conv_nav" t-on-click="() => this.shiftRView(1)">›</button>
+                                                        </div>
+                                                        <div class="tp_conv_cal_dows"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+                                                        <t t-foreach="cal.weeks" t-as="wk" t-key="wk[0].key">
+                                                            <div class="tp_conv_cal_row"><t t-foreach="wk" t-as="c" t-key="c.key"><button type="button" t-attf-class="{{c.cls}}" t-on-click="() => this.pickRDay(c.date)"><t t-esc="c.label"/></button></t></div>
+                                                        </t>
+                                                    </div>
+                                                </t>
+                                            </div>
+                                            <div class="tp_conv_pick_foot">
+                                                <button type="button" class="tp_conv_apply" t-on-click="() => this.applyRPicker()">Apply</button>
+                                                <button type="button" class="tp_conv_cancel" t-on-click="() => this.closeRPicker()">Cancel</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="tp_conv_field tp_vol_dd tp_rg_status">
+                                    <label>Order Status</label>
+                                    <div t-attf-class="tp_vol_dd_box tp_vol_dd_multi {{ state.rDd ? 'tp_vol_dd_open' : '' }}" t-on-click="() => this.toggleRDd()">
+                                        <t t-if="!state.rFilter.statuses.length and !state.rDd"><span class="tp_vol_dd_ph">All</span></t>
+                                        <t t-foreach="rSel" t-as="ch" t-key="ch.key"><span class="tp_vol_chip"><span class="tp_vol_chip_x" t-on-click="(ev) => this.removeRStatus(ev, ch.key)">×</span><t t-esc="ch.label"/></span></t>
+                                        <input t-if="state.rDd" type="text" class="tp_vol_dd_search" t-on-click="(ev) => ev.stopPropagation()" t-on-input="(ev) => this.setRDdQuery(ev)"/>
+                                        <span t-if="state.rFilter.statuses.length" class="tp_vol_dd_clear" t-on-click="(ev) => this.clearRStatus(ev)">×</span>
+                                    </div>
+                                    <div t-if="state.rDd" class="tp_vol_dd_list">
+                                        <t t-foreach="rDdList" t-as="so" t-key="so.key"><div t-attf-class="tp_vol_dd_item {{ state.rFilter.statuses.includes(so.key) ? 'tp_vol_dd_on' : '' }}" t-on-click="() => this.toggleRStatus(so.key)"><t t-esc="so.label"/></div></t>
+                                    </div>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Booked</label>
+                                    <select class="tp_rg_sel2" t-on-change="(ev) => this.setRFilter('booked', ev.target.value)">
+                                        <option value="any" t-att-selected="state.rFilter.booked === 'any'">Any</option>
+                                        <option value="booked" t-att-selected="state.rFilter.booked === 'booked'">Booked only</option>
+                                        <option value="not" t-att-selected="state.rFilter.booked === 'not'">Not booked</option>
+                                    </select>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Priced</label>
+                                    <select class="tp_rg_sel2" t-on-change="(ev) => this.setRFilter('priced', ev.target.value)">
+                                        <option value="any" t-att-selected="state.rFilter.priced === 'any'">Any</option>
+                                        <option value="priced" t-att-selected="state.rFilter.priced === 'priced'">Priced only</option>
+                                        <option value="not" t-att-selected="state.rFilter.priced === 'not'">Not priced</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="tp_vol_tiles tp_g_tiles tp_rg_tiles">
+                                <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Countys</div><svg class="tp_g_tile_ico" style="color:#60a5fa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></div><div class="tp_g_tile_n"><t t-esc="rTiles.regions"/></div><div class="tp_g_tile_sub"><t t-esc="rTiles.orders"/> orders matched</div><div class="tp_rg_pbar"><span t-attf-style="width: {{rTiles.placedPct}}%"></span></div><div class="tp_g_tile_sub"><t t-esc="rTiles.placedPct.toFixed(1)"/>% placed · <t t-esc="rTiles.notPlaced"/> not placed</div></div>
+                                <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Revenue</div><svg class="tp_g_tile_ico" style="color:#4ade80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></div><div class="tp_g_tile_n">₹<t t-esc="formatAmount(rTiles.revenue)"/></div><div class="tp_g_tile_sub">across all regions</div></div>
+                                <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Margin</div><svg class="tp_g_tile_ico" style="color:#94a3b8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/></svg></div><div class="tp_g_tile_n tp_rg_green">₹<t t-esc="formatAmount(rTiles.margin)"/></div><div class="tp_g_tile_sub">GM <t t-esc="rTiles.gm.toFixed(1)"/>%</div></div>
+                                <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Avg<br/>conversion</div><svg class="tp_g_tile_ico" style="color:#22c55e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></div><div class="tp_g_tile_n tp_rg_red"><t t-esc="rTiles.conv.toFixed(1)"/>%</div><div class="tp_g_tile_sub">quote → confirmed</div></div>
+                                <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Confirmed</div><svg class="tp_g_tile_ico" style="color:#3b82f6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></div><div class="tp_g_tile_n"><t t-esc="rTiles.confirmed"/></div><div class="tp_g_tile_sub"><t t-esc="rTiles.quotes"/> quotes</div></div>
+                                <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Top region</div><svg class="tp_g_tile_ico" style="color:#f59e0b" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg></div><div class="tp_g_tile_n"><t t-esc="rTiles.top"/></div><div class="tp_g_tile_sub"><t t-if="rTiles.topOrders"><t t-esc="rTiles.topOrders"/> orders</t><t t-else="">—</t></div></div>
+                            </div>
+                            <div class="tp_rg_pair">
+                            <div class="tp_sum_card tp_rg_card tp_rg_left">
+                                <div class="tp_sum_card_head tp_g_chart_head"><b><svg class="tp_rg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Region Comparison</b><span>orders · revenue · margin</span></div>
+                                <t t-if="!rBars.length"><div class="tp_rg_empty"><svg class="tp_rg_empty_ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 42h36M12 34v-8M20 34V18M28 34v-12M36 34V10"/></svg><div>No orders matched any region in this period.</div></div></t>
+                                <svg t-if="rBars.length" class="tp_rg_comp" viewBox="0 0 600 310" preserveAspectRatio="xMidYMid meet">
+  <g font-size="11" fill="#374151" font-family="Inter, Roboto, ui-sans-serif, system-ui, sans-serif">
+    <rect x="20" y="12" width="12" height="12" rx="2" fill="#5b9cf0"/><text x="38" y="22">Revenue</text>
+    <rect x="112" y="12" width="12" height="12" rx="2" fill="#e35d5d"/><text x="130" y="22">Cost</text>
+    <rect x="182" y="12" width="12" height="12" rx="2" fill="#4fb35a"/><text x="200" y="22">Margin</text>
+  </g>
+  <t t-foreach="rComp.ticks" t-as="tk" t-key="tk.k">
+    <line t-att-x1="tk.x" t-att-y1="rComp.T" t-att-x2="tk.x" t-att-y2="rComp.B" stroke="#eef0f3" stroke-dasharray="3 3"/>
+    <text t-att-x="tk.x" t-att-y="rComp.B + 18" text-anchor="middle" font-size="10" fill="#374151"><t t-esc="tk.label"/></text>
+  </t>
+  <line t-att-x1="rComp.L" t-att-y1="rComp.B" t-att-x2="rComp.R" t-att-y2="rComp.B" stroke="#d1d5db"/>
+  <t t-foreach="rComp.cats" t-as="c" t-key="c.k">
+    <text t-att-x="rComp.L - 12" t-att-y="c.ly" text-anchor="end" font-size="11" fill="#374151"><t t-esc="c.name"/></text>
+    <t t-foreach="c.rects" t-as="rc" t-key="rc.k"><rect t-att-x="rc.x" t-att-y="rc.y" t-att-width="rc.w" t-att-height="rc.h" t-att-fill="rc.fill"/></t>
+  </t>
+</svg>
+                            </div>
+                            <div class="tp_sum_card tp_rg_card tp_rg_right">
+                                <div class="tp_sum_card_head tp_g_chart_head"><b><svg class="tp_rg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Volume vs Margin %</b><span>click a dot to expand</span></div>
+                                <t t-if="!rScatter.dots.length"><div class="tp_rg_empty"><svg class="tp_rg_empty_ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="11"/><circle cx="24" cy="24" r="4"/></svg><div>No data to plot.</div></div></t>
+                                <svg t-if="rScatter.dots.length" class="tp_rg_scatter" viewBox="0 0 360 290" preserveAspectRatio="xMidYMid meet">
+                                    <t t-foreach="rScatter.ticksY" t-as="ty" t-key="ty.k">
+                                        <line t-att-x1="rScatter.L" t-att-y1="ty.y" t-att-x2="rScatter.R" t-att-y2="ty.y" stroke="#e5e7eb" stroke-dasharray="3 3"/>
+                                        <text t-att-x="rScatter.L - 6" t-att-y="ty.y + 3" text-anchor="end" font-size="9" fill="#6b7280"><t t-esc="ty.label"/></text>
+                                    </t>
+                                                                        <text x="205" y="278" text-anchor="middle" font-size="10" font-weight="600" fill="#6b7280">Orders</text>
+                                    <text transform="rotate(-90)" x="-140" y="12" text-anchor="middle" font-size="10" font-weight="600" fill="#6b7280">Gross margin %</text>
+                                    <t t-foreach="rScatter.dots" t-as="d" t-key="d.k">
+                                        <g>
+                                            <circle t-att-cx="d.x" t-att-cy="d.y" r="6" fill="#4ade80" stroke="#16a34a" stroke-width="1"><title><t t-esc="d.name"/>: <t t-esc="d.orders"/> orders, GM <t t-esc="d.gm"/>%</title></circle>
+                                            <text t-att-x="d.x" t-att-y="d.y + 18" text-anchor="middle" font-size="9" fill="#374151"><t t-esc="d.orders"/></text>
+                                        </g>
+                                    </t>
+                                </svg>
+                            </div>
+                            </div>
+                            <div class="tp_sum_card tp_rg_card tp_rg_score">
+                                <div class="tp_sum_card_head tp_g_chart_head"><b><svg class="tp_rg_hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>Region Scorecard</b><span>click any row for vehicle/supplier mix and recent orders</span></div>
+                                <div class="tp_rg_ttop">Show <select class="tp_rg_show" t-on-change="(ev) => this.setRShow(ev)"><option value="10" t-att-selected="rShowN === 10">10</option><option value="25" t-att-selected="rShowN === 25">25</option><option value="50" t-att-selected="rShowN === 50">50</option><option value="100" t-att-selected="rShowN === 100">100</option></select> entries</div>
+                                <table class="tp_rg_table">
+                                    <thead><tr><th></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('region')">Region<span t-attf-class="tp_rg_sort {{ sortOn('region') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('region')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('orders')">Orders<span t-attf-class="tp_rg_sort {{ sortOn('orders') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('orders')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('quotes')">Quotes<span t-attf-class="tp_rg_sort {{ sortOn('quotes') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('quotes')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('confirmed')">Confirmed<span t-attf-class="tp_rg_sort {{ sortOn('confirmed') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('confirmed')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('conv')">Conv %<span t-attf-class="tp_rg_sort {{ sortOn('conv') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('conv')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('revenue')">Revenue<span t-attf-class="tp_rg_sort {{ sortOn('revenue') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('revenue')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('margin')">Margin<span t-attf-class="tp_rg_sort {{ sortOn('margin') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('margin')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('gm')">GM %<span t-attf-class="tp_rg_sort {{ sortOn('gm') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('gm')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('avg')">Avg order<span t-attf-class="tp_rg_sort {{ sortOn('avg') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('avg')"/></th></tr></thead>
+                                    <tbody>
+                                        <t t-if="!rSorted.length"><tr><td colspan="10" class="tp_rg_empty_row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg><div>No orders matched any region in this window.</div></td></tr></t>
+                                        <t t-foreach="rTableRows" t-as="rg" t-key="rg.region"><tr><td></td><td><t t-esc="rg.region"/><t t-if="rg.region === 'Unknown region'"> not placed</t></td><td><t t-esc="rg.orders"/></td><td><t t-esc="rg.quotes"/></td><td><t t-esc="rg.confirmed"/></td><td><t t-esc="rg.conv.toFixed(1)"/>%</td><td>₹<t t-esc="rg.revenue.toFixed(2)"/></td><td>₹<t t-esc="rg.margin.toFixed(2)"/></td><td><t t-esc="rg.gm.toFixed(1)"/>%</td><td>₹<t t-esc="rg.avg.toFixed(2)"/></td></tr></t>
+                                    </tbody>
+                                </table>
+                                <div class="tp_rg_tfoot"><div>Showing <t t-esc="rRange.from"/> to <t t-esc="rRange.to"/> of <t t-esc="rRange.total"/> entries</div><label class="tp_rg_tsearch">Search: <input type="text" t-att-value="state.rSearch" t-on-input="setRSearch"/></label></div>
+                                <div class="tp_rg_pager"><button type="button" t-att-disabled="rPageIdx === 0" t-on-click="() => this.rPrevPage()">Previous</button><t t-foreach="rPageNums" t-as="pg" t-key="pg.k"><button type="button" t-attf-class="tp_rg_pgn {{ pg.idx === rPageIdx ? 'tp_rg_pgn_on' : '' }}" t-on-click="() => this.setRPage(pg.idx)"><t t-esc="pg.n"/></button></t><button type="button" t-att-disabled="rPageIdx >= rPageCount - 1" t-on-click="() => this.rNextPage()">Next</button></div>
                             </div>
                         </div>
                     </t>
