@@ -81,7 +81,7 @@ const SIDEBAR_ITEMS = [
             { heading: 'Performance & Sales' },
             { label: 'Summary', target: 'report_summary' }, { label: 'Margin & Profitability', target: 'report_margin' }, { label: 'Customer Performance', target: 'report_customers' },
             { label: 'Conversion Rates', target: 'report_conversion' }, { label: 'Volume & Passengers', target: 'report_volume' }, { label: 'Sales Pipeline', target: 'report_pipeline' },
-            { label: 'Order Graphs', target: 'report_graphs' }, { label: 'Regional' }, { label: 'Traffic Source' },
+            { label: 'Order Graphs', target: 'report_graphs' }, { label: 'Regional', target: 'report_regional' }, { label: 'Traffic Source' },
             { heading: 'Operations' },
             { label: 'Driver Scorecard' }, { label: 'Driver Coverage' }, { label: 'Driver Allocation' },
             { label: 'Change Requests' }, { label: 'Audit Log' }, { label: 'Feedback' }, { label: 'Emails' },
@@ -286,6 +286,7 @@ export class TransportersShell extends Component {
         if (this.state.showUserMenu && !hit('.tp_user_chip, .tp_user_menu')) this.state.showUserMenu = false;
         if (this.state.customerViewMenu && !hit('.tp_cv_dd, .tp_cv_menu, .tp_cv_tagbar')) this.state.customerViewMenu = '';
         if (this.state.volDd && !hit('.tp_vol_dd')) this.state.volDd = null;
+        if (this.state.rDd && !hit('.tp_rg_status')) this.state.rDd = null;
     }
 
     // ── User menu ────────────────────────────────────────────────
@@ -405,6 +406,7 @@ export class TransportersShell extends Component {
         if (key === 'report_volume') return this.fetchReportVolume();
         if (key === 'report_pipeline') return this.fetchReportPipeline();
         if (key === 'report_graphs') return this.fetchReportGraphs();
+        if (key === 'report_regional') return this.fetchReportRegional();
         if (key === 'order_new') {
             if (!this.state.vehiclesRows.length) await this.fetchVehicles();
             if (!this.state.driversRows.length) await this.fetchDrivers();
@@ -1882,6 +1884,342 @@ export class TransportersShell extends Component {
     // The tooltip sits over the end of its bar, kept inside the track.
     pipeTipLeft(n) { return Math.max(0, Math.min(this.pipeBarPct(n) - 30, 62)); }
 
+    // ── Reports > Regional: export the scorecard as CSV, XLSX or PDF ──
+    rExportRows() {
+        const head = ['Region', 'Orders', 'Quotes', 'Confirmed', 'Conv %', 'Revenue', 'Margin', 'GM %', 'Avg order'];
+        const body = this.rRegions.map((r) => [r.region, r.orders, r.quotes, r.confirmed, r.conv.toFixed(1), r.revenue.toFixed(2), r.margin.toFixed(2), r.gm.toFixed(1), r.avg.toFixed(2)]);
+        return [head, ...body];
+    }
+
+    downloadFile(name, mime, text) {
+        const url = URL.createObjectURL(new Blob([text], { type: mime }));
+        const a = document.createElement('a');
+        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    exportRegional(kind) {
+        const rows = this.rExportRows();
+        const stamp = this.ymd(new Date());
+        if (kind === 'csv') {
+            const esc = (v) => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+            this.downloadFile('regional-' + stamp + '.csv', 'text/csv;charset=utf-8', rows.map((r) => r.map(esc).join(',')).join('\n'));
+        } else if (kind === 'xlsx') {
+            // SpreadsheetML workbook: Excel opens it directly from a .xls file.
+            const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const cell = (v) => /^-?\d+(\.\d+)?$/.test(String(v))
+                ? '<Cell><Data ss:Type="Number">' + v + '</Data></Cell>'
+                : '<Cell><Data ss:Type="String">' + esc(v) + '</Data></Cell>';
+            const xml = '<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Regional"><Table>'
+                + rows.map((r) => '<Row>' + r.map(cell).join('') + '</Row>').join('') + '</Table></Worksheet></Workbook>';
+            this.downloadFile('regional-' + stamp + '.xls', 'application/vnd.ms-excel', xml);
+        } else if (kind === 'pdf') {
+            window.print();
+        }
+    }
+
+    // ── Reports > Regional: orders grouped by the place recorded in the pickup location ──
+    // ── Regional date range: same picker as Conversion Rates (presets, two calendars, Apply / Cancel). ──
+    get rPresets() {
+        return [
+            { key: '30', label: 'Last 30 Days' }, { key: '90', label: 'Last 90 Days' },
+            { key: 'MONTH', label: 'This Month' }, { key: 'LMONTH', label: 'Last Month' },
+            { key: 'QTR', label: 'This Quarter' }, { key: 'YTD', label: 'YTD' },
+            { key: 'YEAR', label: 'This Year' }, { key: 'custom', label: 'Custom Range' },
+        ];
+    }
+
+    rParse(iso) {
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(y, m - 1, d);
+    }
+
+    rPresetDates(key) {
+        const n = new Date();
+        const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
+        const today = new Date(y, m, d);
+        switch (key) {
+            case '30': return { start: new Date(y, m, d - 29), end: today };
+            case '90': return { start: new Date(y, m, d - 89), end: today };
+            case 'MONTH': return { start: new Date(y, m, 1), end: today };
+            case 'LMONTH': return { start: new Date(y, m - 1, 1), end: new Date(y, m, 0) };
+            case 'QTR': return { start: new Date(y, Math.floor(m / 3) * 3, 1), end: today };
+            case 'YTD': return { start: new Date(y, 0, 1), end: today };
+            default: return { start: new Date(y, 0, 1), end: new Date(y, 11, 31) };
+        }
+    }
+
+    get rRangeText() {
+        const f = this.state.rFilter;
+        const fmt = (d) => `${d.getDate()} ${d.toLocaleString('en-US', { month: 'short' })} ${d.getFullYear()}`;
+        return `${fmt(this.rParse(f.from))} — ${fmt(this.rParse(f.to))}`;
+    }
+
+    get rPickerText() {
+        const p = this.state.rPicker;
+        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
+        return { start: f(p && p.start), end: f(p && p.end) };
+    }
+
+    toggleRPicker() {
+        if (this.state.rPicker) { this.state.rPicker = null; return; }
+        const f = this.state.rFilter;
+        const start = this.rParse(f.from);
+        const end = this.rParse(f.to);
+        this.state.rPicker = { start, end, preset: f.preset || 'custom', pick: 'start', view: new Date(end.getFullYear(), end.getMonth(), 1) };
+    }
+
+    closeRPicker() { this.state.rPicker = null; }
+
+    applyRPicker() {
+        const p = this.state.rPicker;
+        if (!p) return;
+        this.state.rFilter.from = this.ymd(p.start);
+        this.state.rFilter.to = this.ymd(p.end);
+        this.state.rFilter.preset = p.preset;
+        this.state.rPicker = null;
+    }
+
+    pickRPreset(key) {
+        const p = this.state.rPicker;
+        if (!p) return;
+        if (key === 'custom') { p.preset = 'custom'; return; }
+        const r = this.rPresetDates(key);
+        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
+        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
+    }
+
+    pickRDay(d) {
+        const p = this.state.rPicker;
+        if (!p) return;
+        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
+        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
+        else { p.end = d; p.pick = 'start'; }
+        p.preset = 'custom';
+    }
+
+    shiftRView(n) {
+        const p = this.state.rPicker;
+        if (!p) return;
+        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
+    }
+
+    get rCalendars() {
+        const p = this.state.rPicker;
+        if (!p) return [];
+        const same = (a, b) => a && b && a.getTime() === b.getTime();
+        return [0, 1].map((k) => {
+            const first = new Date(p.view.getFullYear(), p.view.getMonth() + k, 1);
+            const lead = (first.getDay() + 6) % 7;
+            const gridStart = new Date(first.getFullYear(), first.getMonth(), 1 - lead);
+            const weeks = [];
+            for (let w = 0; w < 6; w++) {
+                const wk = [];
+                for (let i = 0; i < 7; i++) {
+                    const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + w * 7 + i);
+                    const cls = ['tp_conv_day'];
+                    if (d.getMonth() !== first.getMonth()) cls.push('tp_conv_day_out');
+                    if (same(d, p.start) || same(d, p.end)) cls.push('tp_conv_day_sel');
+                    else if (d > p.start && d < p.end) cls.push('tp_conv_day_in');
+                    wk.push({ key: `${d.getTime()}`, label: d.getDate(), date: d, cls: cls.join(' ') });
+                }
+                weeks.push(wk);
+            }
+            return { title: first.toLocaleString('en-US', { month: 'short', year: 'numeric' }), weeks, showPrev: k === 0, showNext: k === 1 };
+        });
+    }
+
+    async fetchReportRegional() {
+        const orders = await this.orm.searchRead('transporters.order', [],
+            ['name', 'state', 'create_date', 'amount_total', 'pickup_location'], { limit: 5000 });
+        this.state.rOrders = orders.map((o) => ({
+            id: o.id, status: o.state, pickup: o.pickup_location || '', amount: o.amount_total || 0,
+            created: o.create_date ? new Date(o.create_date.replace(' ', 'T') + 'Z') : null,
+        }));
+        if (!this.state.rFilter) {
+            const n = new Date();
+            this.state.rFilter = { from: this.ymd(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 89)), to: this.ymd(n), level: 'county', groupBy: 'structured', preset: '90',
+                statuses: ['quote', 'unconfirmed', 'confirmed', 'completed', 'cancelled'], booked: 'any', priced: 'any' };
+            this.state.rSearch = '';
+        }
+    }
+
+    get rStatusOptions() {
+        return [
+            { key: 'quote', label: 'Quote', states: ['quote'] },
+            { key: 'unconfirmed', label: 'Reserved', states: ['unconfirmed'] },
+            { key: 'confirmed', label: 'Confirmed', states: ['confirmed'] },
+            { key: 'completed', label: 'Completed', states: ['completed'] },
+            { key: 'cancelled', label: 'Cancelled', states: ['cancelled'] },
+        ];
+    }
+
+    setRFilter(key, val) { this.state.rFilter = { ...this.state.rFilter, [key]: val }; }
+    toggleRStatus(key) {
+        const cur = this.state.rFilter.statuses;
+        this.setRFilter('statuses', cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]);
+    }
+    setRSearch(ev) { this.state.rSearch = ev.target.value; }
+    toggleRDd() {
+        this.state.rDd = !this.state.rDd;
+        this.state.rDdQuery = '';
+    }
+    get rSel() { return this.rStatusOptions.filter((o) => this.state.rFilter.statuses.includes(o.key)); }
+    removeRStatus(ev, key) { ev.stopPropagation(); this.toggleRStatus(key); }
+    clearRStatus(ev) { ev.stopPropagation(); this.setRFilter('statuses', []); }
+    setRDdQuery(ev) { this.state.rDdQuery = ev.target.value; }
+    get rDdList() {
+        const q = (this.state.rDdQuery || '').trim().toLowerCase();
+        const all = this.rStatusOptions;
+        return q ? all.filter((o) => o.label.toLowerCase().includes(q)) : all;
+    }
+
+    // Orders inside the date range, status, booked and priced filters.
+    get rRows() {
+        const f = this.state.rFilter;
+        if (!f) return [];
+        const sts = this.rStatusOptions.filter((o) => f.statuses.includes(o.key)).flatMap((o) => o.states);
+        const booked = (s) => s === 'confirmed' || s === 'completed';
+        return (this.state.rOrders || []).filter((o) => {
+            if (!o.created) return false;
+            const d = this.ymd(o.created);
+            if (d < f.from || d > f.to) return false;
+            if (!sts.includes(o.status)) return false;
+            if (f.booked === 'booked' && !booked(o.status)) return false;
+            if (f.booked === 'not' && booked(o.status)) return false;
+            if (f.priced === 'priced' && !(o.amount > 0)) return false;
+            if (f.priced === 'not' && o.amount > 0) return false;
+            return true;
+        });
+    }
+
+    // Region name from the comma-separated pickup text: town = first part, county/district = second, country = last.
+    regionOf(pickup, level) {
+        const parts = (pickup || '').split(',').map((p) => p.trim()).filter(Boolean);
+        if (!parts.length) return 'Unknown region';
+        if (level === 'country') return parts[parts.length - 1];
+        if (level === 'county' || level === 'district') return parts[1] || parts[0];
+        return parts[0];
+    }
+
+    get rRegions() {
+        const f = this.state.rFilter;
+        if (!f) return [];
+        const map = {};
+        this.rRows.forEach((o) => {
+            const k = this.regionOf(o.pickup, f.level);
+            const m = map[k] || (map[k] = { region: k, orders: 0, quotes: 0, confirmed: 0, revenue: 0, margin: 0 });
+            m.orders += 1;
+            if (o.status === 'quote') m.quotes += 1;
+            if (o.status === 'confirmed' || o.status === 'completed') m.confirmed += 1;
+            m.revenue += o.amount;
+            m.margin += o.amount; // cost is not recorded yet, so margin equals revenue
+        });
+        const q = (this.state.rSearch || '').trim().toLowerCase();
+        return Object.values(map)
+            .map((m) => ({ ...m, conv: m.orders ? (m.confirmed / m.orders) * 100 : 0, gm: m.revenue ? (m.margin / m.revenue) * 100 : 0, avg: m.orders ? m.revenue / m.orders : 0 }))
+            .filter((m) => !q || m.region.toLowerCase().includes(q))
+            .sort((a, b) => b.orders - a.orders);
+    }
+
+    get rShowN() { return this.state.rShow || 25; }
+    get rSorted() {
+        const key = this.state.rSortKey || 'orders';
+        const dir = this.state.rSortDir || -1;
+        return [...this.rRegions].sort((a, b) => {
+            const va = a[key];
+            const vb = b[key];
+            if (typeof va === 'string') return dir * va.localeCompare(vb);
+            return dir * (va - vb);
+        });
+    }
+    get rPageCount() { return Math.max(1, Math.ceil(this.rSorted.length / this.rShowN)); }
+    get rPageIdx() { return Math.min(this.state.rPage || 0, this.rPageCount - 1); }
+    get rTableRows() { const n = this.rShowN; const p = this.rPageIdx; return this.rSorted.slice(p * n, p * n + n); }
+    get rRange() {
+        const total = this.rSorted.length;
+        if (!total) return { from: 0, to: 0, total: 0 };
+        const n = this.rShowN; const p = this.rPageIdx;
+        return { from: p * n + 1, to: Math.min(total, (p + 1) * n), total };
+    }
+    setRShow(ev) { this.state.rShow = Number(ev.target.value); this.state.rPage = 0; }
+    rPrevPage() { this.state.rPage = Math.max(0, this.rPageIdx - 1); }
+    rNextPage() { this.state.rPage = Math.min(this.rPageCount - 1, this.rPageIdx + 1); }
+    sortR(key) {
+        const cur = this.state.rSortKey || 'orders';
+        if (cur === key) this.state.rSortDir = -(this.state.rSortDir || -1);
+        else { this.state.rSortKey = key; this.state.rSortDir = key === 'region' ? 1 : -1; }
+    }
+    sortOn(key) { return (this.state.rSortKey || 'orders') === key; }
+    sortMark(key) {
+        if ((this.state.rSortKey || 'orders') !== key) return ' ⇅';
+        return (this.state.rSortDir || -1) < 0 ? ' ▼' : ' ▲';
+    }
+
+    get rComp() {
+        const L = 150; const R = 580; const T = 56; const B = 270;
+        const cats = this.rBars;
+        const maxV = Math.max(2, ...cats.map((r) => Math.max(r.revenue, r.margin)));
+        const scale = (v) => L + ((R - L) * v) / maxV;
+        const band = (B - T) / Math.max(1, cats.length);
+        const series = [
+            { key: 'rev', fill: '#5b9cf0', val: (r) => r.revenue },
+            { key: 'cost', fill: '#e35d5d', val: () => 0 },
+            { key: 'mar', fill: '#4fb35a', val: (r) => r.margin },
+        ];
+        const ticks = Array.from({ length: 11 }, (_, i) => ({ k: `t${i}`, x: L + ((R - L) * i) / 10, label: `₹${Math.round((maxV * i) / 10)}` }));
+        const rowsOut = cats.map((r, ci) => {
+            const top = T + ci * band;
+            const bh = band * 0.2;
+            return {
+                k: r.region, name: r.region, ly: top + band / 2 + 4,
+                rects: series.map((s, si) => ({ k: s.key, x: L, y: top + band * 0.2 + si * (bh + 2), w: Math.max(0, scale(s.val(r)) - L), h: bh, fill: s.fill })),
+            };
+        });
+        return { L, R, T, B, ticks, cats: rowsOut };
+    }
+
+    get rPageNums() { return Array.from({ length: this.rPageCount }, (_, i) => ({ k: `p${i}`, n: i + 1, idx: i })); }
+    setRPage(i) { this.state.rPage = i; }
+
+    get rScatter() {
+        const regs = this.rRegions;
+        const xMax = Math.max(2, ...regs.map((r) => r.orders)) * 2;
+        const yMax = Math.max(1, ...regs.map((r) => r.gm));
+        const L = 40; const R = 340; const T = 12; const B = 252;
+        const steps = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        return {
+            ticksY: steps.map((i) => ({ k: `y${i}`, y: B - ((B - T) * i) / 10, label: `${Math.round((yMax * i) / 10)}%` })),
+            ticksX: [],
+            dots: regs.map((r) => ({ k: r.region, x: L + ((R - L) * r.orders) / xMax, y: B - ((B - T) * r.gm) / yMax, orders: r.orders, gm: r.gm.toFixed(1), name: r.region })),
+            L, R, T, B,
+        };
+    }
+
+    get rBars() {
+        const regs = this.rRegions.slice(0, 10);
+        const max = Math.max(1, ...regs.map((r) => r.orders));
+        return regs.map((r) => ({ ...r, pct: (r.orders / max) * 100 }));
+    }
+
+    get rTiles() {
+        const rows = this.rRows;
+        const level = this.state.rFilter.level;
+        const revenue = rows.reduce((s, o) => s + o.amount, 0);
+        const quotes = rows.filter((o) => o.status === 'quote').length;
+        const confirmed = rows.filter((o) => o.status === 'confirmed' || o.status === 'completed').length;
+        const regs = this.rRegions;
+        const top = regs.find((r) => r.region !== 'Unknown region');
+        const placed = rows.filter((o) => this.regionOf(o.pickup, level) !== 'Unknown region').length;
+        return {
+            regions: regs.length, orders: rows.length,
+            placedPct: rows.length ? (placed / rows.length) * 100 : 0, notPlaced: rows.length - placed,
+            revenue, margin: revenue, gm: revenue ? 100 : 0,
+            confirmed, quotes, conv: quotes + confirmed ? (confirmed / (quotes + confirmed)) * 100 : 0,
+            top: top ? top.region : '—', topOrders: top ? top.orders : 0,
+        };
+    }
+
     // ── Reports > Order Graphs: orders per day by status (stacked area), or one line per staff when split ──
     async fetchReportGraphs() {
         const orders = await this.orm.searchRead('transporters.order', [],
@@ -1934,7 +2272,14 @@ export class TransportersShell extends Component {
     // Tiles: count of orders in each status, shown as a dash when there are none.
     get gTiles() {
         const rows = this.gRows;
-        return this.graphStatusOptions.map((o) => {
+        // Four tiles as in the reference: Quotes, Reserved, Confirmed, Jobs Done.
+        const tiles = [
+            { key: 'quote', label: 'Quotes', states: ['quote'] },
+            { key: 'unconfirmed', label: 'Reserved', states: ['unconfirmed'] },
+            { key: 'confirmed', label: 'Confirmed', states: ['confirmed'] },
+            { key: 'completed', label: 'Jobs Done', states: ['completed'] },
+        ];
+        return tiles.map((o) => {
             const n = rows.filter((r) => o.states.includes(r.status)).length;
             return { key: o.key, label: o.label, text: n ? String(n) : '—' };
         });
@@ -1977,11 +2322,26 @@ export class TransportersShell extends Component {
         });
         const splitLines = series.filter((s) => !s.stacked).map((s) => ({ key: s.key, label: s.label, color: s.color, area: '', line: `M ${pts(s.vals).join(' L ')}` }));
         const yTicks = [0, 1, 2, 3].map((k) => ({ key: k, y: y((yMax * k) / 3), label: String(Math.round((yMax * k) / 3)) }));
-        const step = Math.max(1, Math.ceil(n / 31));
-        const xLabels = days.map((d, i) => ({ key: i, x: x(i), label: `${new Date(d.split('-')[0], d.split('-')[1] - 1, d.split('-')[2]).toLocaleString('en-US', { month: 'short' })} ${Number(d.split('-')[2])}` })).filter((_, i) => i % step === 0);
+        const xLabels = days.map((d, i) => ({ key: i, x: x(i), label: `${new Date(d.split('-')[0], d.split('-')[1] - 1, d.split('-')[2]).toLocaleString('en-US', { month: 'short' })} ${Number(d.split('-')[2])}` }));
         const totals = days.map((_, i) => tops[i]);
-        const valueLabels = f.separate ? [] : totals.map((v, i) => ({ key: i, x: x(i), y: y(v) - 8, text: f.display === 'value' ? this.formatAmount(v) : String(v) }));
-        return { W, H, L, yTicks, xLabels, areas: [...areas, ...splitLines], valueLabels, hasSeries: series.length > 0 };
+        const valueLabels = f.separate ? [] : totals.map((v, i) => ({ key: i, x: x(i), y: y(v), text: f.display === 'value' ? this.formatAmount(v) : String(v) }));
+        // Split mode draws one line per staff only; stacked mode draws the filled areas.
+        // Combining both produced two entries per staff, which Owl rejects as duplicate keys.
+        const colW = pw / Math.max(1, n);
+        const dayLabel = (d) => { const p = d.split('-'); return new Date(p[0], p[1] - 1, p[2]).toLocaleString('en-US', { month: 'short' }) + ' ' + Number(p[2]); };
+        // Tooltip lists the statuses ticked in the filter, in filter order.
+        const tipRows = this.graphStatusOptions.filter((o) => f.statuses.includes(o.key)).map((o) => ({
+            key: o.key, label: o.label, color: o.color, states: o.states,
+            vals: days.map((d) => rows.filter((r) => this.ymd(r.created) === d && o.states.includes(r.status)).reduce((s, r) => s + valueOf(r), 0)),
+        }));
+        const dayCols = days.map((d, i) => {
+            const tipX = x(i) > 460 ? x(i) - 140 : x(i) + 12;
+            const tipY = T + 8;
+            const fmtV = (v) => (f.display === 'value' ? this.formatAmount(v) : String(v));
+            return { key: i, x: x(i) - colW / 2, w: colW, xc: x(i), date: dayLabel(d), tipX, tipY, h: 30 + tipRows.length * 22 + 6,
+                rows: tipRows.map((s, k) => ({ key: k, label: s.label, color: s.color, value: fmtV(s.vals[i]), cx: tipX + 12, cy: tipY + 34 + k * 22, vx: tipX + 118 })) };
+        });
+        return { W, H, L, T, yTicks, xLabels, areas: f.separate ? splitLines : areas, valueLabels, dayCols, hasSeries: series.length > 0 };
     }
     // Axis ticks 0.0 to 1.0 in steps of 0.1.
     get pipeTicks() { return Array.from({ length: 11 }, (_, i) => ({ key: i, pos: i * 10, label: (i / 10).toFixed(1) })); }
