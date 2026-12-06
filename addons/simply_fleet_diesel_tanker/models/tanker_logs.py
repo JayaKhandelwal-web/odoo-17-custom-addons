@@ -64,6 +64,11 @@ class SimplyFleetTankerRefill(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            # Vendor and cost must be recorded for every new refill (older records may lack them).
+            if not (vals.get('vendor') or '').strip():
+                raise UserError("Vendor is required for a tanker refill.")
+            if not (vals.get('cost') or 0) > 0:
+                raise UserError("Cost is required for a tanker refill - please enter the amount paid.")
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('simply.fleet.tanker.refill') or 'New'
 

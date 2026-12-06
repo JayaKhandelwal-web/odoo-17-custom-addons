@@ -241,11 +241,11 @@ class SfRefillLogView extends Component {
                 <span class="sf-tk-full-hint">Tick this when the tanker was filled right up. It will show as full, and any shortfall against the balance is noted as the gap.</span>
             </div>
             <div class="sf-form-field">
-                <label class="sf-form-label">Vendor <span class="sf-form-unit">(optional)</span></label>
+                <label class="sf-form-label">Vendor <span class="sf-tk-required">*</span></label>
                 <input type="text" class="sf-form-input" t-att-value="state.form.vendor" t-on-input="onVendorInput"/>
             </div>
             <div class="sf-form-field">
-                <label class="sf-form-label">Cost <span class="sf-form-unit">(₹, optional)</span></label>
+                <label class="sf-form-label">Cost <span class="sf-form-unit">(₹)</span> <span class="sf-tk-required">*</span></label>
                 <input type="number" class="sf-form-input" min="0" step="0.01" t-att-value="state.form.cost" t-on-input="onCostInput"/>
             </div>
             <div class="sf-form-field">
@@ -515,6 +515,8 @@ class SfRefillLogView extends Component {
         const f = this.state.form;
         if (!f.tanker_id)          { this.notification.add("Please select a tanker.", { type: "warning" }); return; }
         if (!f.quantity || f.quantity <= 0) { this.notification.add("Please enter a valid refill quantity.", { type: "warning" }); return; }
+        if (!(f.vendor || "").trim()) { this.notification.add("Please enter the vendor.", { type: "warning" }); return; }
+        if (!(parseFloat(f.cost) > 0)) { this.notification.add("Please enter the cost (amount paid).", { type: "warning" }); return; }
         if (this.overBalance) { this.notification.add("The refill quantity cannot be more than the balance left to fill (" + this.fmtL(f.balance_quantity) + ").", { type: "warning" }); return; }
         if (!this.state.resId && !(f.attachments && f.attachments.length)) {
             this.notification.add("Please add at least one attachment (bill / receipt) for the refill.", { type: "warning" });
