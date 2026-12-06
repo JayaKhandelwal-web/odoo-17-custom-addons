@@ -137,7 +137,7 @@ class SfIntegrationsFormView extends Component {
         </t>
 
         <t t-if="!filteredTelematics.length and !filteredFuelCards.length">
-            <div class="sf-loading">No integrations match your search.</div>
+            <div class="sf-empty">No integrations match your search.</div>
         </t>
 
         <div class="sf-int-footer">

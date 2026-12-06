@@ -11,7 +11,9 @@ import { registry } from "@web/core/registry";
 
 const SAVE_ROUTE = /\/web\/dataset\/call_kw\/(simply\.fleet\.[\w.]+)\/(create|write|unlink|web_save)\b/;
 const OWN_OVERLAY_ROOTS = "#sf_fillup_form_root, #sf_mileage_form_root, #sf_expense_form_root";
+const BACKGROUND_ROUTE = /\/(longpolling|websocket|bus)\b|\/mail\/(poll|init_messaging)|service-worker/;
 const SHOW_AFTER_MS = 250;
+const IDLE_HIDE_MS = 2500;
 const MAX_MS = 60000;
 
 const sfBusySpinner = {
@@ -41,9 +43,17 @@ const sfBusySpinner = {
             guardTimer = setTimeout(hide, MAX_MS);
         };
 
+        /* Every real server call that is in flight (background polling does not count). */
+        const inflight = new Set();
         env.bus.addEventListener("RPC:REQUEST", (ev) => {
             const { data, url } = ev.detail || {};
-            if (!data || !SAVE_ROUTE.test(url || "")) {
+            if (!data) {
+                return;
+            }
+            if (!BACKGROUND_ROUTE.test(url || "")) {
+                inflight.add(data.id);
+            }
+            if (!SAVE_ROUTE.test(url || "")) {
                 return;
             }
             pending.add(data.id);
@@ -53,10 +63,31 @@ const sfBusySpinner = {
         });
         env.bus.addEventListener("RPC:RESPONSE", (ev) => {
             const { data } = ev.detail || {};
-            if (data && pending.delete(data.id) && !pending.size) {
+            if (!data) {
+                return;
+            }
+            inflight.delete(data.id);
+            if (pending.delete(data.id) && !pending.size) {
                 hide();
             }
         });
+
+        /* A "Loading" spinner is only meant for a page that is really loading. If one stays on
+           screen while nothing is being fetched (a load that failed or never finished), hide it. */
+        let idleSince = null;
+        setInterval(() => {
+            const els = document.querySelectorAll(".sf-loading");
+            if (!els.length || inflight.size) {
+                idleSince = null;
+                els.forEach((el) => el.classList.remove("sf-loading-idle"));
+                return;
+            }
+            if (idleSince === null) {
+                idleSince = Date.now();
+            } else if (Date.now() - idleSince >= IDLE_HIDE_MS) {
+                els.forEach((el) => el.classList.add("sf-loading-idle"));
+            }
+        }, 1000);
     },
 };
 

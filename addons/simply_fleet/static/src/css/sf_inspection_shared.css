@@ -24556,3 +24556,13 @@ body.knk_night_mode .sf-busy-spinner {
    floating-label box, so on the phone the label sat on top of the text). */
 #sf_fillup_form_root .sf-fu-history { grid-column: 1 / -1; }
 #sf_fillup_form_root .sf-fu-history-title { font-weight: 600; font-size: 13px; color: #112b3c; margin-bottom: 4px; }
+
+/* The page-loading circle only appears once a load has really taken a moment (about a third of a
+   second), so quick page changes do not flash it. sf_busy_spinner.js adds .sf-loading-idle to hide
+   one that is left on screen while nothing is being loaded. */
+@keyframes sf-fade-in { to { opacity: 1; } }
+.sf-loading {
+    opacity: 0;
+    animation: sf-fade-in 0.01s linear 0.35s forwards;
+}
+.sf-loading.sf-loading-idle { display: none !important; }
