@@ -8612,6 +8612,30 @@
             '<span class="sf-sb-profile-name"></span>' +
             '<span class="sf-sb-profile-badge">' + roleLabel + '</span>';
         profile.querySelector('.sf-sb-profile-name').textContent = userName;
+        /* Show the person's own photo in the circle when their Odoo profile has one; otherwise
+           the plain person icon stays. */
+        (function () {
+            var uid = _si.uid;
+            if (!uid) { return; }
+            fetch('/web/dataset/call_kw/res.users/search_count', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: {
+                    model: 'res.users', method: 'search_count',
+                    args: [[['id', '=', uid], ['image_1920', '!=', false]]], kwargs: {},
+                } }),
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (!res || !res.result) { return; }
+                var av = profile.querySelector('.sf-sb-profile-avatar');
+                if (!av) { return; }
+                var img = document.createElement('img');
+                img.className = 'sf-sb-profile-photo';
+                img.alt = userName;
+                img.src = '/web/image?model=res.users&field=avatar_128&id=' + uid;
+                av.innerHTML = '';
+                av.appendChild(img);
+            }).catch(function () { /* keep the icon */ });
+        })();
         sb.appendChild(profile);
 
         /* ── Nav ── */

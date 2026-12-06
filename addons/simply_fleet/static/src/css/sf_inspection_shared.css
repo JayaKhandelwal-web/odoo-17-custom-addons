@@ -24574,3 +24574,7 @@ body.knk_night_mode .sf-busy-spinner {
     position: fixed; inset: 0; z-index: 100000; pointer-events: none;
     display: flex; align-items: center; justify-content: center;
 }
+
+/* Profile photo inside the drawer's avatar circle */
+#sf-nav-sidebar .sf-sb-profile-avatar { overflow: hidden; }
+#sf-nav-sidebar .sf-sb-profile-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
