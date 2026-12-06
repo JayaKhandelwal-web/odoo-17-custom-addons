@@ -493,7 +493,7 @@ class SfFillupFormView extends Component {
                             <div class="sf-mob-attach-row sf-mob-only">
                                 <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
                                     <span class="sf-mob-attach-wrap" t-att-class="att.pending ? 'sf-att-pending' : ''">
-                                        <img class="sf-mob-attach-thumb" t-att-src="this.attachmentSrc(att)" t-att-alt="att.name" t-on-click="() => this.onViewAttachment(att)"/>
+                                        <img class="sf-mob-attach-thumb" t-att-src="this.attachmentThumb(att)" t-att-alt="att.name" t-on-click="() => this.onViewAttachment(att)"/>
                                         <span class="sf-att-pending-tag" t-if="att.pending">Uploading&#8230;</span>
                                     </span>
                                 </t>
@@ -1694,6 +1694,10 @@ class SfFillupFormView extends Component {
        ir.attachment id, so the image is fetched from /web/image. */
     attachmentSrc(att) {
         return (att.isNew || att.pending) ? att.data : `/web/image/${att.id}`;
+    }
+    /* Small preview for the thumbnail row; the full-size photo is only loaded when it is tapped. */
+    attachmentThumb(att) {
+        return (att.isNew || att.pending) ? att.data : `/web/image/${att.id}/256x256`;
     }
     onViewAttachment(att) {
         this.state.viewingAttachment = att;

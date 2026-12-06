@@ -1805,7 +1805,8 @@ class SfFillupShellView extends Component {
             id: a.id,
             name: a.name,
             url: `/web/content/${a.id}?download=true`,
-            thumbUrl: `/web/image/${a.id}`,
+            thumbUrl: `/web/image/${a.id}/256x256`,
+            fullUrl: `/web/image/${a.id}`,
         }));
         try {
             const pend = await this.uploadQueue.getPending("simply.fleet.fuel.log", id);
@@ -1845,7 +1846,7 @@ class SfFillupShellView extends Component {
         };
     }
     onOpenAttachment(att) {
-        this.state.imageViewer = { name: att.name, src: att.thumbUrl, downloadUrl: att.url, zoom: 1, rotate: 0 };
+        this.state.imageViewer = { name: att.name, src: att.fullUrl || att.thumbUrl, downloadUrl: att.url, zoom: 1, rotate: 0 };
     }
     onCloseImageViewer() {
         this.state.imageViewer = null;
