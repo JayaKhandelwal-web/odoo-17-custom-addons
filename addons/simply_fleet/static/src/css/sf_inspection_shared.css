@@ -17835,6 +17835,11 @@ body.knk_night_mode .sf-log-detail-edit-btn:hover {
     #sf_fillup_form_root .sf-form-field.sf-mob-odo-has-hint:has(.sf-mob-odo-suffix) {
         margin-bottom: 80px;
     }
+    /* Just the "Last Odo" line (up to 3 lines on a narrow phone): 56px is enough, so there
+       is no big empty gap before Partial Tank. The full 80px stays for the warning case. */
+    #sf_fillup_form_root .sf-form-field.sf-mob-odo-has-hint:not(.sf-mob-odo-warn):has(.sf-mob-odo-suffix) {
+        margin-bottom: 56px;
+    }
     #sf_fillup_form_root .sf-odo-hint-below {
         position: absolute;
         top: 100%;
@@ -24546,3 +24551,8 @@ body.knk_night_mode .sf-busy-spinner {
     border-color: rgba(255, 255, 255, 0.2);
     border-top-color: #94a2c7;
 }
+
+/* Fill-up form: "Change history" is a plain heading above its text (it used to be a
+   floating-label box, so on the phone the label sat on top of the text). */
+#sf_fillup_form_root .sf-fu-history { grid-column: 1 / -1; }
+#sf_fillup_form_root .sf-fu-history-title { font-weight: 600; font-size: 13px; color: #112b3c; margin-bottom: 4px; }

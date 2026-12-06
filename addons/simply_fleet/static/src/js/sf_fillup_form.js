@@ -208,7 +208,7 @@ class SfFillupFormView extends Component {
                             <input type="time" class="sf-form-input sf-time-native" t-att-value="timeValue" t-on-change="onTimeChange"/>
                         </div>
 
-                        <div class="sf-form-field" t-att-class="(state.form.previous_odometer or showHighOdometerWarning) ? 'sf-mob-odo-has-hint' : ''">
+                        <div class="sf-form-field" t-att-class="(state.form.previous_odometer or showHighOdometerWarning) ? ('sf-mob-odo-has-hint' + (showHighOdometerWarning ? ' sf-mob-odo-warn' : '')) : ''">
                             <label class="sf-form-label"><t t-esc="state.entryMode === 'trip' ? 'Trip Distance' : 'Odometer'"/></label>
                             <div class="sf-input-suffix-wrap">
                                 <t t-if="state.entryMode === 'trip'">
@@ -410,7 +410,6 @@ class SfFillupFormView extends Component {
                                 <input class="sf-form-input" type="text" placeholder="Filling Station" t-att-value="state.form.filling_station" t-on-input="(ev) => this.onField('filling_station', ev.target.value)"/>
                             </t>
                         </div>
-                        <div class="sf-mob-filling-hint sf-mob-only">Filling station names are automatically filled in the paid version.</div>
 
                         <div class="sf-form-field sf-desktop-only">
                             <label class="sf-form-label">Transaction Type</label>
@@ -523,8 +522,8 @@ class SfFillupFormView extends Component {
                             </t>
                         </div>
                         <t t-if="state.resId and state.history.count">
-                        <div class="sf-form-field sf-form-field-span2 sf-fu-history">
-                            <label class="sf-form-label">Change history (<t t-esc="state.history.count"/> change<t t-if="state.history.count !== 1">s</t> made so far)</label>
+                        <div class="sf-form-field-span2 sf-fu-history">
+                            <div class="sf-fu-history-title">Change history (<t t-esc="state.history.count"/> change<t t-if="state.history.count !== 1">s</t> made so far)</div>
                             <t t-foreach="state.history.entries" t-as="h" t-key="h_index">
                                 <div class="sf-fu-history-item">
                                     <div class="sf-fu-history-head"><b><t t-esc="h.who"/></b> &#183; <t t-esc="h.when"/></div>
@@ -535,9 +534,9 @@ class SfFillupFormView extends Component {
                             </t>
                         </div>
                         </t>
-                        <div class="sf-form-field sf-form-field-span2" t-if="state.resId and !state.history.count">
-                            <label class="sf-form-label">Change history</label>
-                            <div class="sf-task-recurring-hint">No changes made since this entry was created.</div>
+                        <div class="sf-form-field-span2 sf-fu-history" t-if="state.resId and !state.history.count">
+                            <div class="sf-fu-history-title">Change history</div>
+                            <div class="sf-task-recurring-hint" style="margin-left:0;">No changes made since this entry was created.</div>
                         </div>
                         </div>
                     </div>
