@@ -533,6 +533,11 @@ class SimplyFleetFuelLog(models.Model):
             initial_odometer = vehicle.initial_odometer if vehicle.initial_odometer else 0.0
 
             previous_reading = initial_odometer
+            # Single-fuel vehicles: fuel and distance of the partial fill-ups since the last full
+            # tank. A full tank's efficiency covers everything since the previous full tank
+            # (same rule as _compute_mileage), not just the distance since the previous entry.
+            pending_fuel = 0.0
+            pending_distance = 0.0
 
             # Dual-fuel vehicles: efficiency is per fuel (shared helper with the ORM compute)
             per_fuel = self._is_per_fuel_vehicle(vehicle)
@@ -547,6 +552,7 @@ class SimplyFleetFuelLog(models.Model):
                     # This resets the chain for this entry
                     distance_travelled = 0.0
                     mileage = 0.0
+                    pending_fuel = pending_distance = 0.0
 
                     # Update the record
                     self.env.cr.execute("""
@@ -569,9 +575,22 @@ class SimplyFleetFuelLog(models.Model):
                     mileage = 0.0
                     if per_fuel:
                         mileage = fuel_mileage.get(log.id, 0.0)
-                    elif (log.fill_type == 'full' or log.fuel_type == 'petrol') and log.liters and log.liters > 0 and distance_travelled > 0 \
-                            and not log.missed_previous_fillup:
-                        mileage = distance_travelled / log.liters
+                    else:
+                        liters = log.liters or 0.0
+                        if log.fill_type == 'full':
+                            total_fuel = liters + pending_fuel
+                            total_distance = distance_travelled + pending_distance
+                            if not log.missed_previous_fillup and total_fuel > 0 and total_distance > 0:
+                                mileage = total_distance / total_fuel
+                            pending_fuel = pending_distance = 0.0
+                        else:
+                            # Partial fill-up: petrol still gets an average of its own;
+                            # every partial adds to the next full tank's figures.
+                            if (log.fuel_type == 'petrol' and not log.missed_previous_fillup
+                                    and liters > 0 and distance_travelled > 0):
+                                mileage = distance_travelled / liters
+                            pending_fuel += liters
+                            pending_distance += distance_travelled
 
                     # Update all fields at once with direct SQL
                     fuel_distance = fuel_distance_map.get(log.id, 0.0) if per_fuel else distance_travelled

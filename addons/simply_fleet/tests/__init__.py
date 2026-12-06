@@ -7,3 +7,4 @@ from . import test_vehicle_type_seed
 from . import test_fuel_log_dual_fuel
 from . import test_vehicle_unique
 from . import test_fuel_log_protection
+from . import test_fuel_log_partial_mileage
