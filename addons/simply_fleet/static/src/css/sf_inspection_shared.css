@@ -24520,3 +24520,29 @@ body.knk_night_mode #sf_mileage_form_root .sf-saving-overlay,
 body.knk_night_mode #sf_expense_form_root .sf-saving-overlay {
     background: rgba(0, 0, 0, 0.4);
 }
+
+/* Shared busy overlay (sf_busy_spinner.js): dims the page and shows a rotating circle
+   in the middle while a Simply Fleet record is being saved. */
+.sf-busy-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.5);
+}
+.sf-busy-spinner {
+    box-sizing: border-box;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 4px solid rgba(17, 43, 60, 0.15);
+    border-top-color: #112b3c;
+    animation: sf-spin 0.8s linear infinite;
+}
+body.knk_night_mode .sf-busy-overlay { background: rgba(0, 0, 0, 0.4); }
+body.knk_night_mode .sf-busy-spinner {
+    border-color: rgba(255, 255, 255, 0.2);
+    border-top-color: #94a2c7;
+}

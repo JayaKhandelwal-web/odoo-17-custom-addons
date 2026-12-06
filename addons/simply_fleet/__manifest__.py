@@ -1,6 +1,6 @@
 {
     'name': 'Simply Fleet',
-    'version': '17.0.1.0.107',
+    'version': '17.0.1.0.108',
     'category': 'Fleet',
     'summary': 'Vehicle Fleet Management System with Advanced Document Tracking',
     'sequence': 1,
@@ -115,6 +115,7 @@
         'web.assets_backend': [
             '/simply_fleet/static/src/css/sf_force_light.css',
             '/simply_fleet/static/src/js/sf_force_light.js',
+            '/simply_fleet/static/src/js/sf_busy_spinner.js',
             '/simply_fleet/static/src/css/mobile_styles.css',
             '/simply_fleet/static/src/css/vehicle_kanban.css',
             '/simply_fleet/static/src/css/inspection_kanban.css',
