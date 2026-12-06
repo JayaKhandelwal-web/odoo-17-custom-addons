@@ -14,6 +14,7 @@ const OWN_OVERLAY_ROOTS = "#sf_fillup_form_root, #sf_mileage_form_root, #sf_expe
 const BACKGROUND_ROUTE = /\/(longpolling|websocket|bus)\b|\/mail\/(poll|init_messaging)|service-worker/;
 const SHOW_AFTER_MS = 250;
 const IDLE_HIDE_MS = 2500;
+const GLOBAL_SHOW_AFTER_MS = 500;
 const MAX_MS = 60000;
 
 const sfBusySpinner = {
@@ -57,6 +58,32 @@ const sfBusySpinner = {
 
         /* Every real server call that is in flight (background polling does not count). */
         const inflight = new Set();
+        /* Whole Odoo: Odoo's corner "Loading" box is hidden everywhere, so any server call that takes
+           longer than a moment shows the same centred circle (no dimming, clicks still work). */
+        let globalEl = null;
+        let globalTimer = null;
+        const syncGlobal = () => {
+            if (inflight.size) {
+                if (!globalEl && !globalTimer) {
+                    globalTimer = setTimeout(() => {
+                        globalTimer = null;
+                        if (inflight.size && !globalEl && !overlay) {
+                            globalEl = document.createElement("div");
+                            globalEl.className = "sf-global-spinner";
+                            globalEl.innerHTML = '<div class="sf-busy-spinner"></div>';
+                            document.body.appendChild(globalEl);
+                        }
+                    }, GLOBAL_SHOW_AFTER_MS);
+                }
+            } else {
+                clearTimeout(globalTimer);
+                globalTimer = null;
+                if (globalEl) {
+                    globalEl.remove();
+                    globalEl = null;
+                }
+            }
+        };
         env.bus.addEventListener("RPC:REQUEST", (ev) => {
             const { data, url } = ev.detail || {};
             if (!data) {
@@ -65,6 +92,7 @@ const sfBusySpinner = {
             markSfScreen();
             if (!BACKGROUND_ROUTE.test(url || "")) {
                 inflight.add(data.id);
+                syncGlobal();
             }
             if (!SAVE_ROUTE.test(url || "")) {
                 return;
@@ -80,6 +108,7 @@ const sfBusySpinner = {
                 return;
             }
             inflight.delete(data.id);
+            syncGlobal();
             if (pending.delete(data.id) && !pending.size) {
                 hide();
             }

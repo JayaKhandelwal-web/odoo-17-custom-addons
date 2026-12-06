@@ -24568,4 +24568,9 @@ body.knk_night_mode .sf-busy-spinner {
 .sf-loading.sf-loading-idle { display: none !important; }
 
 /* Odoo's own corner "Loading" box is not shown on Simply Fleet screens (the centred circle is used). */
-body.sf-screen-active .o_loading_indicator { display: none !important; }
+/* Whole Odoo: the corner "Loading" box is replaced everywhere by the centred circle. */
+.o_loading_indicator { display: none !important; }
+.sf-global-spinner {
+    position: fixed; inset: 0; z-index: 100000; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+}
