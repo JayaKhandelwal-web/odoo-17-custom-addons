@@ -21,6 +21,7 @@ from . import ir_attachment_compress
 from . import odometer_photo_viewer
 from . import task_photo_wizard
 from . import mileage
+from . import mileage_import
 from . import trip
 from . import trip_expense
 from . import trip_income

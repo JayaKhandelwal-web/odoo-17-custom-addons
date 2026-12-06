@@ -24,6 +24,10 @@ function sfCalYearOptions(centerYear) {
 class SfMileageFormView extends Component {
     static components = {};
 
+    get commentsPlaceholder() {
+        return window.innerWidth < 768 ? "Add comments..." : "Comments";
+    }
+
     static template = xml`
 <div class="sf-inspection-page" id="sf_mileage_form_root">
     <div class="sf-hdr">
@@ -211,7 +215,7 @@ class SfMileageFormView extends Component {
                         <label class="sf-form-label">Starting Odo</label>
                         <div class="sf-input-suffix-wrap">
                             <input class="sf-form-input" t-att-class="((state.attemptedSave and !state.form.showDistanceInput and !state.form.start_km) or startOdoConflictMessage) ? 'sf-input-invalid' : ''" type="number" placeholder="Starting Odo" t-att-value="state.form.start_km" t-att-disabled="state.form.showDistanceInput" t-on-input="(ev) => this.onField('start_km', ev.target.value)"/>
-                            <span class="sf-input-suffix">Kilometers</span>
+                            <span class="sf-input-suffix"><span class="sf-desktop-only">Km</span><span class="sf-mob-only">Kilometers</span></span>
                         </div>
                         <t t-if="lastOdoHint and !state.form.showDistanceInput and !state.resId">
                             <div class="sf-task-recurring-hint" style="margin-left:0;"><t t-esc="lastOdoHint"/></div>
@@ -230,7 +234,7 @@ class SfMileageFormView extends Component {
                         <label class="sf-form-label">Ending Odo</label>
                         <div class="sf-input-suffix-wrap">
                             <input class="sf-form-input" t-att-class="odometerConflictMessage ? 'sf-input-invalid' : ''" type="number" placeholder="Ending Odo" t-att-value="state.form.end_km" t-att-disabled="state.form.showDistanceInput" t-on-input="(ev) => this.onField('end_km', ev.target.value)"/>
-                            <span class="sf-input-suffix">Kilometers</span>
+                            <span class="sf-input-suffix"><span class="sf-desktop-only">Km</span><span class="sf-mob-only">Kilometers</span></span>
                         </div>
                         <!-- Editing an existing (non-distance) record shows the
                              "Last Odo" hint/warning here instead of under
@@ -258,7 +262,7 @@ class SfMileageFormView extends Component {
                         <label class="sf-form-label">Distance</label>
                         <div class="sf-input-suffix-wrap">
                             <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.distance ? 'sf-input-invalid' : ''" type="number" placeholder="Distance" t-att-value="state.form.distance" t-on-input="onDistanceChange"/>
-                            <span class="sf-input-suffix">Kilometers</span>
+                            <span class="sf-input-suffix"><span class="sf-desktop-only">Km</span><span class="sf-mob-only">Kilometers</span></span>
                         </div>
                         <t t-if="lastOdoHint">
                             <div class="sf-task-recurring-hint" style="margin-left:0;"><t t-esc="lastOdoHint"/></div>
@@ -276,8 +280,8 @@ class SfMileageFormView extends Component {
             <div class="sf-mob-section-card">
             <div class="sf-mob-section-title sf-mob-only">Comments</div>
                 <div class="sf-form-field sf-mileage-comments-field">
-                    <label class="sf-form-label">Add comments...</label>
-                    <textarea class="sf-form-textarea" placeholder="Add comments..." t-on-input="(ev) => this.onField('comments', ev.target.value)"><t t-esc="state.form.comments"/></textarea>
+                    <label class="sf-form-label"><span class="sf-desktop-only">Comments</span><span class="sf-mob-only">Add comments...</span></label>
+                    <textarea class="sf-form-textarea" t-att-placeholder="commentsPlaceholder" t-on-input="(ev) => this.onField('comments', ev.target.value)"><t t-esc="state.form.comments"/></textarea>
                 </div>
             </div>
         </div>

@@ -150,7 +150,16 @@ class SfMileageShellView extends Component {
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
                 More Filters
             </button>
-            <button class="sf-morebtn">&#8942;</button>
+            <div class="sf-more-menu-wrap">
+                <button class="sf-morebtn" t-on-click.stop="onToggleMoreMenu" aria-label="More options">&#8942;</button>
+                <t t-if="state.showMoreMenu">
+                    <div class="sf-more-menu" t-on-click.stop="() => {}">
+                        <button class="sf-more-menu-item" t-on-click="onExportPdf">Export PDF</button>
+                        <button class="sf-more-menu-item" t-on-click="onExportCsv">Export CSV</button>
+                        <button class="sf-more-menu-item" t-on-click="onOpenImport">Import</button>
+                    </div>
+                </t>
+            </div>
             </t>
         </div>
 
@@ -364,6 +373,50 @@ class SfMileageShellView extends Component {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         <span>Add</span>
     </button>
+
+    <!-- ═══════════════ IMPORT MODAL ═══════════════ -->
+    <t t-if="state.showImport">
+        <div class="sf-confirm-overlay" t-on-click="onCloseImport">
+            <div class="sf-confirm-dialog sf-import-box" t-on-click.stop="() => {}">
+                <span class="sf-confirm-close" t-on-click="onCloseImport">&#10005;</span>
+                <div class="sf-import-title">Import Daily Mileage</div>
+                <div class="sf-import-help">
+                    Upload a CSV file with the columns <b>Vehicle, Entered By, Date, Starting Odo, Ending Odo, Comments</b>
+                    (or <b>Distance</b> instead of the two odometer columns). Dates look like 2026-12-31 or 31-12-2026.
+                    Nothing is saved unless every row is valid.
+                </div>
+                <div class="sf-import-actions">
+                    <button class="sf-confirm-btn-no" t-on-click="onDownloadSample">Download sample</button>
+                    <label class="sf-confirm-btn-no sf-import-file-btn">
+                        Choose file
+                        <input type="file" accept=".csv" style="display:none" t-on-change="onImportFile"/>
+                    </label>
+                    <span class="sf-import-filename"><t t-esc="state.importFileName or 'No file chosen'"/></span>
+                </div>
+                <t t-if="state.importBusy"><div class="sf-import-msg">Checking&#8230;</div></t>
+                <t t-if="state.importError"><div class="sf-import-msg sf-import-err"><t t-esc="state.importError"/></div></t>
+                <t t-if="state.importResult">
+                    <t t-if="state.importResult.error_count">
+                        <div class="sf-import-msg sf-import-err">
+                            <t t-esc="state.importResult.error_count"/> of <t t-esc="state.importResult.total"/> rows have a problem — nothing was imported:
+                            <ul>
+                                <t t-foreach="state.importResult.errors" t-as="er" t-key="er.line">
+                                    <li>Line <t t-esc="er.line"/>: <t t-esc="er.message"/></li>
+                                </t>
+                            </ul>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-import-msg sf-import-ok"><t t-esc="state.importResult.total"/> <t t-esc="state.importResult.total === 1 ? 'row is' : 'rows are'"/> valid and ready to import.</div>
+                    </t>
+                </t>
+                <div class="sf-confirm-actions">
+                    <button class="sf-confirm-btn-no" t-on-click="onCloseImport">Cancel</button>
+                    <button class="sf-confirm-btn-yes" t-att-disabled="!state.importResult or state.importResult.error_count or state.importBusy" t-on-click="onConfirmImport">Import</button>
+                </div>
+            </div>
+        </div>
+    </t>
 
     <!-- ═══════════════ DELETE CONFIRM MODAL (single record) ═══════════════ -->
     <t t-if="state.showDeleteConfirm">
@@ -665,6 +718,13 @@ class SfMileageShellView extends Component {
             sortAsc: false,
             selectedIds: [],
             showDeleteSelectedConfirm: false,
+            showMoreMenu: false,
+            showImport: false,
+            importFileName: "",
+            importFileB64: "",
+            importBusy: false,
+            importError: "",
+            importResult: null,
 
             detail: null,
             detailSelectedId: false,
@@ -946,12 +1006,116 @@ class SfMileageShellView extends Component {
         this.state.showVehicleDropdown = false;
     }
     onGlobalDropdownClick(ev) {
+        this.state.showMoreMenu = false;
         if (!ev.target.closest(".sf-dd-wrap")) {
             this.state.showGroupDropdown = false;
             this.state.showVehicleDropdown = false;
         }
         if (!ev.target.closest(".sf-cal-wrap")) {
             this.state.openCalendarField = null;
+        }
+    }
+
+
+    /* ── ⋮ menu: Export PDF / Export CSV / Import ─────────────────── */
+    onToggleMoreMenu() { this.state.showMoreMenu = !this.state.showMoreMenu; }
+
+    _exportRows() {
+        return this.filtered.map(r => [
+            r.vehicle_name === "-" ? "" : r.vehicle_name,
+            r.driver_name === "-" ? "" : r.driver_name,
+            r.date || "",
+            r.is_distance_entry ? "" : (r.start_km || ""),
+            r.is_distance_entry ? "" : (r.end_km || ""),
+            r.distance || 0,
+            r.comments || "",
+        ]);
+    }
+    onExportCsv() {
+        this.state.showMoreMenu = false;
+        const head = ["Vehicle", "Entered By", "Date", "Starting Odo", "Ending Odo", "Distance", "Comments"];
+        const esc = (v) => {
+            const t = String(v ?? "");
+            return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+        };
+        const csv = [head, ...this._exportRows()].map(r => r.map(esc).join(",")).join("\r\n");
+        const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+        this._download(blob, "daily_mileage.csv");
+    }
+    onDownloadSample() {
+        const csv = "Vehicle,Entered By,Date,Starting Odo,Ending Odo,Distance,Comments\r\n"
+            + "MP04XX1234,,2026-12-01,10000,10120,,Sample row with odometer readings\r\n"
+            + "MP04XX1234,,2026-12-02,,,85,Sample row with distance only\r\n";
+        this._download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "daily_mileage_sample.csv");
+    }
+    _download(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    onExportPdf() {
+        this.state.showMoreMenu = false;
+        const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const rows = this.filtered.map(r => `<tr><td>${esc(r.vehicle_name)}</td><td>${esc(r.driver_name)}</td><td>${esc(r.date_display)}</td><td>${esc(r.start_km_display)}</td><td>${esc(r.end_km_display)}</td><td>${esc(r.distance_display)}</td><td>${esc(r.comments || "-")}</td></tr>`).join("");
+        const html = `<!doctype html><html><head><meta charset="utf-8"><title>Daily Mileage</title>
+            <style>body{font-family:Arial,sans-serif;font-size:12px;color:#000;margin:20px}
+            h2{margin:0 0 4px}p{margin:0 0 12px;color:#555}
+            table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:5px 8px;text-align:left}
+            th{background:#f2f4f7}</style></head><body>
+            <h2>Daily Mileage</h2><p>Total distance: ${esc(this.totalDistanceDisplay)} &middot; ${this.filtered.length} entries</p>
+            <table><thead><tr><th>Vehicle</th><th>Entered By</th><th>Date</th><th>Starting Odo</th><th>Ending Odo</th><th>Distance</th><th>Comments</th></tr></thead>
+            <tbody>${rows}</tbody></table></body></html>`;
+        const frame = document.createElement("iframe");
+        frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+        document.body.appendChild(frame);
+        frame.contentDocument.open(); frame.contentDocument.write(html); frame.contentDocument.close();
+        setTimeout(() => {
+            frame.contentWindow.focus(); frame.contentWindow.print();
+            setTimeout(() => frame.remove(), 3000);
+        }, 300);
+    }
+
+    onOpenImport() {
+        this.state.showMoreMenu = false;
+        this.state.showImport = true;
+        this.state.importFileName = ""; this.state.importFileB64 = "";
+        this.state.importError = ""; this.state.importResult = null; this.state.importBusy = false;
+    }
+    onCloseImport() { this.state.showImport = false; }
+    async onImportFile(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        this.state.importFileName = file.name;
+        this.state.importError = ""; this.state.importResult = null;
+        const b64 = await new Promise((resolve, reject) => {
+            const fr = new FileReader();
+            fr.onload = () => resolve(String(fr.result).split(",")[1] || "");
+            fr.onerror = reject;
+            fr.readAsDataURL(file);
+        });
+        this.state.importFileB64 = b64;
+        await this._runImport(true);
+    }
+    async _runImport(dryRun) {
+        this.state.importBusy = true;
+        try {
+            this.state.importResult = await this.orm.call(
+                "simply.fleet.mileage", "sf_mileage_import",
+                [this.state.importFileB64, this.state.importFileName, dryRun]
+            );
+        } catch (e) {
+            this.state.importError = (e && e.data && e.data.message) || "The file could not be checked.";
+        }
+        this.state.importBusy = false;
+    }
+    async onConfirmImport() {
+        if (!this.state.importResult || this.state.importResult.error_count) return;
+        await this._runImport(false);
+        if (this.state.importResult && !this.state.importResult.error_count && this.state.importResult.created) {
+            this.state.showImport = false;
+            await this._load();
         }
     }
 

@@ -24578,3 +24578,102 @@ body.knk_night_mode .sf-busy-spinner {
 /* Profile photo inside the drawer's avatar circle */
 #sf-nav-sidebar .sf-sb-profile-avatar { overflow: hidden; }
 #sf-nav-sidebar .sf-sb-profile-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   Daily Mileage — desktop styling matched to the original Simply Fleet
+   (values measured from web.simplyfleet.app/dailymileage, Dec 2026).
+   Scoped to the two Daily Mileage screens only; mobile is untouched.
+   ═══════════════════════════════════════════════════════════════════ */
+@media (min-width: 768px) {
+    /* ── list screen ── */
+    #sf_mileage_shell_root.sf-inspection-page { font-size: 14px; color: #212529; }
+    #sf_mileage_shell_root .sf-title { font-size: 18px; font-weight: 500; color: #000; }
+    #sf_mileage_shell_root .sf-add-btn {
+        height: 32px; padding: 0 10px; min-width: 106px; font-size: 14px; font-weight: 500;
+        border-radius: 5px; border: 1px solid #205375; background: #205375; color: #fff;
+    }
+    #sf_mileage_shell_root .sf-log-list-panel {
+        background: #fff !important; border: 0 !important; border-radius: 5px !important; box-shadow: none !important;
+    }
+    #sf_mileage_shell_root .sf-fbar { background: transparent; padding: 8px 16px; gap: 12px; align-items: center; }
+    #sf_mileage_shell_root .sf-finput {
+        width: 130px; height: 32px; padding: 0 8px; font-size: 12px; font-weight: 300; color: #000;
+        border: 1px solid #d8dfe9; border-radius: 5px; background: #fff;
+    }
+    #sf_mileage_shell_root .sf-fselect {
+        height: 32px; font-size: 14px; font-weight: 300; color: #212529;
+        border: 1px solid #d8dfe9; border-radius: 5px; background: #fff;
+    }
+    #sf_mileage_shell_root .sf-morefilter-btn {
+        height: 32px; padding: 0 10px; font-size: 14px; font-weight: 500; color: #000;
+        border: 1px solid #d8dfe9; border-radius: 5px; background: #fff;
+    }
+    #sf_mileage_shell_root .sf-morebtn {
+        width: 32px; height: 32px; padding: 4px 8px; font-size: 14px; font-weight: 400; color: #000;
+        border: 1px solid #d8dfe9; border-radius: 5px; background: #fff;
+    }
+    #sf_mileage_shell_root .sf-mileage-stat-row { background: transparent; padding: 4px 16px 0; }
+    #sf_mileage_shell_root .sf-mileage-stat-label { font-size: 12px; font-weight: 300; color: #000; }
+    #sf_mileage_shell_root .sf-mileage-stat-value { font-size: 16px; font-weight: 500; color: #000; }
+    #sf_mileage_shell_root .sf-tbl { font-size: 14px; }
+    #sf_mileage_shell_root .sf-tbl thead th {
+        background: #fff !important; color: #000 !important; font-size: 14px !important; font-weight: 700 !important; height: 40px; padding: 10px 5px !important;
+    }
+    #sf_mileage_shell_root .sf-tbl tbody td {
+        color: #000 !important; font-size: 14px !important; font-weight: 400 !important; height: 42px; padding: 10px 5px !important;
+    }
+    #sf_mileage_shell_root .sf-tbl input[type=checkbox] { width: 13px; height: 13px; }
+    #sf_mileage_shell_root .sf-asset-avatar {
+        width: 20px; height: 20px; border-radius: 50%; background: #d4e5f6; border: 1px solid #009bd9; padding: 2px;
+    }
+    #sf_mileage_shell_root .sf-pg-info { font-size: 12px !important; font-weight: 300 !important; color: #999 !important; }
+    #sf_mileage_shell_root .sf-pg-sel {
+        height: 32px !important; width: 93px !important; font-size: 12px !important; color: #999 !important; border: 1px solid #d8dfe9 !important; border-radius: 5px !important; padding: 6px 10px !important;
+    }
+
+    /* ── Add / Edit form ── */
+    #sf_mileage_form_root.sf-inspection-page { font-size: 14px; color: #212529; }
+    #sf_mileage_form_root .sf-title { font-size: 18px; font-weight: 500; color: #000; }
+    #sf_mileage_form_root .sf-save-btn,
+    #sf_mileage_form_root .sf-cancel-btn {
+        width: 100px; height: 32px; padding: 0 10px; font-size: 14px; font-weight: 500; border-radius: 5px;
+    }
+    #sf_mileage_form_root .sf-save-btn { background: #205375; border: 1px solid #205375; color: #fff; }
+    #sf_mileage_form_root .sf-cancel-btn { background: #fff; border: 1px solid #d8dfe9; color: #000; }
+    #sf_mileage_form_root .sf-form-card { background: #fff !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 14px 16px; }
+    #sf_mileage_form_root .sf-form-label { font-size: 12px; font-weight: 400; color: #212529; }
+    #sf_mileage_form_root .sf-mileage-top-row .sf-form-field,
+    #sf_mileage_form_root .sf-mileage-odo-row .sf-form-field { width: 286px; flex: 0 0 286px; max-width: 286px; }
+    #sf_mileage_form_root .sf-mileage-date-field { width: 286px; max-width: 286px; }
+    #sf_mileage_form_root .sf-form-input,
+    #sf_mileage_form_root .sf-form-textarea {
+        font-size: 14px; color: #000; border: 1px solid #d8dfe9; border-radius: 5px;
+    }
+    #sf_mileage_form_root .sf-form-input { height: 34px; }
+    #sf_mileage_form_root .sf-mileage-comments-field { width: 100%; max-width: 678px; }
+    #sf_mileage_form_root .sf-mileage-comments-field .sf-form-textarea {
+        font-size: 12px; height: 34px; min-height: 34px; padding: 7px 10px;
+    }
+}
+
+/* Daily Mileage ⋮ menu + import dialog */
+#sf_mileage_shell_root .sf-more-menu-wrap { position: relative; display: inline-block; }
+#sf_mileage_shell_root .sf-more-menu {
+    position: absolute; right: 0; top: 36px; z-index: 50; min-width: 130px; padding: 4px 0;
+    background: #fff; border: 1px solid #d8dfe9; border-radius: 5px; box-shadow: 0 4px 12px rgba(0,0,0,.12);
+}
+#sf_mileage_shell_root .sf-more-menu-item {
+    display: block; width: 100%; padding: 7px 14px; border: 0; background: none; text-align: left;
+    font-size: 12px; font-weight: 400; color: #000; cursor: pointer;
+}
+#sf_mileage_shell_root .sf-more-menu-item:hover { background: #f2f4f7; }
+#sf_mileage_shell_root .sf-import-box { width: 520px; max-width: 92vw; text-align: left; display: block; padding: 22px 24px; background: #fff; border-radius: 8px; position: relative; }
+#sf_mileage_shell_root .sf-import-title { font-size: 16px; font-weight: 500; margin-bottom: 8px; color: #000; }
+#sf_mileage_shell_root .sf-import-help { font-size: 12px; color: #555; margin-bottom: 12px; line-height: 1.5; }
+#sf_mileage_shell_root .sf-import-actions { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+#sf_mileage_shell_root .sf-import-file-btn { cursor: pointer; display: inline-flex; align-items: center; }
+#sf_mileage_shell_root .sf-import-filename { font-size: 12px; color: #777; }
+#sf_mileage_shell_root .sf-import-msg { font-size: 12px; margin: 8px 0; max-height: 180px; overflow: auto; }
+#sf_mileage_shell_root .sf-import-err { color: #c0392b; }
+#sf_mileage_shell_root .sf-import-ok { color: #1e8e3e; }
+#sf_mileage_shell_root .sf-import-msg ul { margin: 6px 0 0 16px; padding: 0; }
