@@ -1789,23 +1789,24 @@ class SfFillupShellView extends Component {
             return;
         }
         this.state.detailSelectedId = id;
-        const [rec] = await this.orm.read("simply.fleet.fuel.log", [id], [
+        const bundle = await this.orm.call("simply.fleet.fuel.log", "sf_entry_bundle", [id, [
             "vehicle_id", "datetime", "odometer", "liters", "price_per_liter", "total_amount",
             "fuel_type", "fill_type", "octane", "fuel_brand", "filling_station",
             "transaction_type_id", "card_number", "driver_id", "vehicle_driver_id", "notes", "attachment_ids", "currency_id",
-        ]);
+        ]]);
+        const rec = bundle.rec;
+        if (!rec) {
+            this.state.detailSelectedId = null;
+            return;
+        }
         const currencyName = Array.isArray(rec.currency_id) ? rec.currency_id[1] : "INR";
 
-        let attachments = [];
-        if (rec.attachment_ids && rec.attachment_ids.length) {
-            const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
-            attachments = attRecs.map(a => ({
-                id: a.id,
-                name: a.name,
-                url: `/web/content/${a.id}?download=true`,
-                thumbUrl: `/web/image/${a.id}`,
-            }));
-        }
+        let attachments = bundle.attachments.map(a => ({
+            id: a.id,
+            name: a.name,
+            url: `/web/content/${a.id}?download=true`,
+            thumbUrl: `/web/image/${a.id}`,
+        }));
         try {
             const pend = await this.uploadQueue.getPending("simply.fleet.fuel.log", id);
             pend.forEach((pf, i) => attachments.push({
@@ -1813,10 +1814,7 @@ class SfFillupShellView extends Component {
             }));
         } catch (e) { /* queue unavailable */ }
 
-        let history = { count: 0, entries: [] };
-        try {
-            history = await this.orm.call("simply.fleet.fuel.log", "sf_change_history", [id]);
-        } catch (e) { /* history is informational only */ }
+        const history = bundle.history || { count: 0, entries: [] };
 
         this.state.detail = {
             id,

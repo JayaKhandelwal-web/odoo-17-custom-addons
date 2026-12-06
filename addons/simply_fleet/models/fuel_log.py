@@ -1019,6 +1019,23 @@ class SimplyFleetFuelLog(models.Model):
     }
 
     @api.model
+    def sf_entry_bundle(self, res_id, field_names):
+        """Everything the fill-up screens need to open one entry, in a single server call:
+        the record, its attachment names and its change history. (Three separate calls used to
+        run one after another, and each one costs a network round trip, which is what made
+        opening an entry feel slow on phones.)"""
+        rec = self.browse(res_id).exists()
+        if not rec:
+            return {'rec': False, 'attachments': [], 'history': {'count': 0, 'entries': []}}
+        vals = rec.read(field_names)[0]
+        attachments = [{'id': a.id, 'name': a.name} for a in rec.attachment_ids]
+        try:
+            history = self.sf_change_history(res_id)
+        except Exception:  # history is informational only
+            history = {'count': 0, 'entries': []}
+        return {'rec': vals, 'attachments': attachments, 'history': history}
+
+    @api.model
     def sf_change_history(self, res_id):
         """Edits made to one fill-up after it was created: who, when (IST) and
         what changed (old -> new). Backs the "Change history" block under the

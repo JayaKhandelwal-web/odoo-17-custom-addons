@@ -890,6 +890,14 @@ class SfFillupFormView extends Component {
     }
 
     async _load() {
+        /* Open the saved entry in the same moment as the lists below (one wait, not two). */
+        const bundleP = this.state.resId ? this.orm.call("simply.fleet.fuel.log", "sf_entry_bundle", [this.state.resId, [
+                "vehicle_id", "datetime", "station_type", "diesel_tanker_id", "filling_station", "transaction_type_id",
+                "card_number", "fuel_brand", "octane", "fuel_type", "fill_type", "missed_previous_fillup",
+                "liters", "price_per_liter", "driver_id", "vehicle_driver_id", "odometer", "previous_odometer",
+                "is_odometer_replaced", "odometer_replacement_reason", "odometer_replacement_notes",
+                "notes", "attachment_ids",
+            ]]) : null;
         const [vehicles, drivers, transactionTypes, tankers] = await Promise.all([
             this.orm.searchRead(
                 "simply.fleet.vehicle",
@@ -927,13 +935,8 @@ class SfFillupFormView extends Component {
         this.state.tankers = tankers;
 
         if (this.state.resId) {
-            const [rec] = await this.orm.read("simply.fleet.fuel.log", [this.state.resId], [
-                "vehicle_id", "datetime", "station_type", "diesel_tanker_id", "filling_station", "transaction_type_id",
-                "card_number", "fuel_brand", "octane", "fuel_type", "fill_type", "missed_previous_fillup",
-                "liters", "price_per_liter", "driver_id", "vehicle_driver_id", "odometer", "previous_odometer",
-                "is_odometer_replaced", "odometer_replacement_reason", "odometer_replacement_notes",
-                "notes", "attachment_ids",
-            ]);
+            const bundle = await bundleP;
+            const rec = bundle.rec;
             /* Editing is not allowed for inactive vehicles (same rule as the
                list screen): silently go back instead of opening the form. */
             const recVeh = this.state.vehicles.find(v => Array.isArray(rec.vehicle_id) && v.id === rec.vehicle_id[0]);
@@ -942,9 +945,7 @@ class SfFillupFormView extends Component {
                 return;
             }
             this._origDatetime = rec.datetime ? this._toLocalInput(rec.datetime) : null;
-            try {
-                this.state.history = await this.orm.call("simply.fleet.fuel.log", "sf_change_history", [this.state.resId]);
-            } catch (e) { /* history is informational only */ }
+            this.state.history = bundle.history || this.state.history;
             Object.assign(this.state.form, {
                 vehicle_id: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : "",
                 datetime: rec.datetime ? this._toLocalInput(rec.datetime) : this.state.form.datetime,
@@ -969,8 +970,8 @@ class SfFillupFormView extends Component {
                 odometer_replacement_notes: rec.odometer_replacement_notes || "",
                 notes: rec.notes || "",
             });
-            if (rec.attachment_ids && rec.attachment_ids.length) {
-                const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
+            if (bundle.attachments.length) {
+                const attRecs = bundle.attachments;
                 this._origAttIds = attRecs.map(a => a.id);
                 this.state.form.attachments = attRecs.map(a => ({
                     key: "a" + (_attachSeq++),
