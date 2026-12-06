@@ -624,6 +624,44 @@ class Vehicle(models.Model):
             if missing:
                 rec.sudo().write({'assigned_user_ids': [(4, u.id) for u in missing]})
 
+    @staticmethod
+    def _sf_vehicle_key(value):
+        """Vehicle number as compared for duplicates: spaces, dashes and case do not matter."""
+        return ''.join(ch for ch in (value or '') if ch.isalnum()).upper()
+
+    @api.constrains('name', 'chassis_number')
+    def _check_no_duplicate_vehicle(self):
+        """The same vehicle can never be added twice - whatever way it is entered (form, import,
+        API) and even if the other copy is archived (Inactive). Spaces, dashes and capital
+        letters are ignored, so "MP04 AB-1234" and "mp04ab1234" count as the same vehicle."""
+        self.flush_recordset(['name', 'chassis_number'])
+        cr = self.env.cr
+        for rec in self:
+            key = self._sf_vehicle_key(rec.name)
+            if key:
+                cr.execute("""
+                    SELECT id, name, active FROM simply_fleet_vehicle
+                     WHERE id != %s AND upper(regexp_replace(name, '[^A-Za-z0-9]', '', 'g')) = %s
+                     LIMIT 1""", (rec.id, key))
+                other = cr.fetchone()
+                if other:
+                    raise ValidationError(_(
+                        "The vehicle %(name)s already exists%(archived)s. The same vehicle cannot be added twice - "
+                        "please use the existing one.",
+                        name=other[1], archived=_(" (it is Inactive - open the Vehicles list and set it Active)") if not other[2] else ''))
+            chassis = self._sf_vehicle_key(rec.chassis_number)
+            if chassis:
+                cr.execute("""
+                    SELECT id, name FROM simply_fleet_vehicle
+                     WHERE id != %s AND upper(regexp_replace(chassis_number, '[^A-Za-z0-9]', '', 'g')) = %s
+                     LIMIT 1""", (rec.id, chassis))
+                other = cr.fetchone()
+                if other:
+                    raise ValidationError(_(
+                        "The chassis number %(chassis)s already belongs to the vehicle %(name)s. "
+                        "The same vehicle cannot be added twice.",
+                        chassis=rec.chassis_number, name=other[1]))
+
     @api.constrains('dual_fuel', 'fuel_tank_capacity_secondary')
     def _check_dual_fuel_tank_capacities(self):
         """A dual-fuel vehicle has two tanks: both capacities must be entered."""
