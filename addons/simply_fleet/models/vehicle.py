@@ -691,19 +691,20 @@ class Vehicle(models.Model):
         if {'dual_fuel', 'fuel_type', 'fuel_type_secondary'} & set(vals):
             # Efficiency is per fuel for dual-fuel vehicles: rewrite the stored chain
             for vehicle in self:
-                self.env['simply.fleet.fuel.log'].with_context(
-                    fuel_log_creating=True)._update_chronological_chain(vehicle.id)
+                self.env['simply.fleet.fuel.log']._update_chronological_chain(vehicle.id)
         if 'fuel_type' in vals:
             for vehicle in self:
                 # Only mass-update existing logs for single-fuel vehicles.
                 # Dual-fuel vehicles track fuel type per log entry.
                 if vehicle.fuel_type_secondary:
                     continue
-                fuel_logs = self.env['simply.fleet.fuel.log'].with_context(fuel_log_creating=True).search([
+                # sudo reason: this is the vehicle's own fuel-type change being carried to its
+                # fill-ups; the person changing the vehicle may not be allowed to edit fill-ups.
+                fuel_logs = self.env['simply.fleet.fuel.log'].sudo().search([
                     ('vehicle_id', '=', vehicle.id)
                 ])
                 if fuel_logs:
-                    fuel_logs.with_context(fuel_log_creating=True).write({'fuel_type': vehicle.fuel_type})
+                    fuel_logs.write({'fuel_type': vehicle.fuel_type})
         return result
 
     # Action Methods

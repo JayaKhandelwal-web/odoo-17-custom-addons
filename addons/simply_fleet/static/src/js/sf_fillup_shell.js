@@ -3,6 +3,7 @@
 import { Component, useState, useRef, useEffect, onMounted, onPatched, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { session } from "@web/session";
 
 /* Fill-up times are shown in Indian Standard Time (UTC+5:30) whatever the
    device timezone is; the server stores UTC. */
@@ -133,7 +134,7 @@ class SfFillupShellView extends Component {
 
     <div class="sf-card sf-log-list-panel">
         <div class="sf-fbar">
-            <t t-if="hasSelection">
+            <t t-if="hasSelection and isAdminUser">
                 <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedConfirm">Delete Selected</button>
             </t>
             <t t-else="">
@@ -283,7 +284,7 @@ class SfFillupShellView extends Component {
                     </colgroup>
                     <thead>
                         <tr class="sf-col-row">
-                            <th class="sf-th-chk"><input type="checkbox" t-ref="selectAllChk" t-att-checked="isAllPagedSelected" t-on-change="onToggleSelectAll"/></th>
+                            <th class="sf-th-chk"><input t-if="isAdminUser" type="checkbox" t-ref="selectAllChk" t-att-checked="isAllPagedSelected" t-on-change="onToggleSelectAll"/></th>
                             <th class="sf-th-veh">Vehicle</th>
                             <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
                                 <th t-att-class="col.thClass" t-att-style="col.sortable ? 'cursor:pointer;' : ''" t-on-click="() => this.onHeaderClick(col.key)">
@@ -305,7 +306,7 @@ class SfFillupShellView extends Component {
                         <t t-foreach="paged" t-as="f" t-key="f.id">
                             <tr class="sf-row" t-att-class="f.id === state.detailSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectRow(f.id)">
                                 <td class="sf-td-chk">
-                                    <input type="checkbox" t-att-checked="isRowSelected(f.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleRowSelect(f.id, ev)"/>
+                                    <input t-if="isAdminUser" type="checkbox" t-att-checked="isRowSelected(f.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleRowSelect(f.id, ev)"/>
                                 </td>
                                 <td class="sf-td-veh">
                                     <div class="sf-asset-cell" t-att-class="isVehicleIdInactive(f.vehicle_id_val) ? 'sf-fu-veh-inactive' : ''">
@@ -402,7 +403,7 @@ class SfFillupShellView extends Component {
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                         </span>
                     </t>
-                    <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
+                    <span t-if="isAdminUser" class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                     </span>
                     <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
@@ -1303,6 +1304,8 @@ class SfFillupShellView extends Component {
     onPageSize(ev)       { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
 
     /* ── Row selection ────────────────────────────────────────── */
+    /* Only an Administrator may delete fill-ups (the server enforces it; this hides the buttons). */
+    get isAdminUser() { return !!session.is_admin; }
     get hasSelection() { return this.state.selectedIds.length > 0; }
     get isAllPagedSelected() {
         return this.paged.length > 0 && this.paged.every(f => this.state.selectedIds.includes(f.id));

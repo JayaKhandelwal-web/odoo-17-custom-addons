@@ -1,6 +1,7 @@
 from . import vehicle
 from . import document
 from . import fuel_log
+from . import fuel_log_audit
 from . import transaction_type
 from . import hr_extend
 from . import fleet_manager_assignment

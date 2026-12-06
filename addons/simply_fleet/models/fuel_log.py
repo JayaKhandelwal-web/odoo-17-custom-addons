@@ -138,10 +138,11 @@ class SimplyFleetFuelLog(models.Model):
 
     filling_station = fields.Char(string='Filling Station', tracking=True)
 
-    octane = fields.Char(string='Octane')
+    octane = fields.Char(string='Octane', tracking=True)
 
     missed_previous_fillup = fields.Boolean(
         string='Missed Previous Fill Up',
+        tracking=True,
         help='Select this option when you have missed recording one or more of your previous fill ups.'
     )
 
@@ -245,7 +246,7 @@ class SimplyFleetFuelLog(models.Model):
         required=True
     )
 
-    notes = fields.Text(string='Notes')
+    notes = fields.Text(string='Notes', tracking=True)
 
     # New display fields for showing values with units
     liters_display = fields.Char(
@@ -310,6 +311,7 @@ class SimplyFleetFuelLog(models.Model):
 
     odometer_replacement_notes = fields.Text(
         string='Replacement Notes',
+        tracking=True,
         help='Additional notes about the odometer replacement/reversal'
     )
 
@@ -997,8 +999,7 @@ class SimplyFleetFuelLog(models.Model):
             if not vals.get('name'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('simply.fleet.fuel.log')
 
-        # Create the records with context flag so write() allows post-create writes
-        records = super(SimplyFleetFuelLog, self.with_context(fuel_log_creating=True)).create(vals_list)
+        records = super(SimplyFleetFuelLog, self).create(vals_list)
 
         # Update chronological chain for each affected vehicle
         affected_vehicles = set()
@@ -1006,9 +1007,11 @@ class SimplyFleetFuelLog(models.Model):
             if record.vehicle_id:
                 affected_vehicles.add(record.vehicle_id.id)
 
-        # Update chains for all affected vehicles (also needs creating context)
+        # Update chains for all affected vehicles. sudo reason: the chain rewrites the derived
+        # figures (mileage, display text) of the new entry, which a normal user who just created
+        # it may not "edit" (write() is for managers only).
         for vehicle_id in affected_vehicles:
-            records.with_context(fuel_log_creating=True)._update_chronological_chain(vehicle_id)
+            records.sudo()._update_chronological_chain(vehicle_id)
 
         return records
 
@@ -1058,6 +1061,19 @@ class SimplyFleetFuelLog(models.Model):
             ('date', '>', rec.create_date + timedelta(seconds=30)),
         ], order='id asc')
         entries = []
+        # Attachment added / removed notes (posted by _sf_log_event)
+        for note in self.env['mail.message'].sudo().search([
+            ('model', '=', self._name), ('res_id', '=', rec.id),
+            ('subject', 'in', ['Attachment added', 'Attachment removed']),
+            ('date', '>', rec.create_date + timedelta(seconds=30)),
+        ], order='id asc'):
+            entries.append({
+                'who': note.author_id.name or note.create_uid.name or '-',
+                'when': to_ist(note.date),
+                '_sort': note.id,
+                'changes': [{'label': note.subject, 'old': '', 'new': (note.body or '').replace('<p>', '').replace('</p>', ''),
+                             'is_time': False}],
+            })
         for msg in messages:
             changes = []
             for tv in msg.tracking_value_ids:
@@ -1089,8 +1105,12 @@ class SimplyFleetFuelLog(models.Model):
                 entries.append({
                     'who': msg.author_id.name or msg.create_uid.name or '-',
                     'when': to_ist(msg.date),
+                    '_sort': msg.id,
                     'changes': changes,
                 })
+        entries.sort(key=lambda e: e['_sort'])
+        for e in entries:
+            e.pop('_sort', None)
         return {'count': len(entries), 'entries': entries[::-1]}
 
     @api.model
@@ -1116,7 +1136,7 @@ class SimplyFleetFuelLog(models.Model):
             raise AccessError(_("You can only attach your own files to fill-ups you created."))
         # sudo reason: non-managers may not write saved fill-ups (see write()); the checks
         # above limit this to linking one file the caller uploaded to their own entry.
-        rec.sudo().with_context(fuel_log_creating=True).write({'attachment_ids': [(4, att.id)]})
+        rec.sudo().write({'attachment_ids': [(4, att.id)]})
         return True
 
     @api.model
@@ -1131,13 +1151,64 @@ class SimplyFleetFuelLog(models.Model):
         return {'id': emp.id, 'name': emp.name, 'work_email': emp.work_email or False,
                 'user_id': [user.id, user.name]}
 
+    def _sf_log_event(self, label, text):
+        """Add a line to this entry's history (a permanent note nobody can edit or delete)."""
+        self.ensure_one()
+        # sudo reason: the history note is written on behalf of whoever made the change, even a
+        # user who may not post messages themselves; the author stays the signed-in user.
+        self.sudo().message_post(
+            body=text, subject=label, message_type='notification',
+            subtype_xmlid='mail.mt_note', author_id=self.env.user.partner_id.id,
+        )
+
+    def _sf_history_text(self):
+        """The entry's history as plain text (kept in the permanent record when it is deleted)."""
+        self.ensure_one()
+        try:
+            data = self.sf_change_history(self.id)
+        except Exception:
+            return ''
+        lines = []
+        for e in data.get('entries', []):
+            for c in e['changes']:
+                lines.append('%s - %s: %s %s %s' % (e['when'], e['who'], c['label'], c['old'], c['new']) )
+        return '\n'.join(lines)
+
+    def _sf_is_admin(self):
+        """Odoo Administrator (Settings access), or internal server code running as superuser."""
+        return self.env.su or self.env.user.has_group('base.group_system')
+
+    @api.model
+    def _sf_attachment_commands_remove(self, commands, current_ids):
+        """True when a many2many command list would take away any file that is linked now."""
+        keep = set(current_ids)
+        for cmd in commands or []:
+            if not isinstance(cmd, (list, tuple)) or not cmd:
+                continue
+            code = cmd[0]
+            if code in (2, 3) and cmd[1] in keep:
+                keep.discard(cmd[1])
+            elif code == 5:
+                keep = set()
+            elif code == 6:
+                keep = keep & set(cmd[2] or [])
+        return keep != set(current_ids)
+
     def write(self, vals):
-        # Block non-managers from editing existing fuel log records
-        # Allow: superuser, system cron jobs, and internal writes during record creation
-        if (not self.env.su
-                and not self._context.get('fuel_log_creating')
-                and not self.env.user.has_group('simply_fleet.group_simply_fleet_manager')):
+        # Saved fill-ups can only be changed by Fleet Managers (and Administrators). The old
+        # "fuel_log_creating" context switch is no longer honoured here: a context travels with
+        # the request, so anybody could have switched it on. Internal code that must write on
+        # behalf of someone uses sudo() instead (see sf_link_attachment, vehicle.write).
+        if not self.env.su and not self.env.user.has_group('simply_fleet.group_simply_fleet_manager'):
             raise AccessError(_("You are not allowed to edit fuel log entries. Only Fleet Managers can modify saved records."))
+        # Files attached to a fill-up can only be taken away by an Administrator.
+        files_before = {}
+        if 'attachment_ids' in vals:
+            for rec in self:
+                files_before[rec.id] = rec.attachment_ids
+                if (self._sf_attachment_commands_remove(vals['attachment_ids'], rec.attachment_ids.ids)
+                        and not self._sf_is_admin()):
+                    raise AccessError(_("Only an Administrator can remove attachments from a fuel log entry."))
         if not self.env.su and 'vehicle_driver_id' in vals and not vals['vehicle_driver_id']:
             raise UserError(_('The Driver of a fill-up cannot be left empty.'))
 
@@ -1163,6 +1234,17 @@ class SimplyFleetFuelLog(models.Model):
         # Perform the update
         result = super().write(vals)
 
+        # Record attachment changes in the entry's history (it cannot be deleted, see fuel_log_audit.py)
+        if 'attachment_ids' in vals:
+            for rec in self:
+                before = files_before.get(rec.id, rec.attachment_ids.browse())
+                added = rec.attachment_ids - before
+                removed = before - rec.attachment_ids
+                if added:
+                    rec._sf_log_event('Attachment added', ', '.join(added.mapped('name')))
+                if removed:
+                    rec._sf_log_event('Attachment removed', ', '.join(removed.mapped('name')))
+
         # Check if vehicle_id or datetime changed
         for record in self:
             # Add new vehicle to affected list if vehicle changed
@@ -1176,14 +1258,30 @@ class SimplyFleetFuelLog(models.Model):
         return result
 
     def unlink(self):
+        # Only an Administrator can delete a fuel log entry.
+        if self and not self._sf_is_admin():
+            raise AccessError(_("Only an Administrator can delete fuel log entries."))
+        # Keep a permanent record of what was deleted, by whom and when.
+        for rec in self:
+            self.env['simply.fleet.fuel.log.audit'].sudo().create({
+                'event': 'entry_deleted',
+                'res_id': rec.id,
+                'vehicle_name': rec.vehicle_id.name or '',
+                'entry_datetime': rec.datetime,
+                'detail': _("Entry deleted. Odometer %(odo)s, quantity %(qty)s, total %(tot)s, driver %(drv)s. Files: %(files)s",
+                            odo=rec.odometer, qty=rec.liters, tot=rec.total_amount,
+                            drv=rec.vehicle_driver_id.name or '-',
+                            files=', '.join(rec.attachment_ids.mapped('name')) or '-'),
+                'history_snapshot': rec._sf_history_text(),
+            })
         # Store vehicle_ids before deletion
         affected_vehicles = set()
         for record in self:
             if record.vehicle_id:
                 affected_vehicles.add(record.vehicle_id.id)
 
-        # Perform deletion
-        result = super().unlink()
+        # Perform deletion (the entry's own history goes with it; the record above keeps it)
+        result = super(SimplyFleetFuelLog, self.with_context(sf_fuel_log_cascade=True)).unlink()
 
         # Update chronological chain for affected vehicles
         for vehicle_id in affected_vehicles:

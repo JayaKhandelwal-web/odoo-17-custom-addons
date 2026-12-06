@@ -81,7 +81,7 @@ class SfFillupFormView extends Component {
                 </span>
             </t>
             <button class="sf-save-btn" t-att-class="state.saving ? 'sf-save-btn-saving' : ''" t-att-disabled="state.saving" t-on-click="onSave">Save</button>
-            <t t-if="state.resId">
+            <t t-if="state.resId and isAdminUser">
                 <span class="sf-mob-delete-btn sf-mob-only" aria-label="Delete" t-on-click="onOpenDeleteConfirm">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
                 </span>
@@ -515,7 +515,7 @@ class SfFillupFormView extends Component {
                                     <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
                                         <div class="sf-attach-item">
                                             <span class="sf-attach-item-name"><t t-esc="att.name"/><t t-if="att.pending"> (uploading&#8230;)</t></span>
-                                            <span class="sf-attach-item-remove" t-on-click="() => this.onRemoveAttachment(att.key)">&#10005;</span>
+                                            <span t-if="att.isNew or att.pending or isAdminUser" class="sf-attach-item-remove" t-on-click="() => this.onRemoveAttachment(att.key)">&#10005;</span>
                                         </div>
                                     </t>
                                 </div>
@@ -626,7 +626,7 @@ class SfFillupFormView extends Component {
                     <button type="button" class="sf-mob-attach-viewer-btn" aria-label="Share" t-on-click="onShareAttachment">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                     </button>
-                    <button type="button" class="sf-mob-attach-viewer-btn" aria-label="Delete" t-on-click="onDeleteViewingAttachment">
+                    <button t-if="state.viewingAttachment.isNew or state.viewingAttachment.pending or isAdminUser" type="button" class="sf-mob-attach-viewer-btn" aria-label="Delete" t-on-click="onDeleteViewingAttachment">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                     </button>
                     <button type="button" class="sf-mob-attach-viewer-btn" aria-label="Close" t-on-click="onCloseAttachmentViewer">
@@ -1705,6 +1705,8 @@ class SfFillupFormView extends Component {
     onCloseAttachmentViewer() {
         this.state.viewingAttachment = null;
     }
+    /* Only an Administrator may delete saved fill-ups and their files (the server enforces it). */
+    get isAdminUser() { return !!session.is_admin; }
     onDeleteViewingAttachment() {
         if (!this.state.viewingAttachment) return;
         this.onRemoveAttachment(this.state.viewingAttachment.key);
