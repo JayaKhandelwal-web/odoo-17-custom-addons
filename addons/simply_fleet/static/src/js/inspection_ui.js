@@ -6,6 +6,17 @@
 (function () {
     'use strict';
 
+    /* The signed-in user's details. Odoo 17 removes odoo.session_info after start-up, so read the
+       session from the web client's own module instead (name, login and admin flag). */
+    function _sfSession() {
+        try {
+            var mod = odoo.loader.modules.get('@web/session');
+            return (mod && mod.session) || {};
+        } catch (e) {
+            return {};
+        }
+    }
+
     var _t       = null;
     var PROXY_ID = 'sf-insp-add-btn';
     var _sfObserver = null;
@@ -399,7 +410,8 @@
 
             var name = document.createElement('span');
             name.className = 'sf-user-name';
-            name.textContent = (window.odoo && odoo.session_info && (odoo.session_info.name || odoo.session_info.username)) || '';
+            var _si0 = _sfSession();
+            name.textContent = _si0.partner_display_name || _si0.name || _si0.username || '';
             toggle.appendChild(name);
 
             var chevron = document.createElement('i');
@@ -8591,8 +8603,9 @@
            rail via CSS, shown once the drawer opens on phone widths) ── */
         var profile = document.createElement('div');
         profile.className = 'sf-sb-mobile-only sf-sb-profile';
-        var userName = (window.odoo && odoo.session_info && odoo.session_info.name) || '';
-        var isAdmin = !!(window.odoo && odoo.session_info && odoo.session_info.is_admin);
+        var _si = _sfSession();
+        var userName = _si.partner_display_name || _si.name || _si.username || '';
+        var isAdmin = !!_si.is_admin;
         var roleLabel = isAdmin ? 'Admin' : 'User';
         profile.innerHTML =
             '<span class="sf-sb-profile-avatar"><i class="fi fi-rr-user"></i></span>' +
