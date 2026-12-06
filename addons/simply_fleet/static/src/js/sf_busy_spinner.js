@@ -43,6 +43,15 @@ const sfBusySpinner = {
             guardTimer = setTimeout(hide, MAX_MS);
         };
 
+        /* Odoo draws its own small grey "Loading" box in the corner of the screen. On Simply Fleet
+           screens the centred circle replaces it, so mark those screens (see the CSS rule). */
+        const markSfScreen = () => {
+            document.body.classList.toggle(
+                "sf-screen-active",
+                !!document.querySelector('.sf-inspection-page, [id^="sf_"][id$="_root"]')
+            );
+        };
+
         /* Every real server call that is in flight (background polling does not count). */
         const inflight = new Set();
         env.bus.addEventListener("RPC:REQUEST", (ev) => {
@@ -50,6 +59,7 @@ const sfBusySpinner = {
             if (!data) {
                 return;
             }
+            markSfScreen();
             if (!BACKGROUND_ROUTE.test(url || "")) {
                 inflight.add(data.id);
             }
@@ -76,6 +86,7 @@ const sfBusySpinner = {
            screen while nothing is being fetched (a load that failed or never finished), hide it. */
         let idleSince = null;
         setInterval(() => {
+            markSfScreen();
             const els = document.querySelectorAll(".sf-loading");
             if (!els.length || inflight.size) {
                 idleSince = null;
