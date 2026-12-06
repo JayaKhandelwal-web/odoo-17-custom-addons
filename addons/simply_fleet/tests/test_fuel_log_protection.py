@@ -66,36 +66,38 @@ class TestFuelLogProtection(TransactionCase):
         self.assertIn('notes', names)
         self.assertIn('octane', names)
 
-    # --- who may delete -----------------------------------------------
-    def test_only_admin_can_delete_an_entry(self):
+    # --- nobody deletes (for now) ----------------------------------------
+    def test_nobody_can_delete_an_entry_not_even_admin(self):
         log = self._log()
-        for user in (self.u_user, self.u_mgr):
+        for user in (self.u_user, self.u_mgr, self.u_admin):
             with self.assertRaises(AccessError, msg=user.name):
                 log.with_user(user).unlink()
+        # not even internal code running as superuser (e.g. deleting a whole vehicle)
+        with self.assertRaises(AccessError):
+            log.sudo().unlink()
         self.assertTrue(log.exists())
-        log_id = log.id
-        log.with_user(self.u_admin).unlink()
-        self.assertFalse(self.Log.browse(log_id).exists())
-        audit = self.env['simply.fleet.fuel.log.audit'].search([('res_id', '=', log_id), ('event', '=', 'entry_deleted')])
-        self.assertEqual(len(audit), 1)
-        self.assertEqual(audit.user_id, self.u_admin)
+
+    def test_deleting_nothing_is_still_fine(self):
+        """Code that deletes "whatever matches" must not fail when nothing matches."""
+        self.Log.with_user(self.u_mgr).search([('id', '=', 0)]).unlink()
 
     # --- files ---------------------------------------------------------
-    def test_files_cannot_be_removed_or_deleted_except_by_admin(self):
+    def test_files_cannot_be_removed_or_deleted_by_anyone(self):
         log = self._log()
         att = self._file(log)
-        with self.assertRaises(AccessError):
-            log.with_user(self.u_mgr).write({'attachment_ids': [(3, att.id)]})
-        with self.assertRaises(AccessError):
-            log.with_user(self.u_mgr).write({'attachment_ids': [(5, 0, 0)]})
-        for user in (self.u_user, self.u_mgr):
+        for user in (self.u_mgr, self.u_admin):
+            with self.assertRaises(AccessError, msg=user.name):
+                log.with_user(user).write({'attachment_ids': [(3, att.id)]})
+            with self.assertRaises(AccessError, msg=user.name):
+                log.with_user(user).write({'attachment_ids': [(5, 0, 0)]})
+        for user in (self.u_user, self.u_mgr, self.u_admin):
             with self.assertRaises(AccessError, msg=user.name):
                 att.with_user(user).unlink()
             with self.assertRaises(AccessError, msg=user.name):
                 att.with_user(user).write({'datas': 'Ynllcg=='})
+        with self.assertRaises(AccessError):
+            att.sudo().unlink()
         self.assertIn(att, log.attachment_ids)
-        att.with_user(self.u_admin).unlink()
-        self.assertTrue(self.env['simply.fleet.fuel.log.audit'].search([('event', '=', 'attachment_deleted')]))
 
     def test_manager_can_add_a_file_and_it_is_recorded(self):
         log = self._log()

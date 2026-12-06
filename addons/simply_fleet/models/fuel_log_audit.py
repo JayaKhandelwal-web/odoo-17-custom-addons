@@ -2,6 +2,12 @@ from odoo import models, fields, api, _
 from odoo.exceptions import AccessError
 
 FUEL_LOG = 'simply.fleet.fuel.log'
+
+# FOR NOW NOBODY CAN DELETE A FUEL LOG ENTRY OR ITS FILES, Administrators included.
+# To let Administrators delete again, set this to True (and the Administrator row of the
+# fuel log in security/ir.model.access.csv back to unlink=1, and FUEL_LOG_DELETE_ENABLED in
+# sf_fillup_shell.js / sf_fillup_form.js to true).
+ALLOW_ADMIN_FUEL_LOG_DELETE = False
 HISTORY_SUBJECTS = ('Attachment added', 'Attachment removed')
 
 
@@ -78,13 +84,15 @@ class IrAttachmentFuelLogGuard(models.Model):
         return cand.filtered(lambda a: a.id in linked)
 
     def _sf_can_manage_fuel_files(self):
+        if self.env.context.get('module_uninstall') or not ALLOW_ADMIN_FUEL_LOG_DELETE:
+            return bool(self.env.context.get('module_uninstall'))
         return self.env.su or self.env.user.has_group('base.group_system')
 
     def unlink(self):
         files = self.sudo()._sf_fuel_log_files()
         if files:
             if not self._sf_can_manage_fuel_files():
-                raise AccessError(_("Only an Administrator can delete files attached to a fuel log entry."))
+                raise AccessError(_("Files attached to a fuel log entry cannot be deleted at the moment."))
             # A file removed because its entry is being deleted is covered by that deletion's record.
             if not self.env.context.get('sf_fuel_log_cascade'):
                 for f in files:
@@ -98,5 +106,5 @@ class IrAttachmentFuelLogGuard(models.Model):
     def write(self, vals):
         if {'datas', 'raw', 'db_datas', 'res_id', 'res_model', 'store_fname'} & set(vals):
             if self.sudo()._sf_fuel_log_files() and not self._sf_can_manage_fuel_files():
-                raise AccessError(_("Only an Administrator can change files attached to a fuel log entry."))
+                raise AccessError(_("Files attached to a fuel log entry cannot be replaced at the moment."))
         return super().write(vals)

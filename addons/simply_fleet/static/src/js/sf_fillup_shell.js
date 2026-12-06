@@ -5,6 +5,10 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 
+/* For now nobody may delete fill-ups or their files, Administrators included (the server enforces it too).
+   Set to true, together with ALLOW_ADMIN_FUEL_LOG_DELETE in models/fuel_log_audit.py, to let Administrators delete again. */
+const FUEL_LOG_DELETE_ENABLED = false;
+
 /* Fill-up times are shown in Indian Standard Time (UTC+5:30) whatever the
    device timezone is; the server stores UTC. */
 const IST_OFFSET_MIN = 330;
@@ -1305,7 +1309,7 @@ class SfFillupShellView extends Component {
 
     /* ── Row selection ────────────────────────────────────────── */
     /* Only an Administrator may delete fill-ups (the server enforces it; this hides the buttons). */
-    get isAdminUser() { return !!session.is_admin; }
+    get isAdminUser() { return FUEL_LOG_DELETE_ENABLED && !!session.is_admin; }
     get hasSelection() { return this.state.selectedIds.length > 0; }
     get isAllPagedSelected() {
         return this.paged.length > 0 && this.paged.every(f => this.state.selectedIds.includes(f.id));

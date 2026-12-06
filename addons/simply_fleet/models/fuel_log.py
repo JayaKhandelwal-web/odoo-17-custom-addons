@@ -1,6 +1,7 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError, AccessError
 from datetime import datetime, timedelta
+from .fuel_log_audit import ALLOW_ADMIN_FUEL_LOG_DELETE
 import pytz
 import logging
 
@@ -1178,6 +1179,13 @@ class SimplyFleetFuelLog(models.Model):
         """Odoo Administrator (Settings access), or internal server code running as superuser."""
         return self.env.su or self.env.user.has_group('base.group_system')
 
+    def _sf_can_delete(self):
+        """Deleting entries and taking files off them. For now nobody may (see
+        ALLOW_ADMIN_FUEL_LOG_DELETE in fuel_log_audit.py), not even an Administrator."""
+        if self.env.context.get('module_uninstall'):
+            return True
+        return ALLOW_ADMIN_FUEL_LOG_DELETE and self._sf_is_admin()
+
     @api.model
     def _sf_attachment_commands_remove(self, commands, current_ids):
         """True when a many2many command list would take away any file that is linked now."""
@@ -1207,8 +1215,8 @@ class SimplyFleetFuelLog(models.Model):
             for rec in self:
                 files_before[rec.id] = rec.attachment_ids
                 if (self._sf_attachment_commands_remove(vals['attachment_ids'], rec.attachment_ids.ids)
-                        and not self._sf_is_admin()):
-                    raise AccessError(_("Only an Administrator can remove attachments from a fuel log entry."))
+                        and not self._sf_can_delete()):
+                    raise AccessError(_("Attachments cannot be removed from a fuel log entry at the moment."))
         if not self.env.su and 'vehicle_driver_id' in vals and not vals['vehicle_driver_id']:
             raise UserError(_('The Driver of a fill-up cannot be left empty.'))
 
@@ -1258,9 +1266,9 @@ class SimplyFleetFuelLog(models.Model):
         return result
 
     def unlink(self):
-        # Only an Administrator can delete a fuel log entry.
-        if self and not self._sf_is_admin():
-            raise AccessError(_("Only an Administrator can delete fuel log entries."))
+        # For now nobody can delete a fuel log entry, not even an Administrator.
+        if self and not self._sf_can_delete():
+            raise AccessError(_("Fuel log entries cannot be deleted at the moment."))
         # Keep a permanent record of what was deleted, by whom and when.
         for rec in self:
             self.env['simply.fleet.fuel.log.audit'].sudo().create({
