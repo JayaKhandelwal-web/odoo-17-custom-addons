@@ -1022,8 +1022,12 @@ class SfFillupFormView extends Component {
     }
     get filteredVehicles() {
         const kw = (this.state.vehicleSearchText || "").toLowerCase().trim();
-        if (!kw) return this.state.vehicles;
-        return this.state.vehicles.filter(v => (v.name || "").toLowerCase().includes(kw));
+        /* Archived vehicles are not offered for new entries (that is how duplicate
+           vehicles got fill-ups); the vehicle already on an opened record stays listed. */
+        const cur = this.state.form.vehicle_id;
+        const list = this.state.vehicles.filter(v => v.active !== false || this.isSel(v.id, cur));
+        if (!kw) return list;
+        return list.filter(v => (v.name || "").toLowerCase().includes(kw));
     }
     vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }
     get fuelTypes() { return FUEL_TYPES; }
