@@ -47,3 +47,11 @@ class TestMileageImport(TransactionCase):
             self._imp("MI-1001,,2026-12-01,1,2,,x\n", name='m.xlsx')
         with self.assertRaises(UserError):
             self.Mileage.sf_mileage_import(base64.b64encode(b"Foo,Bar\n1,2\n"), 'm.csv', True)
+
+    def test_export_pdf_is_a_real_pdf_with_original_layout(self):
+        self._imp("MI-1001,,2026-12-01,100,160,,odo row\nMI-1001,,2026-12-02,,,40,distance row\n")
+        recs = self.Mileage.search([('vehicle_id', '=', self.vehicle.id)], order='date')
+        data = base64.b64decode(self.Mileage.sf_mileage_export_pdf(recs.ids, 'Sun Dec 06 2026 22:41:31 GMT+0530'))
+        self.assertTrue(data.startswith(b'%PDF'))
+        self.assertIn(b'/MediaBox [ 0 0 1190.551 841.8898 ]', data)   # A3 landscape, like the original
+        self.assertEqual(self.Mileage.sf_mileage_export_pdf([], '')[:4], base64.b64encode(b'%PDF')[:4].decode())

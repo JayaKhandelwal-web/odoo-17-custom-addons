@@ -1055,26 +1055,17 @@ class SfMileageShellView extends Component {
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
-    onExportPdf() {
+    async onExportPdf() {
         this.state.showMoreMenu = false;
-        const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        const rows = this.filtered.map(r => `<tr><td>${esc(r.vehicle_name)}</td><td>${esc(r.driver_name)}</td><td>${esc(r.date_display)}</td><td>${esc(r.start_km_display)}</td><td>${esc(r.end_km_display)}</td><td>${esc(r.distance_display)}</td><td>${esc(r.comments || "-")}</td></tr>`).join("");
-        const html = `<!doctype html><html><head><meta charset="utf-8"><title>Daily Mileage</title>
-            <style>body{font-family:Arial,sans-serif;font-size:12px;color:#000;margin:20px}
-            h2{margin:0 0 4px}p{margin:0 0 12px;color:#555}
-            table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:5px 8px;text-align:left}
-            th{background:#f2f4f7}</style></head><body>
-            <h2>Daily Mileage</h2><p>Total distance: ${esc(this.totalDistanceDisplay)} &middot; ${this.filtered.length} entries</p>
-            <table><thead><tr><th>Vehicle</th><th>Entered By</th><th>Date</th><th>Starting Odo</th><th>Ending Odo</th><th>Distance</th><th>Comments</th></tr></thead>
-            <tbody>${rows}</tbody></table></body></html>`;
-        const frame = document.createElement("iframe");
-        frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
-        document.body.appendChild(frame);
-        frame.contentDocument.open(); frame.contentDocument.write(html); frame.contentDocument.close();
-        setTimeout(() => {
-            frame.contentWindow.focus(); frame.contentWindow.print();
-            setTimeout(() => frame.remove(), 3000);
-        }, 300);
+        const ids = this.filtered.map(r => r.id);
+        const b64 = await this.orm.call("simply.fleet.mileage", "sf_mileage_export_pdf",
+            [ids, new Date().toString()]);
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const d = new Date();
+        const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        this._download(new Blob([bytes], { type: "application/pdf" }), `sf_daily_mileage_${stamp}.pdf`);
     }
 
     onOpenImport() {
