@@ -48,7 +48,10 @@ const sfBusySpinner = {
         const markSfScreen = () => {
             document.body.classList.toggle(
                 "sf-screen-active",
-                !!document.querySelector('.sf-inspection-page, [id^="sf_"][id$="_root"]')
+                !!document.querySelector('.sf-inspection-page, [id^="sf_"][id$="_root"]') ||
+                    /simply fleet/i.test(
+                        (document.querySelector(".o_menu_brand") || {}).textContent || ""
+                    )
             );
         };
 
