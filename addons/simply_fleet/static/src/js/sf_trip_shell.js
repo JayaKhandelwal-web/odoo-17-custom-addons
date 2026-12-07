@@ -493,70 +493,87 @@ class SfTripShellView extends Component {
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
                 </span>
                 <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditTrip(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
+                <span t-att-class="'sf-dd-status sf-log-detail-badge ' + this.statusMeta(state.detail.status).cls"><t t-esc="state.detail.status_label"/></span>
             </div>
             <div class="sf-log-detail-body">
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Status</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.status_label"/></div>
-                    </div>
-                </div>
                 <div class="sf-log-detail-row">
                     <div class="sf-log-detail-cell">
                         <div class="sf-log-detail-label">Departure Date and Time</div>
                         <div class="sf-log-detail-value"><t t-esc="state.detail.departure_display"/></div>
                     </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Departure Location</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.departure_location || '-'"/></div>
-                    </div>
+                    <t t-if="state.detail.status === 'draft'">
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Depature Location</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.detail.departure_location || '-'"/></div>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Depature Odometer</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.detail.start_odo_display"/></div>
+                        </div>
+                    </t>
                 </div>
+                <t t-if="state.detail.status === 'completed'">
+                    <div class="sf-log-detail-row">
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Arrival Date and Time</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.detail.arrival_display"/></div>
+                        </div>
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Arrival Odometer</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.detail.end_odo_display"/></div>
+                        </div>
+                    </div>
+                    <div class="sf-log-detail-row">
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Distance Travelled</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.detail.distance_display"/></div>
+                        </div>
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Trip Duration</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.detail.duration_display"/></div>
+                        </div>
+                    </div>
+                </t>
+                <t t-if="state.detail.status !== 'draft'">
+                    <t t-if="state.detail.departure_location or state.detail.arrival_location">
+                        <div class="sf-log-detail-row">
+                            <div class="sf-log-detail-cell">
+                                <div class="sf-log-detail-label">Depature Location</div>
+                                <div class="sf-log-detail-value"><t t-esc="state.detail.departure_location || '-'"/></div>
+                            </div>
+                            <div class="sf-log-detail-cell">
+                                <div class="sf-log-detail-label">Arrival Location</div>
+                                <div class="sf-log-detail-value"><t t-esc="state.detail.arrival_location || '-'"/></div>
+                            </div>
+                        </div>
+                    </t>
+                </t>
                 <div class="sf-log-detail-row">
                     <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Departure Odometer</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.start_odo_display"/></div>
-                    </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Arrival Date and Time</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.arrival_display"/></div>
-                    </div>
-                </div>
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Arrival Location</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.arrival_location || '-'"/></div>
-                    </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Arrival Odometer</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.end_odo_display"/></div>
-                    </div>
-                </div>
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Distance Travelled</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.distance_display"/></div>
-                    </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Trip Duration</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.duration_display"/></div>
-                    </div>
-                </div>
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Trip By</div>
+                        <div class="sf-log-detail-label"><t t-esc="state.detail.status === 'draft' ? 'Assigned Driver' : 'Trip By'"/></div>
                         <div class="sf-log-detail-value"><t t-esc="state.detail.driver_name"/></div>
                     </div>
                 </div>
 
-                <div class="sf-log-detail-field">
-                    <div class="sf-log-detail-label">Notes</div>
-                    <div class="sf-log-detail-value"><t t-esc="state.detail.notes || '-'"/></div>
-                </div>
+                <t t-if="state.detail.notes">
+                    <div class="sf-log-detail-field">
+                        <div class="sf-log-detail-label">Comments</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.notes"/></div>
+                    </div>
+                </t>
 
                 <div class="sf-log-detail-links">
-                    <a class="sf-log-detail-related-link" t-on-click="() => this.onOpenTripFillups(state.detail)"><t t-esc="state.detail.fillup_count"/> Trip Fill-ups</a>
-                    <a class="sf-log-detail-related-link" t-on-click="() => this.onOpenTripExpenses(state.detail)"><t t-esc="state.detail.expense_count"/> Trip Expenses</a>
-                    <a class="sf-log-detail-related-link" t-on-click="() => this.onOpenTripIncome(state.detail)"><t t-esc="state.detail.income_count"/> Trip Incomes</a>
+                    <t t-if="state.detail.fillup_count">
+                        <a class="sf-log-detail-related-link" t-on-click="() => this.onOpenTripFillups(state.detail)"><t t-esc="state.detail.fillup_count"/> Trip Fill-up<t t-if="state.detail.fillup_count !== 1">s</t></a>
+                    </t>
+                    <t t-if="state.detail.expense_count">
+                        <a class="sf-log-detail-related-link" t-on-click="() => this.onOpenTripExpenses(state.detail)"><t t-esc="state.detail.expense_count"/> Trip Expense<t t-if="state.detail.expense_count !== 1">s</t></a>
+                    </t>
+                    <t t-if="state.detail.income_count">
+                        <a class="sf-log-detail-related-link" t-on-click="() => this.onOpenTripIncome(state.detail)"><t t-esc="state.detail.income_count"/> Trip Income</a>
+                    </t>
                 </div>
             </div>
         </div>
@@ -1965,6 +1982,7 @@ class SfTripShellView extends Component {
             id,
             vehicle_id_val: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : rec.vehicle_id,
             vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
+            status: rec.status,
             status_label: this.statusMeta(rec.status).label,
             departure_datetime: rec.departure_datetime,
             arrival_datetime: rec.arrival_datetime,
@@ -1974,8 +1992,8 @@ class SfTripShellView extends Component {
             arrival_location: rec.arrival_location,
             start_odo_display: rec.start_odo ? (Math.round(rec.start_odo).toLocaleString("en-IN") + " Km") : "-",
             end_odo_display: rec.end_odo ? (Math.round(rec.end_odo).toLocaleString("en-IN") + " Km") : "-",
-            distance_display: rec.trip_distance ? (rec.trip_distance.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " Km") : "-",
-            duration_display: rec.trip_duration ? (rec.trip_duration.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " hrs") : "-",
+            distance_display: sfFmtKm(rec.trip_distance),
+            duration_display: sfFmtDuration(rec.trip_duration),
             driver_name: Array.isArray(rec.driver_id) ? rec.driver_id[1] : "-",
             notes: rec.notes || "",
             fillup_count: fillupCount,

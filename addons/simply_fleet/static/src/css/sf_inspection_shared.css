@@ -24821,3 +24821,7 @@ body.knk_night_mode .sf-busy-spinner {
 #sf_trip_shell_root .sf-iw-result { padding: 24px 6px; font-size: 13px; }
 #sf_trip_shell_root .sf-iw-result-big { font-size: 16px; font-weight: 500; margin-bottom: 8px; }
 #sf_trip_shell_root .sf-iw-result ul { margin: 8px 0 0 18px; padding: 0; max-height: 240px; overflow: auto; }
+
+/* Trip detail panel: status badge sits at the right of the vehicle row */
+#sf_trip_shell_root .sf-log-detail-veh { justify-content: flex-start; }
+#sf_trip_shell_root .sf-log-detail-badge { margin-left: auto; }
