@@ -23,6 +23,7 @@ from . import task_photo_wizard
 from . import mileage
 from . import mileage_import
 from . import trip
+from . import trip_import
 from . import trip_expense
 from . import trip_income
 from . import timesheet

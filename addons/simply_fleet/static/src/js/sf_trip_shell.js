@@ -4,6 +4,22 @@ import { Component, useState, useRef, onMounted, onPatched, useExternalListener,
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
+/* Number / duration formats copied from the original Simply Fleet. */
+function sfFmtKm(v, decimals) {
+    if (!v) return "-";
+    const opts = decimals === 2 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 3 };
+    return v.toLocaleString("en-US", opts) + " Km";
+}
+function sfFmtDuration(hours) {
+    const total = Math.round((hours || 0) * 60);
+    if (!total) return "-";
+    const h = Math.floor(total / 60), m = total % 60;
+    return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+}
+function sfFmtMoney(v, currency) {
+    return v ? (v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + currency) : "-";
+}
+
 /* Content-only page for Trips.
    The persistent sidebar + top bar are injected once, globally, by
    inspection_ui.js (buildSFSidebar/ensureSFSidebar) — this component must
@@ -234,7 +250,16 @@ class SfTripShellView extends Component {
                     </div>
                 </t>
             </div>
-            <button class="sf-morebtn">&#8942;</button>
+            <div class="sf-more-menu-wrap">
+                <button class="sf-morebtn" t-on-click.stop="onToggleMoreMenu">&#8942;</button>
+                <t t-if="state.showMoreMenu">
+                    <div class="sf-more-menu" t-on-click.stop="() => {}">
+                        <button class="sf-more-menu-item" t-on-click="onExportPdf">Export PDF</button>
+                        <button class="sf-more-menu-item" t-on-click="onExportCsv">Export CSV</button>
+                        <button class="sf-more-menu-item" t-on-click="onOpenImport">Import</button>
+                    </div>
+                </t>
+            </div>
             </t>
         </div>
 
@@ -258,15 +283,15 @@ class SfTripShellView extends Component {
             </div>
             <div class="sf-stat-card">
                 <div class="sf-stat-label">Fill-up Cost</div>
-                <div class="sf-stat-value">-</div>
+                <div class="sf-stat-value"><t t-esc="stats.fillup"/></div>
             </div>
             <div class="sf-stat-card">
                 <div class="sf-stat-label">Expense Cost</div>
-                <div class="sf-stat-value">-</div>
+                <div class="sf-stat-value"><t t-esc="stats.expense"/></div>
             </div>
             <div class="sf-stat-card">
                 <div class="sf-stat-label">Trip Income</div>
-                <div class="sf-stat-value">-</div>
+                <div class="sf-stat-value"><t t-esc="stats.income"/></div>
             </div>
         </div>
 
@@ -945,6 +970,95 @@ class SfTripShellView extends Component {
         </div>
     </t>
 
+    <!-- ═══════════════ IMPORT WIZARD ═══════════════ -->
+    <t t-if="state.showImport">
+        <div class="sf-confirm-overlay" t-on-click="onCloseImport">
+            <div class="sf-import-wizard" t-on-click.stop="() => {}">
+                <div class="sf-iw-head">
+                    <span class="sf-iw-title">Import Trips into Simply Fleet</span>
+                    <button class="sf-iw-close" t-on-click="onCloseImport">&#215;</button>
+                </div>
+                <div class="sf-iw-steps">
+                    <div t-attf-class="sf-iw-step {{state.importStep >= 1 ? 'sf-iw-step-on' : ''}}"><span class="sf-iw-dot"/><span class="sf-iw-steplabel">Upload File</span></div>
+                    <div t-attf-class="sf-iw-step {{state.importStep >= 2 ? 'sf-iw-step-on' : ''}}"><span class="sf-iw-dot"/><span class="sf-iw-steplabel">Map Columns</span></div>
+                    <div t-attf-class="sf-iw-step {{state.importStep >= 3 ? 'sf-iw-step-on' : ''}}"><span class="sf-iw-dot"/><span class="sf-iw-steplabel">Import File</span></div>
+                </div>
+
+                <t t-if="state.importStep === 1">
+                    <div class="sf-iw-help">If you dont have a CSV file, you can download a sample file <a href="#" t-on-click.prevent="onDownloadSample">here</a>.</div>
+                    <label class="sf-iw-drop" t-on-dragover.prevent="() => {}" t-on-drop.prevent="onImportDrop">
+                        <input type="file" accept=".csv,text/csv" style="display:none" t-on-change="onImportFile"/>
+                        <svg width="30" height="36" viewBox="0 0 30 36" fill="none"><path d="M3 1h17l7 7v27H3z" stroke="#555" stroke-width="2" fill="#fff"/><text x="15" y="25" font-size="9" font-weight="700" text-anchor="middle" fill="#333">CSV</text></svg>
+                        <div class="sf-iw-drop-text">Drag &amp; drop CSV file here</div>
+                        <div class="sf-iw-drop-link">or click to select file</div>
+                    </label>
+                    <t t-if="state.importBusy"><div class="sf-iw-msg">Reading file&#8230;</div></t>
+                    <t t-if="state.importError"><div class="sf-iw-msg sf-iw-err"><t t-esc="state.importError"/></div></t>
+                </t>
+
+                <t t-if="state.importStep === 2">
+                    <div class="sf-iw-table-wrap">
+                        <table class="sf-iw-table">
+                            <thead><tr><th>CSV Column</th><th style="text-align:center">Include Column</th><th>Simply Fleet Field</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="state.importColumns" t-as="c" t-key="c.index">
+                                    <tr>
+                                        <td><div class="sf-iw-colname"><t t-esc="c.header"/></div><div class="sf-iw-colsample"><t t-esc="c.sample"/></div></td>
+                                        <td style="text-align:center"><input type="checkbox" t-att-checked="c.include" t-on-change="(ev) => this.onImportInclude(c, ev)"/></td>
+                                        <td>
+                                            <div class="sf-iw-fieldcell">
+                                                <select class="sf-iw-select" t-att-disabled="!c.include" t-on-change="(ev) => this.onImportField(c, ev)">
+                                                    <option value="" t-att-selected="!c.field">Not Mapped</option>
+                                                    <t t-foreach="state.importFields" t-as="fld" t-key="fld.key">
+                                                        <option t-att-value="fld.key" t-att-selected="c.field === fld.key"><t t-esc="fld.label"/></option>
+                                                    </t>
+                                                </select>
+                                                <t t-if="c.include and (c.field === 'departure' or c.field === 'arrival')">
+                                                    <select class="sf-iw-select" t-on-change="(ev) => this.onImportFormat(c, ev)">
+                                                        <option value="" t-att-selected="!c.format">Select date format</option>
+                                                        <t t-foreach="state.importDateFormats" t-as="df" t-key="df">
+                                                            <option t-att-value="df" t-att-selected="c.format === df"><t t-esc="df"/></option>
+                                                        </t>
+                                                    </select>
+                                                </t>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                    <t t-if="state.importError"><div class="sf-iw-msg sf-iw-err"><t t-esc="state.importError"/></div></t>
+                    <div class="sf-iw-foot">
+                        <button class="sf-iw-btn-back" t-on-click="onImportBack">Back</button>
+                        <button class="sf-iw-btn-go" t-att-disabled="state.importBusy" t-on-click="onConfirmImport"><t t-esc="state.importBusy ? 'Importing…' : 'Import'"/></button>
+                    </div>
+                </t>
+
+                <t t-if="state.importStep === 3">
+                    <t t-if="state.importResult and state.importResult.created">
+                        <div class="sf-iw-result sf-iw-ok">
+                            <div class="sf-iw-result-big"><t t-esc="state.importResult.created"/> <t t-esc="state.importResult.created === 1 ? 'trip was' : 'trips were'"/> imported.</div>
+                        </div>
+                        <div class="sf-iw-foot"><span/><button class="sf-iw-btn-go" t-on-click="onCloseImport">Done</button></div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-iw-result sf-iw-err">
+                            <div class="sf-iw-result-big">Nothing was imported.</div>
+                            <div>Fix these <t t-esc="state.importResult ? state.importResult.error_count : 0"/> problem(s) in your file and try again:</div>
+                            <ul>
+                                <t t-foreach="(state.importResult and state.importResult.errors) or []" t-as="e" t-key="e.line">
+                                    <li>Line <t t-esc="e.line"/>: <t t-esc="e.message"/></li>
+                                </t>
+                            </ul>
+                        </div>
+                        <div class="sf-iw-foot"><button class="sf-iw-btn-back" t-on-click="onImportBack">Back</button><button class="sf-iw-btn-go" t-on-click="onCloseImport">Close</button></div>
+                    </t>
+                </t>
+            </div>
+        </div>
+    </t>
+
     <t t-if="state.showDeleteSelectedConfirm">
         <div class="sf-confirm-overlay" t-on-click="onCloseDeleteSelectedConfirm">
             <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
@@ -1042,6 +1156,19 @@ class SfTripShellView extends Component {
             tripIncomes: [],
             showDeleteConfirm: false,
 
+            costs: { currency: "INR", costs: {} },
+            showMoreMenu: false,
+            showImport: false,
+            importStep: 1,
+            importBusy: false,
+            importError: "",
+            importFileName: "",
+            importFileB64: "",
+            importColumns: [],
+            importFields: [],
+            importDateFormats: [],
+            importResult: null,
+
             showGroupDropdown: false,
             showVehicleDropdown: false,
             showStatusDropdown: false,
@@ -1117,9 +1244,12 @@ class SfTripShellView extends Component {
                 date_iso: r.departure_datetime ? r.departure_datetime.slice(0, 10) : "",
                 departure_display: this._formatDateTime(r.departure_datetime),
                 arrival_display: this._formatDateTime(r.arrival_datetime),
-                distance_display: r.trip_distance ? (r.trip_distance.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " Km") : "-",
-                duration_display: r.trip_duration ? (r.trip_duration.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " hrs") : "-",
+                distance_display: sfFmtKm(r.trip_distance),
+                duration_display: sfFmtDuration(r.trip_duration),
             }));
+            try {
+                this.state.costs = await this.orm.call("simply.fleet.trip", "sf_trip_costs", [records.map(r => r.id)]);
+            } catch (e) { console.error("[SF Trips costs]", e); }
         } catch (e) { console.error("[SF Trips]", e); }
         this.state.loading = false;
     }
@@ -1233,9 +1363,14 @@ class SfTripShellView extends Component {
         const list = this.filtered;
         const distance = list.reduce((s, r) => s + (r.trip_distance || 0), 0);
         const duration = list.reduce((s, r) => s + (r.trip_duration || 0), 0);
+        const c = this.state.costs || { currency: "INR", costs: {} };
+        const sum = (key) => list.reduce((s, r) => s + ((c.costs[r.id] || {})[key] || 0), 0);
         return {
-            distance: distance ? (distance.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " Km") : "-",
-            duration: duration ? (duration.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " hrs") : "-",
+            distance: sfFmtKm(distance, 2),
+            duration: sfFmtDuration(duration),
+            fillup: sfFmtMoney(sum("fillup"), c.currency),
+            expense: sfFmtMoney(sum("expense"), c.currency),
+            income: sfFmtMoney(sum("income"), c.currency),
         };
     }
 
@@ -1403,6 +1538,132 @@ class SfTripShellView extends Component {
         if (!ev.target.closest(".sf-col-menu-wrap")) {
             this.state.showColumnsMenu = false;
         }
+        if (!ev.target.closest(".sf-more-menu-wrap")) {
+            this.state.showMoreMenu = false;
+        }
+    }
+
+    /* ── ⋮ menu: Export PDF / Export CSV / Import ─────────────────── */
+    onToggleMoreMenu() { this.state.showMoreMenu = !this.state.showMoreMenu; }
+
+    _download(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    async onExportCsv() {
+        this.state.showMoreMenu = false;
+        const text = await this.orm.call("simply.fleet.trip", "sf_trip_export_csv", [this.filtered.map(r => r.id)]);
+        const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, "_");
+        this._download(new Blob([text], { type: "text/csv;charset=utf-8" }), `sf_trips_${stamp}.csv`);
+    }
+    async onExportPdf() {
+        this.state.showMoreMenu = false;
+        const b64 = await this.orm.call("simply.fleet.trip", "sf_trip_export_pdf",
+            [this.filtered.map(r => r.id), new Date().toString()]);
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const d = new Date();
+        const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        this._download(new Blob([bytes], { type: "application/pdf" }), `sf_trips_${stamp}.pdf`);
+    }
+    onDownloadSample() {
+        const csv = "Vehicle Name/License/VIN,Trip By,Departure,Departure Location,Departure Odometer,Arrival,Arrival Location,Arrival Odometer,Comments\n"
+            + "MP04XX1234,,12/27/2026 6:51,Home,45455,12/27/2026 8:34,Office,45475,First trip of the day\n"
+            + "MP04XX1234,,12/27/2026 18:51,Office,45475,12/27/2026 21:34,Warehouse,45520,Second trip\n";
+        this._download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "trip_sample.csv");
+    }
+    onOpenImport() {
+        this.state.showMoreMenu = false;
+        Object.assign(this.state, {
+            showImport: true, importStep: 1, importBusy: false, importError: "",
+            importFileName: "", importFileB64: "", importColumns: [], importResult: null,
+        });
+    }
+    onCloseImport() {
+        const imported = this.state.importResult && this.state.importResult.created;
+        this.state.showImport = false;
+        if (imported) this._load();
+    }
+    onImportBack() {
+        this.state.importError = "";
+        this.state.importStep = this.state.importStep === 3 ? 2 : 1;
+    }
+    onImportDrop(ev) {
+        const file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+        if (file) this._readImportFile(file);
+    }
+    onImportFile(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (file) this._readImportFile(file);
+    }
+    async _readImportFile(file) {
+        this.state.importError = "";
+        this.state.importBusy = true;
+        try {
+            const b64 = await new Promise((resolve, reject) => {
+                const fr = new FileReader();
+                fr.onload = () => resolve(String(fr.result).split(",")[1] || "");
+                fr.onerror = reject;
+                fr.readAsDataURL(file);
+            });
+            const prev = await this.orm.call("simply.fleet.trip", "sf_trip_import_preview", [b64, file.name]);
+            this.state.importFileName = file.name;
+            this.state.importFileB64 = b64;
+            this.state.importFields = prev.fields;
+            this.state.importDateFormats = prev.date_formats;
+            this.state.importColumns = prev.columns.map(c => ({
+                ...c,
+                format: (c.field === "departure" || c.field === "arrival") && /^\d{4}-\d{2}-\d{2}/.test(c.sample) ? "YYYY-MM-DD" : "",
+            }));
+            this.state.importStep = 2;
+        } catch (e) {
+            this.state.importError = (e && e.data && e.data.message) || "The file could not be read.";
+        }
+        this.state.importBusy = false;
+    }
+    onImportInclude(col, ev) {
+        col.include = ev.target.checked;
+        if (!col.include) col.field = "";
+    }
+    onImportField(col, ev) {
+        col.field = ev.target.value;
+        col.include = !!col.field || col.include;
+    }
+    onImportFormat(col, ev) { col.format = ev.target.value; }
+    async onConfirmImport() {
+        const mapping = {}, formats = {};
+        for (const c of this.state.importColumns) {
+            if (c.include && c.field) {
+                mapping[c.index] = c.field;
+                if (c.format) formats[c.field] = c.format;
+            }
+        }
+        for (const need of [["vehicle", "Vehicle"], ["departure", "Departure Date and Time"]]) {
+            if (!Object.values(mapping).includes(need[0])) {
+                this.state.importError = `Map a column to ${need[1]}.`;
+                return;
+            }
+        }
+        for (const key of ["departure", "arrival"]) {
+            if (Object.values(mapping).includes(key) && !formats[key]) {
+                this.state.importError = "Select a date format for " + (key === "departure" ? "Departure" : "Arrival") + ".";
+                return;
+            }
+        }
+        this.state.importError = "";
+        this.state.importBusy = true;
+        try {
+            this.state.importResult = await this.orm.call("simply.fleet.trip", "sf_trip_import",
+                [this.state.importFileB64, this.state.importFileName, mapping, formats, false]);
+            this.state.importStep = 3;
+        } catch (e) {
+            this.state.importError = (e && e.data && e.data.message) || "Import failed.";
+        }
+        this.state.importBusy = false;
     }
 
     /* ── Columns visibility + order menu ──────────────────────────── */
