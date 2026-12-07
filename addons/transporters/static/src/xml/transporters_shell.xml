@@ -1482,6 +1482,192 @@
                         </div>
                     </t>
 
+                    <t t-if="state.activePage === 'report_traffic' and state.tFilter">
+                        <div class="tp_g_page tp_ts_page">
+                            <div class="tp_g_head">
+                                <h2 class="tp_g_title"><span class="tp_g_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#5b8def" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>Traffic Source Reports</h2>
+                                <p class="tp_g_desc">Acquisition channel and UTM analysis. Where did each booking actually come from, and what did it earn?</p>
+                            </div>
+                            <div class="tp_vol_filters tp_g_filters tp_ts_filters">
+                                <div class="tp_conv_field tp_ts_datefield">
+                                    <label>Date Range</label>
+                                    <button type="button" class="tp_conv_static tp_ts_range" t-on-click="() => this.toggleTPicker()"><span class="tp_conv_cal">▦</span><t t-esc="tRangeText"/><span class="tp_conv_caret">▾</span></button>
+                                    <div t-if="state.tPicker" class="tp_conv_picker">
+                                        <div class="tp_conv_presets">
+                                            <t t-foreach="tPresets" t-as="pr" t-key="pr.key">
+                                                <button type="button" t-attf-class="tp_conv_preset {{ state.tPicker.preset === pr.key ? 'tp_conv_preset_on' : '' }}" t-on-click="() => this.pickTPreset(pr.key)"><t t-esc="pr.label"/></button>
+                                            </t>
+                                        </div>
+                                        <div class="tp_conv_pick_main">
+                                            <div class="tp_conv_pick_inputs">
+                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="tPickerText.start"/></div>
+                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="tPickerText.end"/></div>
+                                            </div>
+                                            <div class="tp_conv_cals">
+                                                <t t-foreach="tCalendars" t-as="cal" t-key="cal.title">
+                                                    <div class="tp_conv_cal_box">
+                                                        <div class="tp_conv_cal_head">
+                                                            <button t-if="cal.showPrev" type="button" class="tp_conv_nav" t-on-click="() => this.shiftTView(-1)">‹</button>
+                                                            <span class="tp_conv_cal_title"><t t-esc="cal.title"/></span>
+                                                            <button t-if="cal.showNext" type="button" class="tp_conv_nav" t-on-click="() => this.shiftTView(1)">›</button>
+                                                        </div>
+                                                        <div class="tp_conv_cal_dows"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+                                                        <t t-foreach="cal.weeks" t-as="wk" t-key="wk[0].key">
+                                                            <div class="tp_conv_cal_row"><t t-foreach="wk" t-as="c" t-key="c.key"><button type="button" t-attf-class="{{c.cls}}" t-on-click="() => this.pickTDay(c.date)"><t t-esc="c.label"/></button></t></div>
+                                                        </t>
+                                                    </div>
+                                                </t>
+                                            </div>
+                                            <div class="tp_conv_pick_foot">
+                                                <button type="button" class="tp_conv_apply" t-on-click="() => this.applyTPicker()">Apply</button>
+                                                <button type="button" class="tp_conv_cancel" t-on-click="() => this.closeTPicker()">Cancel</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="tp_conv_field">
+                                    <label>Group By</label>
+                                    <select class="tp_conv_select tp_ts_group" t-on-change="(ev) => this.setTFilter('groupBy', ev.target.value)">
+                                        <t t-foreach="tGroupOptions" t-as="go" t-key="go.key">
+                                            <option t-att-value="go.key" t-att-selected="state.tFilter.groupBy === go.key"><t t-esc="go.label"/></option>
+                                        </t>
+                                    </select>
+                                </div>
+                                <button type="button" class="tp_ts_adv_link" t-on-click="() => this.toggleTAdv()"><svg t-attf-style="transform: rotate({{ state.tAdv ? '180' : '0' }}deg)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>Advanced filters</button>
+                            </div>
+                            <div t-if="state.tAdv" class="tp_ts_advpanel">
+                                <t t-foreach="tAdvTextFields" t-as="af" t-key="af.key">
+                                    <div class="tp_ts_af">
+                                        <label class="tp_ts_aflabel"><t t-esc="af.label"/></label>
+                                        <div class="tp_ts_afrow">
+                                            <input type="text" class="tp_conv_select" t-att-placeholder="af.placeholder || '—'" t-att-value="tAdvVals[af.key]" t-on-input="(ev) => this.setTAdv(af.key, ev.target.value)"/>
+                                            <select class="tp_conv_select tp_ts_mode" t-on-change="(ev) => this.setTAdv(af.key + '_mode', ev.target.value)">
+                                                <option value="partial" t-att-selected="tAdvVals[af.key + '_mode'] === 'partial'">Partial</option>
+                                                <option value="exact" t-att-selected="tAdvVals[af.key + '_mode'] === 'exact'">Exact</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </t>
+                                <div class="tp_ts_af">
+                                    <label class="tp_ts_aflabel">Referrer</label>
+                                    <div class="tp_ts_afrow">
+                                        <div class="tp_ts_chips">
+                                            <t t-foreach="tReferrerChips" t-as="rc" t-key="rc">
+                                                <button type="button" t-attf-class="tp_ts_chip {{ tAdvVals.referrer === rc ? 'tp_ts_chip_on' : '' }}" t-on-click="() => this.setTAdv('referrer', rc)"><t t-esc="rc === 'all' ? 'All' : rc"/></button>
+                                            </t>
+                                        </div>
+                                    </div>
+                                    <div class="tp_ts_afrow">
+                                        <input type="text" class="tp_conv_select tp_ts_custom_ref" placeholder="Custom..." t-att-value="tAdvVals.referrer === 'all' ? '' : tAdvVals.referrer" t-on-input="(ev) => this.setTAdv('referrer', ev.target.value || 'all')"/>
+                                        <select class="tp_conv_select tp_ts_mode" t-on-change="(ev) => this.setTAdv('referrer_mode', ev.target.value)">
+                                            <option value="partial" t-att-selected="tAdvVals.referrer_mode === 'partial'">Partial</option>
+                                            <option value="exact" t-att-selected="tAdvVals.referrer_mode === 'exact'">Exact</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="tp_ts_af tp_ts_af_wide">
+                                    <label class="tp_ts_aflabel">Pickup Location</label>
+                                    <div class="tp_ts_afrow">
+                                        <input type="text" class="tp_conv_select" placeholder="Enter pickup location..." t-att-value="tAdvVals.pickup" t-on-input="(ev) => this.setTAdv('pickup', ev.target.value)"/>
+                                        <input type="number" class="tp_conv_select tp_ts_radius" t-att-value="tAdvVals.radius" t-on-input="(ev) => this.setTAdv('radius', ev.target.value)"/>
+                                        <span class="tp_ts_km">KM</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="tp_ts_help">Only the enquiry source is recorded on orders, so UTM and referrer groupings show as "Not recorded" until that data is captured.</p>
+
+                            <div class="tp_ts_tiles">
+                                <div class="tp_ts_tile">
+                                    <span class="tp_ts_tl">Enquiries</span>
+                                    <span class="tp_ts_tv"><t t-esc="tTotals.enquiries"/></span>
+                                    <span class="tp_ts_tsub">leads in window</span>
+                                </div>
+                                <div class="tp_ts_tile">
+                                    <span class="tp_ts_tl">Bookings</span>
+                                    <span class="tp_ts_tv"><t t-esc="tTotals.bookings"/></span>
+                                    <span class="tp_ts_tsub"><t t-esc="tTotals.conv.toFixed(0)"/>% conversion</span>
+                                </div>
+                                <div class="tp_ts_tile">
+                                    <span class="tp_ts_tl">Revenue</span>
+                                    <span class="tp_ts_tv">₹<t t-esc="tTotals.revenue.toFixed(2)"/></span>
+                                    <span class="tp_ts_tsub">₹<t t-esc="tTotals.cost.toFixed(2)"/> supplier cost</span>
+                                </div>
+                                <div class="tp_ts_tile">
+                                    <span class="tp_ts_tl">Margin</span>
+                                    <span class="tp_ts_tv">₹<t t-esc="tTotals.margin.toFixed(2)"/></span>
+                                    <span class="tp_ts_tsub"><t t-esc="tTotals.marginPct.toFixed(0)"/>% margin</span>
+                                </div>
+                            </div>
+
+                            <div class="tp_ts_card">
+                                <div class="tp_ts_cardh"><span>Revenue &amp; Margin by Source</span><span class="tp_ts_sub">top 12 by revenue</span></div>
+                                <t t-if="tBars.length">
+                                    <svg t-att-viewBox="'0 0 ' + tChartW + ' 230'" class="tp_ts_svg" preserveAspectRatio="xMidYMid meet">
+                                        <line x1="30" y1="190" t-att-x2="tChartW - 10" y2="190" stroke="#d6dbe3" stroke-width="1"/>
+                                        <t t-foreach="tBars" t-as="b" t-key="b.label">
+                                            <rect t-att-x="b.x" t-att-y="190 - b.h" width="44" t-att-height="b.h" rx="4" fill="#5b8def"/>
+                                            <text t-att-x="b.x + 22" y="208" text-anchor="middle" class="tp_ts_axis"><t t-esc="b.label"/></text>
+                                        </t>
+                                        <polyline t-att-points="tMarPoints" fill="none" stroke="#10b981" stroke-width="2"/>
+                                        <polyline t-att-points="tConvPoints" fill="none" stroke="#f59e0b" stroke-width="2"/>
+                                    </svg>
+                                    <div class="tp_ts_legend">
+                                        <span><i style="background:#5b8def"></i>Revenue</span>
+                                        <span><i style="background:#10b981"></i>Margin %</span>
+                                        <span><i style="background:#f59e0b"></i>Conversion %</span>
+                                    </div>
+                                </t>
+                                <t t-else=""><p class="tp_ts_empty">No enquiries in this date range.</p></t>
+                            </div>
+
+                            <div class="tp_ts_card">
+                                <div class="tp_ts_cardh"><span>Sources</span><span class="tp_ts_sub">enquiries → bookings → margin</span></div>
+                                <div class="tp_ts_tools">
+                                    <label class="tp_ts_lbl">Show
+                                        <select class="tp_conv_select tp_ts_entries" t-on-change="(ev) => this.setTEntries(ev)">
+                                            <option value="10" t-att-selected="state.tFilter.entries === 10">10</option>
+                                            <option value="25" t-att-selected="state.tFilter.entries === 25">25</option>
+                                            <option value="50" t-att-selected="state.tFilter.entries === 50">50</option>
+                                            <option value="100" t-att-selected="state.tFilter.entries === 100">100</option>
+                                        </select>
+                                        entries
+                                    </label>
+                                    <label class="tp_ts_lbl">Search:
+                                        <input type="text" class="tp_conv_select tp_ts_search" t-att-value="state.tFilter.search" t-on-input="(ev) => this.setTSearch(ev)"/>
+                                    </label>
+                                </div>
+                                <table class="tp_ts_table">
+                                    <thead>
+                                        <tr><th>Source</th><th>Enquiries</th><th>Bookings</th><th>Conv %</th><th>Revenue</th><th>Cost</th><th>Margin</th><th>Margin %</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="tPage.rows" t-as="r" t-key="r.label">
+                                            <tr>
+                                                <td><t t-esc="r.label"/></td>
+                                                <td><t t-esc="r.enquiries"/></td>
+                                                <td><t t-esc="r.bookings"/></td>
+                                                <td><t t-esc="r.conv.toFixed(1)"/>%</td>
+                                                <td>₹<t t-esc="r.revenue.toFixed(2)"/></td>
+                                                <td>₹<t t-esc="r.cost.toFixed(2)"/></td>
+                                                <td>₹<t t-esc="r.margin.toFixed(2)"/></td>
+                                                <td><t t-esc="r.revenue ? '100.0' : '0.0'"/>%</td>
+                                            </tr>
+                                        </t>
+                                        <t t-if="!tPage.rows.length"><tr><td colspan="8" class="tp_ts_empty">No sources in this date range.</td></tr></t>
+                                    </tbody>
+                                </table>
+                                <div class="tp_ts_foot">
+                                    <span>Showing <t t-esc="tPage.from"/> to <t t-esc="tPage.to"/> of <t t-esc="tPage.total"/> entries</span>
+                                    <div class="tp_ts_pager">
+                                        <button type="button" class="tp_ts_pg" t-att-disabled="tPage.page &lt;= 1" t-on-click="() => this.setTFilter('page', tPage.page - 1)">Previous</button>
+                                        <span class="tp_ts_pgn"><t t-esc="tPage.page"/> / <t t-esc="tPage.pages"/></span>
+                                        <button type="button" class="tp_ts_pg" t-att-disabled="tPage.page &gt;= tPage.pages" t-on-click="() => this.setTFilter('page', tPage.page + 1)">Next</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
                     <t t-if="state.activePage === 'report_regional' and state.rFilter">
                         <div class="tp_g_page">
                             <div class="tp_g_head">

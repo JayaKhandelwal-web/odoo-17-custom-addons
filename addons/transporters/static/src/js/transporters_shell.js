@@ -81,7 +81,7 @@ const SIDEBAR_ITEMS = [
             { heading: 'Performance & Sales' },
             { label: 'Summary', target: 'report_summary' }, { label: 'Margin & Profitability', target: 'report_margin' }, { label: 'Customer Performance', target: 'report_customers' },
             { label: 'Conversion Rates', target: 'report_conversion' }, { label: 'Volume & Passengers', target: 'report_volume' }, { label: 'Sales Pipeline', target: 'report_pipeline' },
-            { label: 'Order Graphs', target: 'report_graphs' }, { label: 'Regional', target: 'report_regional' }, { label: 'Traffic Source' },
+            { label: 'Order Graphs', target: 'report_graphs' }, { label: 'Regional', target: 'report_regional' }, { label: 'Traffic Source', target: 'report_traffic' },
             { heading: 'Operations' },
             { label: 'Driver Scorecard' }, { label: 'Driver Coverage' }, { label: 'Driver Allocation' },
             { label: 'Change Requests' }, { label: 'Audit Log' }, { label: 'Feedback' }, { label: 'Emails' },
@@ -407,6 +407,7 @@ export class TransportersShell extends Component {
         if (key === 'report_pipeline') return this.fetchReportPipeline();
         if (key === 'report_graphs') return this.fetchReportGraphs();
         if (key === 'report_regional') return this.fetchReportRegional();
+        if (key === 'report_traffic') return this.fetchReportTraffic();
         if (key === 'order_new') {
             if (!this.state.vehiclesRows.length) await this.fetchVehicles();
             if (!this.state.driversRows.length) await this.fetchDrivers();
@@ -886,6 +887,202 @@ export class TransportersShell extends Component {
             this.state.marginTo = this.isoDay(now);
         }
     }
+
+    // ── Reports > Traffic Source: enquiries grouped by where they came from (enquiry source) ──
+    // Cost is not recorded on orders yet, so cost is 0 and margin equals revenue, as on Margin & Profitability.
+    async fetchReportTraffic() {
+        const orders = await this.orm.searchRead('transporters.order', [],
+            ['name', 'state', 'create_date', 'amount_total', 'enquiry_source', 'pickup_location'], { limit: 5000 });
+        this.state.tOrders = orders.map((o) => ({
+            id: o.id, status: o.state, source: o.enquiry_source || '', amount: o.amount_total || 0, pickup: o.pickup_location || '',
+            created: o.create_date ? new Date(o.create_date.replace(' ', 'T') + 'Z') : null,
+        }));
+        if (!this.state.tFilter) {
+            const n = new Date();
+            this.state.tFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), search: '', entries: 10, page: 1, groupBy: 'source', booked: 'any', preset: '30' };
+        }
+    }
+
+    setTFilter(key, val) {
+        const next = { ...this.state.tFilter, [key]: val };
+        if (key !== 'page') next.page = 1;
+        this.state.tFilter = next;
+    }
+    setTSearch(ev) { this.setTFilter('search', ev.target.value); }
+    setTEntries(ev) { this.setTFilter('entries', parseInt(ev.target.value, 10) || 10); }
+
+    tSourceLabel(key) {
+        const labels = { website: 'Website', email: 'Email', phone: 'Phone', walk_in: 'Walk-in', live_chat: 'Live chat',
+            ai_chatbot: 'AI chatbot', hire_a_bus: 'Hire A Bus', other: 'Other', referral: 'Referral', repeat_customer: 'Repeat Customer' };
+        return key ? (labels[key] || key) : 'Not recorded';
+    }
+
+    // Orders in the date range, one row per enquiry source, largest revenue first.
+    get tAll() {
+        const f = this.state.tFilter;
+        if (!f) return [];
+        const booked = (s) => s === 'confirmed' || s === 'completed';
+        const groups = {};
+        (this.state.tOrders || []).forEach((o) => {
+            if (!o.created) return;
+            const d = this.isoDay(o.created);
+            if (d < f.from || d > f.to) return;
+            if (f.booked === 'booked' && !booked(o.status)) return;
+            if (f.booked === 'not' && booked(o.status)) return;
+            const adv = this.tAdvVals;
+            // UTM, landing page, keyword and referrer are not stored on orders yet, so they match against an empty value.
+            const hit = (val, want, mode) => {
+                if (!want || !String(want).trim()) return true;
+                const v = String(val || '').toLowerCase();
+                const w = String(want).trim().toLowerCase();
+                return mode === 'exact' ? v === w : v.includes(w);
+            };
+            if (!hit('', adv.utm_source, adv.utm_source_mode)) return;
+            if (!hit('', adv.utm_medium, adv.utm_medium_mode)) return;
+            if (!hit('', adv.utm_campaign, adv.utm_campaign_mode)) return;
+            if (!hit('', adv.utm_term, adv.utm_term_mode)) return;
+            if (!hit('', adv.utm_content, adv.utm_content_mode)) return;
+            if (!hit('', adv.landing, adv.landing_mode)) return;
+            if (!hit('', adv.keyword, adv.keyword_mode)) return;
+            if (adv.referrer && adv.referrer !== 'all' && !hit('', adv.referrer, adv.referrer_mode)) return;
+            if (!hit(o.pickup, adv.pickup, adv.pickup_mode)) return;
+            // Only the enquiry source is stored on orders; UTM and referrer groupings have no data yet.
+            const key = f.groupBy === 'source' || !f.groupBy ? o.source : '';
+            const g = groups[key] || (groups[key] = { key, label: this.tSourceLabel(key), enquiries: 0, bookings: 0, revenue: 0 });
+            g.enquiries += 1;
+            if (booked(o.status)) { g.bookings += 1; g.revenue += o.amount; }
+        });
+        return Object.values(groups)
+            .map((g) => ({ ...g, conv: g.enquiries ? (g.bookings / g.enquiries) * 100 : 0, cost: 0, margin: g.revenue }))
+            .sort((a, b) => b.revenue - a.revenue || b.enquiries - a.enquiries);
+    }
+
+    get tRows() {
+        const q = ((this.state.tFilter || {}).search || '').trim().toLowerCase();
+        return q ? this.tAll.filter((r) => r.label.toLowerCase().includes(q)) : this.tAll;
+    }
+
+    get tTotals() {
+        const r = this.tAll;
+        const enquiries = r.reduce((s, x) => s + x.enquiries, 0);
+        const bookings = r.reduce((s, x) => s + x.bookings, 0);
+        const revenue = r.reduce((s, x) => s + x.revenue, 0);
+        return { enquiries, bookings, conv: enquiries ? (bookings / enquiries) * 100 : 0, revenue, cost: 0, margin: revenue, marginPct: revenue ? 100 : 0 };
+    }
+
+    get tPage() {
+        const f = this.state.tFilter || {};
+        const rows = this.tRows;
+        const size = f.entries || 10;
+        const pages = Math.max(1, Math.ceil(rows.length / size));
+        const page = Math.min(f.page || 1, pages);
+        const start = (page - 1) * size;
+        return { rows: rows.slice(start, start + size), page, pages, from: rows.length ? start + 1 : 0, to: Math.min(start + size, rows.length), total: rows.length };
+    }
+
+    get tBars() {
+        const rows = this.tAll.slice(0, 12);
+        const max = Math.max(1, ...rows.map((r) => r.revenue));
+        return rows.map((r, i) => ({ label: r.label, x: 40 + i * 70, h: (r.revenue / max) * 160, rev: r.revenue, conv: r.conv, mar: r.revenue ? 100 : 0 }));
+    }
+
+    get tChartW() { return Math.max(420, 60 + this.tBars.length * 70); }
+    get tConvPoints() { return this.tBars.map((b) => `${b.x + 22},${190 - b.conv * 1.6}`).join(' '); }
+    get tMarPoints() { return this.tBars.map((b) => `${b.x + 22},${190 - b.mar * 1.6}`).join(' '); }
+
+    get tRangeText() {
+        const f = this.state.tFilter || {};
+        const fmt = (s) => {
+            const [y, m, d] = String(s || '').split('-').map(Number);
+            return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        };
+        return `${fmt(f.from)} — ${fmt(f.to)}`;
+    }
+    // Same preset list as the real Traffic Source page (shared picker pattern with Regional).
+    get tPresets() {
+        return [{ key: '7', label: 'Last 7 Days' }, { key: '30', label: 'Last 30 Days' }, { key: '90', label: 'Last 90 Days' },
+            { key: 'MONTH', label: 'This Month' }, { key: 'LMONTH', label: 'Last Month' }, { key: 'YTD', label: 'YTD' },
+            { key: 'YEAR', label: 'This Year' }, { key: 'custom', label: 'Custom Range' }];
+    }
+    tPresetDates(key) {
+        if (key !== '7') return this.rPresetDates(key);
+        const n = new Date();
+        return { start: new Date(n.getFullYear(), n.getMonth(), n.getDate() - 6), end: new Date(n.getFullYear(), n.getMonth(), n.getDate()) };
+    }
+    get tPickerText() {
+        const p = this.state.tPicker;
+        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
+        return { start: f(p && p.start), end: f(p && p.end) };
+    }
+    get tGroupOptions() {
+        return [{ key: 'source', label: 'Channel (auto)' }, { key: 'utm_source', label: 'UTM Source' }, { key: 'medium', label: 'UTM Medium' },
+            { key: 'campaign', label: 'UTM Campaign' }, { key: 'referrer', label: 'Referrer' }, { key: 'keyword', label: 'Keyword' }];
+    }
+    toggleTPicker() {
+        this.state.tAdv = false;
+        if (this.state.tPicker) { this.state.tPicker = null; return; }
+        const f = this.state.tFilter;
+        const start = this.rParse(f.from);
+        const end = this.rParse(f.to);
+        this.state.tPicker = { start, end, preset: f.preset || 'custom', pick: 'start', view: new Date(end.getFullYear(), end.getMonth(), 1) };
+    }
+    closeTPicker() { this.state.tPicker = null; }
+    applyTPicker() {
+        const p = this.state.tPicker;
+        if (!p) return;
+        this.state.tFilter = { ...this.state.tFilter, from: this.ymd(p.start), to: this.ymd(p.end), preset: p.preset, page: 1 };
+        this.state.tPicker = null;
+    }
+    pickTPreset(key) {
+        const p = this.state.tPicker;
+        if (!p) return;
+        if (key === 'custom') { p.preset = 'custom'; return; }
+        const r = this.tPresetDates(key);
+        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
+        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
+    }
+    pickTDay(d) {
+        const p = this.state.tPicker;
+        if (!p) return;
+        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
+        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
+        else { p.end = d; p.pick = 'start'; }
+        p.preset = 'custom';
+    }
+    shiftTView(n) {
+        const p = this.state.tPicker;
+        if (!p) return;
+        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
+    }
+    get tCalendars() { return this.buildCalendars(this.state.tPicker); }
+    // Only one popup open at a time: opening the date picker closes Advanced filters and vice versa.
+    toggleTAdv() {
+        this.state.tPicker = null;
+        this.state.tAdv = !this.state.tAdv;
+    }
+
+    // Advanced filters: same fields and Partial / Exact choices as the real Traffic Source page.
+    get tAdvDefaults() {
+        return { utm_source: '', utm_source_mode: 'partial', utm_medium: '', utm_medium_mode: 'partial',
+            utm_campaign: '', utm_campaign_mode: 'partial', utm_term: '', utm_term_mode: 'partial',
+            utm_content: '', utm_content_mode: 'partial', landing: '', landing_mode: 'partial',
+            keyword: '', keyword_mode: 'partial', referrer: 'all', referrer_mode: 'partial',
+            pickup: '', pickup_mode: 'partial', radius: 50 };
+    }
+    get tAdvVals() { return { ...this.tAdvDefaults, ...((this.state.tFilter || {}).adv || {}) }; }
+    setTAdv(key, val) {
+        const f = this.state.tFilter || {};
+        this.state.tFilter = { ...f, adv: { ...this.tAdvVals, [key]: val }, page: 1 };
+    }
+    get tAdvTextFields() {
+        return [
+            { key: 'utm_source', label: 'UTM Source' }, { key: 'utm_medium', label: 'UTM Medium' },
+            { key: 'utm_campaign', label: 'UTM Campaign' }, { key: 'utm_term', label: 'UTM Term' },
+            { key: 'utm_content', label: 'UTM Content' }, { key: 'landing', label: 'Landing Page', placeholder: 'e.g. /booking' },
+            { key: 'keyword', label: 'Keyword' },
+        ];
+    }
+    get tReferrerChips() { return ['all', 'Google', 'Bing', 'Adwords']; }
 
     isoDay(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
@@ -2004,8 +2201,9 @@ export class TransportersShell extends Component {
         p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
     }
 
-    get rCalendars() {
-        const p = this.state.rPicker;
+    get rCalendars() { return this.buildCalendars(this.state.rPicker); }
+
+    buildCalendars(p) {
         if (!p) return [];
         const same = (a, b) => a && b && a.getTime() === b.getTime();
         return [0, 1].map((k) => {

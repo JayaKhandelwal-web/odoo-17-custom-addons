@@ -93,7 +93,9 @@ class VehicleInspection(models.Model):
     notes = fields.Text(string='Additional Notes', tracking=True)
     
     # Mileage at Inspection
-    odometer = fields.Float(string='Odometer Reading', required=True, tracking=True)
+    # required is not set here: the DB NOT NULL constraint fails on legacy rows
+    # with an empty odometer. _check_odometer_required still enforces > 0 on save.
+    odometer = fields.Float(string='Odometer Reading', tracking=True)
     odometer_unit = fields.Selection([
         ('kilometers', 'Kilometers'),
         ('miles', 'Miles')
