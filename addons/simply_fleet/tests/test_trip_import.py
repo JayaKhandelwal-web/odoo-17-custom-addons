@@ -86,3 +86,28 @@ class TestTripImportExport(TransactionCase):
         res = self.Trip.sf_trip_costs(trip.ids)
         self.assertEqual(res['costs'], {})
         self.assertTrue(res['currency'])
+
+
+@tagged("post_install", "-at_install")
+class TestTimesheetExport(TransactionCase):
+    def setUp(self):
+        super().setUp()
+        vtype = self.env['simply.fleet.vehicle.type'].create({'name': 'TS Type', 'code': 'TST'})
+        vehicle = self.env['simply.fleet.vehicle'].create(
+            {'name': 'TS-TEST-1', 'vehicle_type_id': vtype.id, 'fuel_tank_capacity': '50'})
+        employee = self.env['hr.employee'].create({'name': 'Test Driver'})
+        self.rec = self.env['simply.fleet.daily.timesheet'].create({
+            'vehicle_id': vehicle.id, 'employee_id': employee.id, 'date': '2026-12-07',
+        })
+
+    def test_csv_matches_original(self):
+        text = self.env['simply.fleet.daily.timesheet'].sf_timesheet_export_csv([self.rec.id])
+        self.assertEqual(
+            text,
+            '﻿"Name","Vehicle Name","Date"\n"Test Driver","TS-TEST-1","Dec 7, 2026"')
+
+    def test_pdf_is_a4_landscape(self):
+        b64 = self.env['simply.fleet.daily.timesheet'].sf_timesheet_export_pdf([self.rec.id], 'now')
+        pdf = base64.b64decode(b64)
+        self.assertTrue(pdf.startswith(b'%PDF'))
+        self.assertIn(b'/MediaBox [ 0 0 841.8898 595.2756 ]', pdf)

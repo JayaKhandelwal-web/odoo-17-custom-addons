@@ -24825,3 +24825,45 @@ body.knk_night_mode .sf-busy-spinner {
 /* Trip detail panel: status badge sits at the right of the vehicle row */
 #sf_trip_shell_root .sf-log-detail-veh { justify-content: flex-start; }
 #sf_trip_shell_root .sf-log-detail-badge { margin-left: auto; }
+
+/* Daily Timesheet: list ⋮ menu, per-row menu, driver initial avatar */
+#sf_timesheet_shell_root .sf-more-menu-wrap { position: relative; display: inline-block; }
+#sf_timesheet_shell_root .sf-more-menu {
+    position: absolute; right: 0; top: 36px; z-index: 50; min-width: 130px; padding: 4px 0;
+    background: #fff; border: 1px solid #d8dfe9; border-radius: 5px; box-shadow: 0 4px 12px rgba(0,0,0,.12);
+}
+#sf_timesheet_shell_root .sf-more-menu-item {
+    display: block; width: 100%; padding: 7px 14px; border: 0; background: none; text-align: left;
+    font-size: 12px; font-weight: 400; color: #000; cursor: pointer; white-space: nowrap;
+}
+#sf_timesheet_shell_root .sf-more-menu-item:hover { background: #f2f4f7; }
+#sf_timesheet_shell_root .sf-td-actions { text-align: right; padding-right: 24px; }
+#sf_timesheet_shell_root .sf-row-menu-wrap { position: relative; display: inline-block; }
+#sf_timesheet_shell_root .sf-row-menu-btn {
+    width: 32px; height: 32px; border: 1px solid #d8dfe9; border-radius: 4px; background: #fff;
+    color: #333; font-size: 16px; line-height: 1; cursor: pointer;
+}
+#sf_timesheet_shell_root .sf-row-menu-btn:hover { background: #e9edf5; }
+#sf_timesheet_shell_root .sf-row-menu { top: 34px; }
+#sf_timesheet_shell_root .sf-ts-initial {
+    display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px;
+    margin-right: 6px; border-radius: 50%; background: #808080; color: #fff; font-size: 8px; font-weight: 500;
+}
+
+/* Daily Timesheet form: vehicle dropdown group header + image thumbnails */
+#sf_timesheet_form_root .sf-dd-group-head { padding: 8px 10px 4px; border-bottom: 1px solid #eef0f4; }
+#sf_timesheet_form_root .sf-dd-group-chip {
+    display: inline-block; padding: 2px 10px; border-radius: 12px; background: #1b6ea0; color: #fff;
+    font-size: 11px; font-weight: 500;
+}
+#sf_timesheet_form_root .sf-dd-group-note { margin-top: 6px; font-size: 10px; color: #8a94a6; }
+#sf_timesheet_form_root .sf-ts-attach-box { min-height: 104px; }
+#sf_timesheet_form_root .sf-ts-attach-chip.sf-ts-attach-thumb {
+    position: relative; width: 64px; height: 56px; padding: 0; overflow: visible; background: #fff;
+    border: 1px solid #d8dfe9; border-radius: 3px;
+}
+#sf_timesheet_form_root .sf-ts-attach-img { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; }
+#sf_timesheet_form_root .sf-ts-attach-thumb .sf-ts-attach-chip-remove {
+    position: absolute; top: -7px; right: -7px; width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; border: 1px solid #8a94a6; line-height: 12px; text-align: center; font-size: 9px;
+}
