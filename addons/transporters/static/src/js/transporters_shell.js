@@ -83,7 +83,7 @@ const SIDEBAR_ITEMS = [
             { label: 'Conversion Rates', target: 'report_conversion' }, { label: 'Volume & Passengers', target: 'report_volume' }, { label: 'Sales Pipeline', target: 'report_pipeline' },
             { label: 'Order Graphs', target: 'report_graphs' }, { label: 'Regional', target: 'report_regional' }, { label: 'Traffic Source', target: 'report_traffic' },
             { heading: 'Operations' },
-            { label: 'Driver Scorecard' }, { label: 'Driver Coverage' }, { label: 'Driver Allocation' },
+            { label: 'Driver Scorecard', target: 'report_scorecard' }, { label: 'Driver Coverage', target: 'report_coverage' }, { label: 'Driver Allocation', target: 'report_allocation' },
             { label: 'Change Requests' }, { label: 'Audit Log' }, { label: 'Feedback' }, { label: 'Emails' },
             { label: 'Email Delivery' },
             { heading: 'Finance' },
@@ -408,6 +408,9 @@ export class TransportersShell extends Component {
         if (key === 'report_graphs') return this.fetchReportGraphs();
         if (key === 'report_regional') return this.fetchReportRegional();
         if (key === 'report_traffic') return this.fetchReportTraffic();
+        if (key === 'report_scorecard') return this.fetchReportScorecard();
+        if (key === 'report_coverage') return this.fetchReportCoverage();
+        if (key === 'report_allocation') return this.fetchReportAllocation();
         if (key === 'order_new') {
             if (!this.state.vehiclesRows.length) await this.fetchVehicles();
             if (!this.state.driversRows.length) await this.fetchDrivers();
@@ -899,7 +902,7 @@ export class TransportersShell extends Component {
         }));
         if (!this.state.tFilter) {
             const n = new Date();
-            this.state.tFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), search: '', entries: 10, page: 1, groupBy: 'source', booked: 'any', preset: '30' };
+            this.state.tFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), search: '', entries: 10, page: 1, groupBy: 'source', booked: 'any', preset: 'last30' };
         }
     }
 
@@ -910,6 +913,273 @@ export class TransportersShell extends Component {
     }
     setTSearch(ev) { this.setTFilter('search', ev.target.value); }
     setTEntries(ev) { this.setTFilter('entries', parseInt(ev.target.value, 10) || 10); }
+
+    // ── Reports > Driver Scorecard. Layout follows the real page; figures stay at zero until quote and allocation data is recorded. ──
+    async fetchReportScorecard() {
+        const drivers = await this.orm.searchRead('transporters.driver', [], ['name'], { limit: 500 });
+        this.state.scDrivers = drivers.map((d) => d.name).filter(Boolean);
+        if (!this.state.scFilter) {
+            const n = new Date();
+            this.state.scFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), preset: 'last30',
+                driver: '', vehicle: '', pickup: '', booked: 'any', priced: 'any', search: '', entries: 10, page: 1 };
+        }
+    }
+    setScFilter(key, val) { this.state.scFilter = { ...this.state.scFilter, [key]: val, ...(key === 'page' ? {} : { page: 1 }) }; }
+    setScSearch(ev) { this.setScFilter('search', ev.target.value); }
+    setScEntries(ev) { this.setScFilter('entries', parseInt(ev.target.value, 10) || 10); }
+    // Multi-select fields (Driver, Vehicle Type): chips show the picks, the list ticks them. Only one list is open at a time.
+    get scMultiFields() {
+        const f = this.state.scFilter;
+        const q = (this.state.scOpen && this.state.scQuery ? this.state.scQuery : '').toLowerCase();
+        const match = (list) => list.filter((x) => !q || String(x).toLowerCase().includes(q));
+        const drivers = this.state.scDrivers || [];
+        const vehicles = this.scVehicleOptions;
+        return [
+            { key: 'driver', label: 'Driver', sel: f.drivers || [], items: match(drivers) },
+            { key: 'vehicle', label: 'Vehicle Type', sel: f.vehicles || [], items: match(vehicles) },
+        ];
+    }
+    toggleScMulti(key) {
+        this.state.scQuery = '';
+        this.state.scOpen = this.state.scOpen === key ? null : key;
+    }
+    closeScMulti() { if (this.state.scOpen) this.state.scOpen = null; }
+    setScQuery(ev) { this.state.scQuery = ev.target.value; }
+    scToggleItem(key, item) {
+        const field = key === 'driver' ? 'drivers' : 'vehicles';
+        const cur = this.state.scFilter[field] || [];
+        this.setScFilter(field, cur.includes(item) ? cur.filter((x) => x !== item) : [...cur, item]);
+    }
+    scClearField(key) { this.setScFilter(key === 'driver' ? 'drivers' : 'vehicles', []); }
+
+    // ── Reports > Driver Coverage. Layout follows the real page; areas and drivers fill in once locations and allocations are recorded. ──
+    fetchReportCoverage() {
+        if (!this.state.cvFilter) {
+            const n = new Date();
+            this.state.cvFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 89)), to: this.isoDay(n),
+                vehicles: [], thin: '2', cred: 'alloc', entries: 10, search: '', page: 1 };
+            this.state.cvOpen = null;
+            this.state.cvQuery = '';
+        }
+    }
+    setCvFilter(key, val) { this.state.cvFilter = { ...this.state.cvFilter, [key]: val, ...(key === 'page' ? {} : { page: 1 }) }; }
+    setCvSearch(ev) { this.setCvFilter('search', ev.target.value); }
+    setCvEntries(ev) { this.setCvFilter('entries', parseInt(ev.target.value, 10) || 10); }
+    get cvRangeText() {
+        const f = this.state.cvFilter || {};
+        const fmt = (s) => {
+            const [y, m, d] = String(s || '').split('-').map(Number);
+            return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        };
+        return `${fmt(f.from)} — ${fmt(f.to)}`;
+    }
+    get cvVehicleItems() {
+        const q = (this.state.cvOpen === 'vehicle' && this.state.cvQuery ? this.state.cvQuery : '').toLowerCase();
+        return this.scVehicleOptions.filter((x) => !q || x.toLowerCase().includes(q));
+    }
+    toggleCvVehicle() {
+        this.state.cvPicker = null;
+        this.state.cvQuery = '';
+        this.state.cvOpen = this.state.cvOpen === 'vehicle' ? null : 'vehicle';
+    }
+    closeCvMulti() { if (this.state.cvOpen) this.state.cvOpen = null; }
+    setCvQuery(ev) { this.state.cvQuery = ev.target.value; }
+    cvToggleVehicle(item) {
+        const cur = this.state.cvFilter.vehicles || [];
+        this.setCvFilter('vehicles', cur.includes(item) ? cur.filter((x) => x !== item) : [...cur, item]);
+    }
+    cvClearVehicles() { this.setCvFilter('vehicles', []); }
+    // No area or driver data exists yet, so every figure is zero. Replace these with real aggregates later.
+    get cvTotals() { return { holes: 0, thin: 0, cells: 0, types: this.cvTypes.length, available: 0 }; }
+    // Vehicle types shown as matrix columns: the selected ones in list order, or all of them when none is selected.
+    get cvTypes() {
+        const sel = (this.state.cvFilter && this.state.cvFilter.vehicles) || [];
+        const all = this.scVehicleOptions;
+        return sel.length ? all.filter((v) => sel.includes(v)) : all;
+    }
+    get scVehicleOptions() { return ['Saloon car', 'Executive car', 'MPV / People carrier', 'Minibus', 'Coach']; }
+    get scRangeText() {
+        const f = this.state.scFilter || {};
+        const fmt = (s) => {
+            const [y, m, d] = String(s || '').split('-').map(Number);
+            return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        };
+        return `${fmt(f.from)} — ${fmt(f.to)}`;
+    }
+    // No driver rows exist yet, so every figure is zero. Replace these with real aggregates when quotes and allocations are recorded.
+    get scTotals() {
+        return { drivers: 0, allocations: 0, spend: 0, avgAlloc: 0, confirm: 0, cancel: 0, changeReq: 0, quotes: 0, replied: 0, replyRate: 0, winRate: 0, wins: 0 };
+    }
+    get scPickerText() {
+        const p = this.state.scPicker;
+        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
+        return { start: f(p && p.start), end: f(p && p.end) };
+    }
+    get scCalendars() { return this.buildCalendars(this.state.scPicker); }
+    toggleSCPicker() {
+        if (this.state.scPicker) { this.state.scPicker = null; return; }
+        const f = this.state.scFilter;
+        const start = this.rParse(f.from);
+        const end = this.rParse(f.to);
+        this.state.scPicker = { start, end, preset: f.preset || 'custom', pick: 'start', view: new Date(end.getFullYear(), end.getMonth(), 1) };
+    }
+    closeSCPicker() { this.state.scPicker = null; }
+    applySCPicker() {
+        const p = this.state.scPicker;
+        if (!p) return;
+        this.state.scFilter = { ...this.state.scFilter, from: this.ymd(p.start), to: this.ymd(p.end), preset: p.preset, page: 1 };
+        this.state.scPicker = null;
+    }
+    pickSCPreset(key) {
+        const p = this.state.scPicker;
+        if (!p) return;
+        if (key === 'custom') { p.preset = 'custom'; return; }
+        const r = this.tPresetDates(key);
+        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
+        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
+    }
+    pickSCDay(d) {
+        const p = this.state.scPicker;
+        if (!p) return;
+        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
+        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
+        else { p.end = d; p.pick = 'start'; }
+        p.preset = 'custom';
+    }
+    shiftSCView(n) {
+        const p = this.state.scPicker;
+        if (!p) return;
+        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
+    }
+
+    // ── Driver Coverage date range: same picker as Scorecard, applied to cvFilter ──
+    get cvPickerText() {
+        const p = this.state.cvPicker;
+        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
+        return { start: f(p && p.start), end: f(p && p.end) };
+    }
+    get cvCalendars() { return this.buildCalendars(this.state.cvPicker); }
+    toggleCvPicker() {
+        if (this.state.cvPicker) { this.state.cvPicker = null; return; }
+        this.state.cvOpen = null;
+        const f = this.state.cvFilter;
+        const start = this.rParse(f.from);
+        const end = this.rParse(f.to);
+        this.state.cvPicker = { start, end, preset: f.preset || 'custom', pick: 'start', view: new Date(end.getFullYear(), end.getMonth(), 1) };
+    }
+    closeCvPicker() { this.state.cvPicker = null; }
+    applyCvPicker() {
+        const p = this.state.cvPicker;
+        if (!p) return;
+        this.state.cvFilter = { ...this.state.cvFilter, from: this.ymd(p.start), to: this.ymd(p.end), preset: p.preset, page: 1 };
+        this.state.cvPicker = null;
+    }
+    pickCvPreset(key) {
+        const p = this.state.cvPicker;
+        if (!p) return;
+        if (key === 'custom') { p.preset = 'custom'; return; }
+        const r = this.tPresetDates(key);
+        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
+        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
+    }
+    pickCvDay(d) {
+        const p = this.state.cvPicker;
+        if (!p) return;
+        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
+        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
+        else { p.end = d; p.pick = 'start'; }
+        p.preset = 'custom';
+    }
+    shiftCvView(n) {
+        const p = this.state.cvPicker;
+        if (!p) return;
+        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
+    }
+
+    // ── Reports > Driver Allocation. Layout follows the real page; rows fill in once allocations are recorded. ──
+    fetchReportAllocation() {
+        if (!this.state.alFilter) {
+            const n = new Date();
+            this.state.alFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), preset: 'last30',
+                dateType: 'allocation', confirmed: 'all', vehicles: [], statuses: [], entries: 10, search: '', page: 1 };
+            this.state.alOpen = null;
+            this.state.alQuery = '';
+            this.state.alPicker = null;
+        }
+    }
+    get alStatusOptions() { return ['Reserved', 'Confirmed', 'Completed', 'Cancelled']; }
+    setAlFilter(key, val) { this.state.alFilter = { ...this.state.alFilter, [key]: val, ...(key === 'page' ? {} : { page: 1 }) }; }
+    setAlSearch(ev) { this.setAlFilter('search', ev.target.value); }
+    setAlEntries(ev) { this.setAlFilter('entries', parseInt(ev.target.value, 10) || 10); }
+    get alRangeText() {
+        const f = this.state.alFilter || {};
+        const fmt = (s) => {
+            const [y, m, d] = String(s || '').split('-').map(Number);
+            return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        };
+        return `${fmt(f.from)} — ${fmt(f.to)}`;
+    }
+    // No allocation data exists yet, so every figure is zero. Replace these with real aggregates when allocations are recorded.
+    get alTotals() { return { allocs: 0, topSuppliers: 0, revenue: 0, pay: 0, margin: 0, marginPct: 0, confirmed: 0, total: 0, confirmPct: 0 }; }
+    alMultiItems(key) {
+        const q = (this.state.alOpen === key && this.state.alQuery ? this.state.alQuery : '').toLowerCase();
+        const all = key === 'vehicles' ? this.scVehicleOptions : this.alStatusOptions;
+        return all.filter((x) => !q || x.toLowerCase().includes(q));
+    }
+    toggleAlMulti(key) {
+        this.state.alPicker = null;
+        this.state.alQuery = '';
+        this.state.alOpen = this.state.alOpen === key ? null : key;
+    }
+    closeAlMulti() { if (this.state.alOpen) this.state.alOpen = null; }
+    setAlQuery(ev) { this.state.alQuery = ev.target.value; }
+    alToggle(key, item) {
+        const cur = this.state.alFilter[key] || [];
+        this.setAlFilter(key, cur.includes(item) ? cur.filter((x) => x !== item) : [...cur, item]);
+    }
+    alClear(key) { this.setAlFilter(key, []); }
+    get alPickerText() {
+        const p = this.state.alPicker;
+        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
+        return { start: f(p && p.start), end: f(p && p.end) };
+    }
+    get alCalendars() { return this.buildCalendars(this.state.alPicker); }
+    toggleAlPicker() {
+        if (this.state.alPicker) { this.state.alPicker = null; return; }
+        this.state.alOpen = null;
+        const f = this.state.alFilter;
+        const start = this.rParse(f.from);
+        const end = this.rParse(f.to);
+        this.state.alPicker = { start, end, preset: f.preset || 'custom', pick: 'start', view: new Date(end.getFullYear(), end.getMonth(), 1) };
+    }
+    closeAlPicker() { this.state.alPicker = null; }
+    applyAlPicker() {
+        const p = this.state.alPicker;
+        if (!p) return;
+        this.state.alFilter = { ...this.state.alFilter, from: this.ymd(p.start), to: this.ymd(p.end), preset: p.preset, page: 1 };
+        this.state.alPicker = null;
+    }
+    pickAlPreset(key) {
+        const p = this.state.alPicker;
+        if (!p) return;
+        if (key === 'custom') { p.preset = 'custom'; return; }
+        const r = this.tPresetDates(key);
+        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
+        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
+    }
+    pickAlDay(d) {
+        const p = this.state.alPicker;
+        if (!p) return;
+        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
+        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
+        else { p.end = d; p.pick = 'start'; }
+        p.preset = 'custom';
+    }
+    shiftAlView(n) {
+        const p = this.state.alPicker;
+        if (!p) return;
+        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
+    }
 
     tSourceLabel(key) {
         const labels = { website: 'Website', email: 'Email', phone: 'Phone', walk_in: 'Walk-in', live_chat: 'Live chat',
@@ -983,12 +1253,27 @@ export class TransportersShell extends Component {
     get tBars() {
         const rows = this.tAll.slice(0, 12);
         const max = Math.max(1, ...rows.map((r) => r.revenue));
-        return rows.map((r, i) => ({ label: r.label, x: 40 + i * 70, h: (r.revenue / max) * 160, rev: r.revenue, conv: r.conv, mar: r.revenue ? 100 : 0 }));
+        // Centre the bar group across the plot area (plot runs from x=60 to chart width minus 40).
+        const n = rows.length;
+        const plotW = Math.max(900, 120 + n * 70) - 100;
+        const start = 60 + (plotW - n * 70) / 2;
+        return rows.map((r, i) => ({ label: r.label, x: start + i * 70, h: (r.revenue / max) * 220, rev: r.revenue, conv: r.conv, mar: r.revenue ? 100 : 0, marPct: r.revenue ? (r.margin / r.revenue) * 100 : 0 }));
     }
 
-    get tChartW() { return Math.max(420, 60 + this.tBars.length * 70); }
-    get tConvPoints() { return this.tBars.map((b) => `${b.x + 22},${190 - b.conv * 1.6}`).join(' '); }
-    get tMarPoints() { return this.tBars.map((b) => `${b.x + 22},${190 - b.mar * 1.6}`).join(' '); }
+    get tChartW() { return Math.max(900, 120 + this.tBars.length * 70); }
+    // Left scale = revenue (₹), right scale = percentages (conversion / margin). Same grid line for both.
+    get tYTicks() {
+        const rows = this.tAll.slice(0, 12);
+        const m = Math.max(1, ...rows.map((r) => r.revenue));
+        const fmt = (v) => (m >= 5 ? Math.round(v).toString() : v.toFixed(1));
+        return [
+            { y: 250, l: '₹0', r: '0%' },
+            { y: 140, l: '₹' + fmt(m / 2), r: '50%' },
+            { y: 30, l: '₹' + fmt(m), r: '100%' },
+        ];
+    }
+    get tConvPoints() { return this.tBars.map((b) => `${b.x + 22},${250 - b.conv * 2.2}`).join(' '); }
+    get tMarPoints() { return this.tBars.map((b) => `${b.x + 22},${250 - b.mar * 2.2}`).join(' '); }
 
     get tRangeText() {
         const f = this.state.tFilter || {};
@@ -999,16 +1284,39 @@ export class TransportersShell extends Component {
         return `${fmt(f.from)} — ${fmt(f.to)}`;
     }
     // Same preset list as the real Traffic Source page (shared picker pattern with Regional).
-    get tPresets() {
-        return [{ key: '7', label: 'Last 7 Days' }, { key: '30', label: 'Last 30 Days' }, { key: '90', label: 'Last 90 Days' },
-            { key: 'MONTH', label: 'This Month' }, { key: 'LMONTH', label: 'Last Month' }, { key: 'YTD', label: 'YTD' },
-            { key: 'YEAR', label: 'This Year' }, { key: 'custom', label: 'Custom Range' }];
+    // One preset list and one set of date rules for every date picker in the module (same as Margin & Profitability).
+    get pickerPresets() {
+        return [
+            { key: 'today', label: 'Today' }, { key: 'yesterday', label: 'Yesterday' },
+            { key: 'last7', label: 'Last 7 Days' }, { key: 'last30', label: 'Last 30 Days' },
+            { key: 'thisMonth', label: 'This Month' }, { key: 'lastMonth', label: 'Last Month' },
+            { key: 'thisQuarter', label: 'This Quarter' }, { key: 'lastQuarter', label: 'Last Quarter' },
+            { key: 'ytd', label: 'YTD' }, { key: 'thisYear', label: 'This Year' }, { key: 'lastYear', label: 'Last Year' },
+            { key: 'custom', label: 'Custom Range' },
+        ];
     }
-    tPresetDates(key) {
-        if (key !== '7') return this.rPresetDates(key);
+    presetRange(key) {
         const n = new Date();
-        return { start: new Date(n.getFullYear(), n.getMonth(), n.getDate() - 6), end: new Date(n.getFullYear(), n.getMonth(), n.getDate()) };
+        const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
+        const today = new Date(y, m, d);
+        const q = Math.floor(m / 3) * 3;
+        switch (key) {
+            case 'today': return { start: today, end: today };
+            case 'yesterday': return { start: new Date(y, m, d - 1), end: new Date(y, m, d - 1) };
+            case 'last7': return { start: new Date(y, m, d - 6), end: today };
+            case 'last30': return { start: new Date(y, m, d - 29), end: today };
+            case 'thisMonth': return { start: new Date(y, m, 1), end: today };
+            case 'lastMonth': return { start: new Date(y, m - 1, 1), end: new Date(y, m, 0) };
+            case 'thisQuarter': return { start: new Date(y, q, 1), end: today };
+            case 'lastQuarter': return { start: new Date(y, q - 3, 1), end: new Date(y, q, 0) };
+            case 'ytd': return { start: new Date(y, 0, 1), end: today };
+            case 'thisYear': return { start: new Date(y, 0, 1), end: new Date(y, 11, 31) };
+            case 'lastYear': return { start: new Date(y - 1, 0, 1), end: new Date(y - 1, 11, 31) };
+            default: return null;
+        }
     }
+    get tPresets() { return this.pickerPresets; }
+    tPresetDates(key) { return this.presetRange(key) || this.rPresetDates(key); }
     get tPickerText() {
         const p = this.state.tPicker;
         const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
@@ -1055,6 +1363,10 @@ export class TransportersShell extends Component {
         p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
     }
     get tCalendars() { return this.buildCalendars(this.state.tPicker); }
+    get tGroupLabel() {
+        const g = this.tGroupOptions.find((o) => o.key === this.state.tFilter.groupBy);
+        return g ? g.label : 'Channel (auto)';
+    }
     // Only one popup open at a time: opening the date picker closes Advanced filters and vice versa.
     toggleTAdv() {
         this.state.tPicker = null;
@@ -1824,16 +2136,10 @@ export class TransportersShell extends Component {
     }
 
     // ── Volume & Passengers date picker: same presets, calendar and Apply / Cancel as Conversion Rates. ──
-    get volPresets() {
-        return [
-            { key: '30', label: 'Last 30 Days' }, { key: 'MONTH', label: 'This Month' }, { key: 'LMONTH', label: 'Last Month' },
-            { key: 'QTR', label: 'This Quarter' }, { key: 'LQTR', label: 'Last Quarter' }, { key: 'YTD', label: 'YTD' },
-            { key: 'YEAR', label: 'This Year' }, { key: 'LYEAR', label: 'Last Year' }, { key: 'L12', label: 'Last 12 Months' },
-            { key: 'custom', label: 'Custom Range' },
-        ];
-    }
+    get volPresets() { return this.pickerPresets; }
 
     volPresetDates(key) {
+        if (this.presetRange(key)) return this.presetRange(key);
         const n = new Date();
         const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
         const today = new Date(y, m, d);
@@ -2115,16 +2421,38 @@ export class TransportersShell extends Component {
         }
     }
 
+    // ── Reports > Driver Coverage: export the "All cells" table as CSV, XLSX or PDF ──
+    // The cell data is not computed yet (the page shows its empty state), so the rows are empty
+    // and the files contain the header row only until that data is wired in.
+    get cvRows() { return []; }
+
+    cvExportRows() {
+        const head = ['Area', 'Vehicle Type', 'Status', 'Drivers', 'Vehicles', 'Proven', 'Allocations', 'Confirm %', 'Lag Hrs', 'Reply %', 'Win %'];
+        return [head, ...this.cvRows];
+    }
+
+    exportCoverage(kind) {
+        const rows = this.cvExportRows();
+        const stamp = this.ymd(new Date());
+        if (kind === 'csv') {
+            const esc = (v) => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+            this.downloadFile('driver-coverage-' + stamp + '.csv', 'text/csv;charset=utf-8', rows.map((r) => r.map(esc).join(',')).join('\n'));
+        } else if (kind === 'xlsx') {
+            const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const cell = (v) => /^-?\d+(\.\d+)?$/.test(String(v))
+                ? '<Cell><Data ss:Type="Number">' + v + '</Data></Cell>'
+                : '<Cell><Data ss:Type="String">' + esc(v) + '</Data></Cell>';
+            const xml = '<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Driver Coverage"><Table>'
+                + rows.map((r) => '<Row>' + r.map(cell).join('') + '</Row>').join('') + '</Table></Worksheet></Workbook>';
+            this.downloadFile('driver-coverage-' + stamp + '.xls', 'application/vnd.ms-excel', xml);
+        } else if (kind === 'pdf') {
+            window.print();
+        }
+    }
+
     // ── Reports > Regional: orders grouped by the place recorded in the pickup location ──
     // ── Regional date range: same picker as Conversion Rates (presets, two calendars, Apply / Cancel). ──
-    get rPresets() {
-        return [
-            { key: '30', label: 'Last 30 Days' }, { key: '90', label: 'Last 90 Days' },
-            { key: 'MONTH', label: 'This Month' }, { key: 'LMONTH', label: 'Last Month' },
-            { key: 'QTR', label: 'This Quarter' }, { key: 'YTD', label: 'YTD' },
-            { key: 'YEAR', label: 'This Year' }, { key: 'custom', label: 'Custom Range' },
-        ];
-    }
+    get rPresets() { return this.pickerPresets; }
 
     rParse(iso) {
         const [y, m, d] = iso.split('-').map(Number);
@@ -2132,6 +2460,7 @@ export class TransportersShell extends Component {
     }
 
     rPresetDates(key) {
+        if (this.presetRange(key)) return this.presetRange(key);
         const n = new Date();
         const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
         const today = new Date(y, m, d);
@@ -2692,14 +3021,7 @@ export class TransportersShell extends Component {
     }
 
     // ── Date range: presets, two-month calendar, Apply / Cancel (as on the reference). ──
-    get convPresets() {
-        return [
-            { key: '30', label: 'Last 30 Days' }, { key: '90', label: 'Last 90 Days' },
-            { key: 'QTR', label: 'This Quarter' }, { key: 'YTD', label: 'YTD' },
-            { key: 'YEAR', label: 'This Year' }, { key: 'LYEAR', label: 'Last Year' },
-            { key: 'custom', label: 'Custom Range' },
-        ];
-    }
+    get convPresets() { return this.pickerPresets; }
 
     get convDate() {
         if (this.state.convDate) return this.state.convDate;
@@ -2707,6 +3029,7 @@ export class TransportersShell extends Component {
     }
 
     convPresetDates(key) {
+        if (this.presetRange(key)) return this.presetRange(key);
         const n = new Date();
         const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
         const today = new Date(y, m, d);
@@ -6193,22 +6516,14 @@ export class TransportersShell extends Component {
         return `${m}/${d}/${y}`;
     }
 
-    get vomPresets() {
-        return [
-            { key: 'today', label: 'Today' },
-            { key: 'yesterday', label: 'Yesterday' },
-            { key: 'last7', label: 'Last 7 Days' },
-            { key: 'last30', label: 'Last 30 Days' },
-            { key: 'this_month', label: 'This Month' },
-            { key: 'last_month', label: 'Last Month' },
-            { key: 'custom', label: 'Custom Range' },
-        ];
-    }
+    get vomPresets() { return this.pickerPresets; }
 
     vomPresetRange(key) {
         const now = new Date();
         const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const ago = (n) => new Date(t.getFullYear(), t.getMonth(), t.getDate() - n);
+        const sh = this.presetRange(key);
+        if (sh) return [sh.start, sh.end];
         switch (key) {
             case 'yesterday': return [ago(1), ago(1)];
             case 'last7': return [ago(6), t];
