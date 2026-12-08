@@ -9,3 +9,7 @@ from . import transporters_vehicle_type
 from . import transporters_driver_contact
 from . import transporters_driver_address
 from . import transporters_vehicle_check
+from . import transporters_settings
+from . import transporters_failed_login
+from . import res_users
+from . import transporters_driver_category
