@@ -1068,6 +1068,7 @@ class KredilyController(http.Controller):
                 'compliance_score': self._compliance_data()['score'],
             }
         except Exception:
+            _logger.exception('Kai snapshot failed')
         # Only Kredily topics: anything else gets a short scope reply (with or without AI)
         if not re.search(
                 r"^\s*(hi|hello|hey|thanks|thank you|help)\b|kredily|employee|people|staff|team|leave|attendance|"
@@ -1077,7 +1078,6 @@ class KredilyController(http.Controller):
                 r"cycle|invoice|company|policy", low):
             return {'reply': "I can only help with Kredily: employees, attendance, leave, payroll, compliance, "
                              "expenses and setup. Try asking about one of those.", 'actions': []}
-            _logger.exception('Kai snapshot failed')
         text, err = request.env['kredily.claude'].ask(
             "You are KAI, an HR and payroll assistant inside Kredily for an Indian company. "
             "Answer briefly in plain text. Use only the JSON snapshot for company figures; "
