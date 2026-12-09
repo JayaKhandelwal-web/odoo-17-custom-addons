@@ -7514,11 +7514,11 @@
                 </div>
               </t>
               <t t-else="">
-                <div class="knd2-rules-item" t-foreach="state.attCCDevices.devices" t-as="dev" t-key="dev.id" style="cursor:default; margin-top:12px;">
+                <div class="knd2-rules-item" t-foreach="state.attCCDevices.devices" t-as="dev" t-key="dev.id" style="cursor:pointer; margin-top:12px;" t-on-click="() => this.openAttCCDevice(dev.id)" title="Open device configuration">
                   <div class="knd2-rules-item-top">
                     <span class="knd2-rules-item-dot" t-attf-style="background:{{ dev.raw_status === 'connected' ? '#22c55e' : '#9ca3af' }};"/>
                     <span class="knd2-rules-item-name" t-esc="dev.name"/>
-                    <i class="fa fa-trash knd2-rules-item-delete" t-on-click="() => this.deleteAttCCDevice(dev.id)"/>
+                    <i class="fa fa-trash knd2-rules-item-delete" t-on-click.stop="() => this.deleteAttCCDevice(dev.id)"/>
                   </div>
                   <div class="knd2-rules-item-meta">
                     <span t-esc="'SN: ' + dev.serial_number"/>
