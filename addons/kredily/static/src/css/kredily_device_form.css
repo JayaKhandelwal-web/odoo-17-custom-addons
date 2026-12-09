@@ -1,0 +1,53 @@
+/* Biometric device form: Kredily look (indigo/violet accent, Inter, soft rounded white cards) */
+.kz-device-form { font-family: Inter, Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.kz-device-form .o_form_sheet { background: #f6f6fb; border: 0; box-shadow: none; padding: 20px 24px; }
+.o_dialog .kz-device-form .o_form_sheet_bg, .kz-device-form.o_form_nosheet { background: #f6f6fb; }
+.kz-device-form .o_form_sheet_bg { background: #f6f6fb; border: 0; }
+
+/* header buttons */
+.kz-device-form .o_form_statusbar { background: #fff; border-bottom: 1px solid #e7e7f0; padding: 10px 16px; }
+.kz-device-form .o_form_statusbar .btn { border-radius: 10px; font-weight: 600; font-size: 13px; padding: 7px 14px; }
+.kz-device-form .o_form_statusbar .btn-primary { background: linear-gradient(135deg, #5b5bff, #8a4dff); border: 0; color: #fff; box-shadow: 0 6px 14px -6px rgba(91,91,255,.6); }
+.kz-device-form .o_form_statusbar .btn-secondary { background: #fff; color: #5b5bff; border: 1px solid #d9d9f5; }
+
+/* hero */
+.kz-hero { display: flex; align-items: center; gap: 16px; background: #fff; border: 1px solid #e7e7f0; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 6px 18px -10px rgba(15,18,30,.18); }
+.kz-hero-icon { width: 52px; height: 52px; flex: 0 0 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 22px; background: linear-gradient(135deg, #5b5bff, #8a4dff); box-shadow: 0 8px 16px -8px rgba(91,91,255,.7); }
+.kz-hero-main { flex: 1; min-width: 0; }
+.kz-hero-main h1 { margin: 0; font-size: 22px; font-weight: 700; color: #0e1116; line-height: 1.2; }
+.kz-hero-main h1 .o_input { font-size: 22px; font-weight: 700; padding-left: 0; }
+.kz-hero-sub { margin-top: 3px; color: #6b6f85; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.kz-hero-sub .o_input { color: #6b6f85; font-size: 13px; padding: 0; }
+.kz-hero-status .badge { font-size: 12px; font-weight: 700; padding: 7px 14px; border-radius: 999px; letter-spacing: .02em; }
+.kz-hero-status .text-bg-success { background: #dcfce7 !important; color: #16a34a !important; }
+.kz-hero-status .text-bg-danger { background: #fee2e2 !important; color: #dc2626 !important; }
+.kz-hero-status .text-bg-muted, .kz-hero-status .badge:not(.text-bg-success):not(.text-bg-danger) { background: #ececf5 !important; color: #6b6f85 !important; }
+
+/* section cards */
+/* o_group is a flex row with negative margins; reset so cards line up with the hero and tabs */
+.kz-device-form .o_group.kz-card { margin: 0 0 16px !important; width: 100%; max-width: 100%; background: #fff; border: 1px solid #e7e7f0; border-radius: 14px; padding: 14px 18px 10px; margin-bottom: 16px; box-shadow: 0 6px 18px -12px rgba(15,18,30,.18); }
+.kz-device-form .o_group.kz-card .o_horizontal_separator { color: #5b5bff; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 10px; }
+.kz-device-form .o_group .o_form_label { color: #6b6f85; font-weight: 600; font-size: 13px; }
+.kz-device-form .o_group .o_field_widget { color: #0e1116; font-weight: 500; }
+.kz-hint { color: #6b6f85; font-size: 12.5px; background: #eef0ff; border: 1px solid #dfe2ff; border-radius: 10px; padding: 9px 12px; margin: -4px 0 16px; }
+.kz-hint .fa { color: #5b5bff; margin-right: 4px; }
+
+/* stat buttons */
+.kz-device-form .oe_button_box .oe_stat_button { border-radius: 12px; border: 1px solid #e7e7f0; background: #fff; }
+.kz-device-form .oe_button_box .oe_stat_button .o_button_icon { color: #5b5bff; }
+
+/* tabs */
+.kz-device-form .o_notebook { background: #fff; border: 1px solid #e7e7f0; border-radius: 14px; padding: 6px 14px 14px; box-shadow: 0 6px 18px -12px rgba(15,18,30,.18); }
+.kz-device-form .o_notebook .nav-tabs { border-bottom: 1px solid #ececf5; gap: 4px; }
+.kz-device-form .o_notebook .nav-link { color: #6b6f85; font-weight: 600; font-size: 13px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 14px; }
+.kz-device-form .o_notebook .nav-link.active { color: #5b5bff; background: transparent; border-bottom-color: #5b5bff; }
+.kz-device-form .o_notebook h3 { font-size: 16px; font-weight: 700; color: #0e1116; }
+.kz-device-form .o_notebook h4 { font-size: 13px; font-weight: 700; color: #5b5bff; text-transform: uppercase; letter-spacing: .05em; margin-top: 18px; }
+.kz-device-form .o_notebook table.table td { padding: 8px 10px; }
+.kz-device-form .o_notebook code { color: #5b5bff; background: #eef0ff; padding: 2px 7px; border-radius: 6px; }
+.kz-device-form .o_notebook .alert-info { background: #eef0ff; border: 1px solid #dfe2ff; color: #2a2b3a; border-radius: 12px; }
+
+/* dialog footer */
+.o_dialog .modal-content:has(.kz-device-form) { border-radius: 16px; overflow: hidden; }
+.o_dialog .modal-content:has(.kz-device-form) .modal-footer .btn-primary { background: linear-gradient(135deg, #5b5bff, #8a4dff); border: 0; border-radius: 10px; }
+.o_dialog .modal-content:has(.kz-device-form) .modal-footer .btn-secondary { border-radius: 10px; }

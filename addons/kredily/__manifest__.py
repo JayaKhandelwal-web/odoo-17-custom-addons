@@ -1,6 +1,6 @@
 {
     'name': 'Kredily',
-    'version': '17.0.1.0.17',
+    'version': '17.0.1.0.18',
     'category': 'Human Resources/Payroll',
     'summary': 'Kredily-style Payroll Dashboard',
     'description': 'A replica of the Kredily payroll dashboard interface.',
@@ -27,6 +27,7 @@
         'web.assets_backend': [
             'kredily/static/src/css/kredily.css',
             'kredily/static/src/css/kredily_dashboard_v2.css',
+            'kredily/static/src/css/kredily_device_form.css',
             'kredily/static/src/xml/kredily_payslip_format_gallery.xml',
             'kredily/static/src/xml/kredily_dashboard_v2.xml',
             'kredily/static/src/js/kredily_dashboard_v2.js',

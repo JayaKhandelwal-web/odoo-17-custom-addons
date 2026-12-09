@@ -4,11 +4,11 @@
         <field name="name">zk.device.form</field>
         <field name="model">zk.device</field>
         <field name="arch" type="xml">
-            <form string="Biometric Device">
+            <form string="Biometric Device" class="kz-device-form">
                 <header>
                     <button name="action_sync_employees" string="Sync All Employees" type="object" class="btn-primary"/>
                     <button name="action_show_configuration" string="Show Setup Guide" type="object" class="btn-secondary"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,connected,disconnected"/>
+                    
                 </header>
                 <sheet>
                     <field name="active" invisible="1"/>
@@ -21,14 +21,20 @@
                             <field name="total_records_received" widget="statinfo" string="Punch Records"/>
                         </button>
                     </div>
-                    <div class="oe_title">
-                        <label for="name" string="Device Name"/>
-                        <h1><field name="name" placeholder="e.g. Office Entrance Device"/></h1>
-                        <div class="text-muted">
-                            <field name="location" placeholder="Where is this device installed?" class="oe_inline"/>
+                    <div class="kz-hero">
+                        <div class="kz-hero-icon"><i class="fa fa-fingerprint fa-id-badge"/></div>
+                        <div class="kz-hero-main">
+                            <h1><field name="name" placeholder="Device name, e.g. Office Entrance"/></h1>
+                            <div class="kz-hero-sub">
+                                <i class="fa fa-map-marker"/>
+                                <field name="location" placeholder="Where is this device installed?" class="oe_inline"/>
+                            </div>
                         </div>
+                        <div class="kz-hero-status"><field name="state" widget="badge"
+                            decoration-success="state == 'connected'" decoration-danger="state in ('disconnected','error')"
+                            decoration-muted="state == 'draft'"/></div>
                     </div>
-                    <group string="Device details">
+                    <group string="Device details" class="kz-card">
                         <group>
                             <field name="serial_number"/>
                             <field name="device_model" readonly="1" invisible="not device_model"/>
@@ -39,13 +45,13 @@
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
-                    <group string="Enter these on the device (Menu &#8594; Comm &#8594; Cloud Server)">
+                    <group string="Enter these on the device (Menu &#8594; Comm &#8594; Cloud Server)" class="kz-card">
                         <group>
                             <field name="server_url" string="Server Address"/>
                             <field name="server_port_text" string="Server Port"/>
                         </group>
                     </group>
-                    <p class="text-muted">Set the communication mode to Push/Auto. The device connects within 1-2 minutes and the status changes to Connected.</p>
+                    <p class="kz-hint"><i class="fa fa-info-circle"/> Set the communication mode to Push/Auto. The device connects within 1-2 minutes and the status changes to Connected.</p>
                     <notebook>
                         <page string="Setup Guide" name="guide">
                             <field name="config_guide" readonly="1" nolabel="1"/>
