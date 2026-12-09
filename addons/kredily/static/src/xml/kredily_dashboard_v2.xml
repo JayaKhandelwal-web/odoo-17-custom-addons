@@ -344,8 +344,9 @@
       <div class="kd-topbar-right">
         <span class="kd-date-display" t-esc="dateLabel"/>
         <div class="kd-notif-wrapper"><i class="fa fa-bell kd-bell-icon"/><span class="kd-badge">1</span></div>
-        <button type="button" class="kd-clockin-btn" t-on-click="toggleClock" t-att-disabled="state.clockLoading">
-          <t t-esc="state.clockedIn ? 'SELFIE CLOCK-OUT' : 'SELFIE CLOCK-IN'"/>
+        <button type="button" class="kd-clockin-btn" t-on-click="toggleClock" t-att-disabled="state.clockLoading or (state.clockedIn and clockLockLeft > 0)">
+          <t t-if="state.clockedIn and clockLockLeft > 0">CLOCK-OUT IN <t t-esc="clockLockLabel"/></t>
+          <t t-else="" t-esc="state.clockedIn ? 'SELFIE CLOCK-OUT' : 'SELFIE CLOCK-IN'"/>
         </button>
         <div class="kd-avatar">
           <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="kd-avatar-img-small" alt="User"/>
@@ -5928,8 +5929,9 @@
                 <div class="knd2-att-worked">Worked today &#183; target <strong>8h 00m</strong> &#183; break <strong>00:00</strong></div>
               </div>
               <div class="knd2-att-clock-right">
-                <button type="button" t-att-class="'knd2-att-clock-btn' + (state.clockedIn ? ' out' : '')" t-on-click="toggleClock" t-att-disabled="state.clockLoading">
-                  <t t-esc="state.clockedIn ? '■ Clock Out' : '● Clock In'"/>
+                <button type="button" t-att-class="'knd2-att-clock-btn' + (state.clockedIn ? ' out' : '')" t-on-click="toggleClock" t-att-disabled="state.clockLoading or (state.clockedIn and clockLockLeft > 0)">
+                  <t t-if="state.clockedIn and clockLockLeft > 0">■ Clock Out in <t t-esc="clockLockLabel"/></t>
+                  <t t-else="" t-esc="state.clockedIn ? '■ Clock Out' : '● Clock In'"/>
                 </button>
                 <button type="button" class="knd2-att-view-log-btn" t-on-click="() => this.setAttV2Tab('logs')">View today's log</button>
               </div>
@@ -12084,8 +12086,9 @@
         <div class="knd2-side-card knd2-clock-card">
           <div class="knd2-clock-label">&#9201; Work Hours</div>
           <div class="knd2-clock-info">
-            <button type="button" t-att-class="'knd2-clock-btn' + (state.clockedIn ? ' out' : '')" t-on-click="toggleClock" t-att-disabled="state.clockLoading">
-              <t t-if="state.clockedIn">&#9632; Clock Out &#183; <t t-esc="attElapsedLabel"/></t>
+            <button type="button" t-att-class="'knd2-clock-btn' + (state.clockedIn ? ' out' : '')" t-on-click="toggleClock" t-att-disabled="state.clockLoading or (state.clockedIn and clockLockLeft > 0)">
+              <t t-if="state.clockedIn and clockLockLeft > 0">&#9632; Clock Out in <t t-esc="clockLockLabel"/></t>
+              <t t-elif="state.clockedIn">&#9632; Clock Out &#183; <t t-esc="attElapsedLabel"/></t>
               <t t-else="">&#128336; Clock In</t>
             </button>
             <div class="knd2-side-note">Office hours: <t t-esc="state.clockOfficeHours || '&#8212;'"/></div>

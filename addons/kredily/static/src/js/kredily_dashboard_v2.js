@@ -492,6 +492,7 @@ export class KredilyDashboard extends Component {
             clockNoEmployee: false,
             attV2Tab: 'hub',
             attClockInIso: null,
+            clockLockUntil: 0,
             attElapsedSeconds: 0,
             attCalMonth: new Date().getMonth(),
             attCalYear: new Date().getFullYear(),
@@ -2369,6 +2370,7 @@ export class KredilyDashboard extends Component {
                 this.state.attElapsedSeconds = res.check_in_iso
                     ? Math.max(0, Math.floor((Date.now() - new Date(res.check_in_iso).getTime()) / 1000))
                     : 0;
+                this.state.clockLockUntil = res.lock_seconds ? Date.now() + res.lock_seconds * 1000 : 0;
             }
         } catch (e) {
             console.error('Error loading clock status:', e);
@@ -2376,6 +2378,8 @@ export class KredilyDashboard extends Component {
     }
 
     async toggleClock() {
+        // After clocking in, clock-out stays locked for 1 minute (the server enforces it too).
+        if (this.state.clockedIn && this.clockLockLeft > 0) return;
         if (!this.state.clockReq.ask_selfie) {
             await this.confirmClockIn();
             return;
@@ -2476,11 +2480,13 @@ export class KredilyDashboard extends Component {
                 longitude,
             });
             if (res.error) {
+                if (res.lock_seconds) this.state.clockLockUntil = Date.now() + res.lock_seconds * 1000;
                 alert(res.error);
                 this.closeSelfieModal();
                 return;
             }
             this.state.clockedIn = res.checked_in;
+            this.state.clockLockUntil = res.checked_in && res.lock_seconds ? Date.now() + res.lock_seconds * 1000 : 0;
             this.state.attClockInIso = res.check_in_iso || null;
             this.state.attElapsedSeconds = res.check_in_iso
                 ? Math.max(0, Math.floor((Date.now() - new Date(res.check_in_iso).getTime()) / 1000))
@@ -18637,6 +18643,19 @@ export class KredilyDashboard extends Component {
         const weeks = [];
         for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
         return weeks;
+    }
+
+    // Seconds left before Clock Out unlocks (0 when free). Re-evaluated every second because the
+    // dashboard timer updates attElapsedSeconds while clocked in.
+    get clockLockLeft() {
+        void this.state.attElapsedSeconds;
+        if (!this.state.clockedIn || !this.state.clockLockUntil) return 0;
+        return Math.max(0, Math.ceil((this.state.clockLockUntil - Date.now()) / 1000));
+    }
+
+    get clockLockLabel() {
+        const s = this.clockLockLeft;
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     }
 
     get attElapsedLabel() {

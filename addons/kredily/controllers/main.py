@@ -1746,6 +1746,17 @@ class KredilyController(http.Controller):
             return '%s \u2013 %s' % (rule.in_time, rule.out_time)
         return ''
 
+    # After clocking in, the employee can only clock out once this many seconds have passed
+    # (the original Kredily starts a 1-minute timer on clock-in).
+    CLOCK_OUT_LOCK_SECONDS = 60
+
+    def _clock_lock_left(self, open_att):
+        """Seconds still to wait before this open attendance can be clocked out (0 = free)."""
+        if not open_att:
+            return 0
+        elapsed = (fields.Datetime.now() - open_att.check_in).total_seconds()
+        return max(0, int(self.CLOCK_OUT_LOCK_SECONDS - elapsed + 0.999))
+
     @http.route('/kredily/attendance/clock_status', type='json', auth='user')
     def attendance_clock_status(self):
         employee = request.env.user.employee_id
@@ -1758,7 +1769,8 @@ class KredilyController(http.Controller):
         requirements = self._clock_requirements(employee)
         if open_att:
             return {'checked_in': True, 'check_in_iso': open_att.check_in.isoformat() + 'Z',
-                    'requirements': requirements, 'office_hours': office_hours}
+                    'requirements': requirements, 'office_hours': office_hours,
+                    'lock_seconds': self._clock_lock_left(open_att)}
         return {'checked_in': False, 'check_in_iso': None, 'requirements': requirements,
                 'office_hours': office_hours}
 
@@ -1775,6 +1787,10 @@ class KredilyController(http.Controller):
             ('employee_id', '=', employee.id), ('check_out', '=', False),
         ], limit=1)
         if open_att:
+            lock_left = self._clock_lock_left(open_att)
+            if lock_left:
+                return {'error': 'You can clock out after 1 minute. Please wait %d more second%s.' % (
+                    lock_left, '' if lock_left == 1 else 's'), 'lock_seconds': lock_left}
             vals = {'check_out': fields.Datetime.now()}
             if photo:
                 vals['kredily_check_out_selfie'] = photo
@@ -1788,6 +1804,7 @@ class KredilyController(http.Controller):
             'checked_in': True,
             'time': fields.Datetime.context_timestamp(new_att, new_att.check_in).strftime('%I:%M %p'),
             'check_in_iso': new_att.check_in.isoformat() + 'Z',
+            'lock_seconds': self.CLOCK_OUT_LOCK_SECONDS,
         }
 
     @http.route('/kredily/attendance/my_daily_log', type='json', auth='user')
