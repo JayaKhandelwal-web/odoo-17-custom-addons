@@ -227,7 +227,7 @@
             <div class="kin-stats">
               <div class="kin-stat"><span class="kin-stat-ic kin-g">+</span><div><div class="kin-stat-l">Additions</div><div class="kin-stat-v kin-g" t-esc="state.mgmt.additions"/><div class="kin-stat-s">Since last sync</div></div></div>
               <div class="kin-stat"><span class="kin-stat-ic kin-r">&#8722;</span><div><div class="kin-stat-l">Deletions</div><div class="kin-stat-v kin-r" t-esc="state.mgmt.deletions"/><div class="kin-stat-s">Since last sync</div></div></div>
-              <div class="kin-stat"><span class="kin-stat-ic">&#10084;&#65039;</span><div><div class="kin-stat-l">Insured lives</div><div class="kin-stat-v" t-esc="state.mgmt.insured_lives"/><div class="kin-stat-s">After this endorsement</div></div></div>
+              <div class="kin-stat"><span class="kin-stat-ic">&#10084;&#65039;</span><div><div class="kin-stat-l">Insured lives</div><div class="kin-stat-v" t-esc="state.mgmt.insured_lives"/><div class="kin-stat-s"><t t-esc="state.mgmt.employee_lives"/> employees + <t t-esc="state.mgmt.dependent_lives"/> dependents</div></div></div>
               <div class="kin-stat"><span class="kin-stat-ic">&#128467;&#65039;</span><div><div class="kin-stat-l">Last synced to insurer</div><div class="kin-stat-v kin-stat-v-sm" t-esc="state.mgmt.last_synced || 'Not synced'"/><div class="kin-stat-s"><t t-esc="state.mgmt.pending"/> pending</div></div></div>
             </div>
 
@@ -262,10 +262,10 @@
                   <table class="kin-table">
                     <thead><tr><th><input type="checkbox" t-att-checked="allAddChecked" t-on-change="toggleAllAdd"/></th><th>MEMBER</th><th>EMPLOYEE</th><th>RELATIONSHIP</th><th>REASON</th><th>DOB</th><th>GENDER</th><th>SUM INSURED</th><th>EFFECTIVE</th></tr></thead>
                     <tbody>
-                      <tr t-foreach="state.endo.additions" t-as="r" t-key="r.id">
-                        <td><input type="checkbox" t-att-checked="state.addSel[r.id]" t-on-change="() => this.toggleAdd(r.id)"/></td>
-                        <td><b t-esc="r.name"/><div class="kin-muted" t-if="r.reason === 'Initial roster'">&#8627; Baseline</div></td>
-                        <td><span class="kin-av" t-esc="r.name.slice(0, 2).toUpperCase()"/> <b t-esc="r.name"/><div class="kin-muted" t-esc="r.code"/></td>
+                      <tr t-foreach="state.endo.additions" t-as="r" t-key="r.key">
+                        <td><input type="checkbox" t-att-checked="state.addSel[r.key]" t-on-change="() => this.toggleAdd(r.key)"/></td>
+                        <td><b t-esc="r.name"/><div class="kin-muted" t-if="r.reason === 'Initial roster'">&#8627; Baseline</div><div class="kin-muted" t-if="r.is_dependent">&#8627; Dependent</div></td>
+                        <td><span class="kin-av" t-esc="(r.employee || r.name).slice(0, 2).toUpperCase()"/> <b t-esc="r.employee || r.name"/><div class="kin-muted" t-esc="r.code"/></td>
                         <td t-esc="r.relationship"/>
                         <td><span class="kin-tag" t-esc="r.reason"/></td>
                         <td t-esc="r.dob || '&#8212;'"/><td t-esc="r.gender || '&#8212;'"/>
@@ -281,9 +281,9 @@
                   <table class="kin-table">
                     <thead><tr><th/><th>MEMBER</th><th>EMPLOYEE</th><th>RELATIONSHIP</th><th>REASON</th><th>SUM INSURED</th></tr></thead>
                     <tbody>
-                      <tr t-foreach="state.endo.deletions" t-as="r" t-key="r.id">
-                        <td><input type="checkbox" t-att-checked="state.delSel[r.id]" t-on-change="() => this.toggleDel(r.id)"/></td>
-                        <td><b t-esc="r.name"/></td><td t-esc="r.name"/><td t-esc="r.relationship"/><td><span class="kin-tag" t-esc="r.reason"/></td><td t-esc="fmtMoney(r.sum_insured)"/>
+                      <tr t-foreach="state.endo.deletions" t-as="r" t-key="r.key">
+                        <td><input type="checkbox" t-att-checked="state.delSel[r.key]" t-on-change="() => this.toggleDel(r.key)"/></td>
+                        <td><b t-esc="r.name"/><div class="kin-muted" t-if="r.is_dependent">&#8627; Dependent</div></td><td t-esc="r.employee || r.name"/><td t-esc="r.relationship"/><td><span class="kin-tag" t-esc="r.reason"/></td><td t-esc="fmtMoney(r.sum_insured)"/>
                       </tr>
                     </tbody>
                   </table>
@@ -377,10 +377,35 @@
           <label class="kin-yes kin-modal-row"><span class="kin-switch on"><input type="checkbox" t-att-checked="state.editMember.covered" t-on-change="(ev) => { this.state.editMember.covered = ev.target.checked; }"/><i/></span><b>Covered under the policy</b></label>
           <label class="kin-modal-row">Sum insured<input class="kin-input" type="number" min="0" t-att-value="state.editMember.sum_insured" t-on-input="(ev) => { this.state.editMember.sum_insured = ev.target.value; }"/></label>
           <label class="kin-modal-row">Policy no.<input class="kin-input" type="text" t-att-value="state.editMember.policy_no" t-on-input="(ev) => { this.state.editMember.policy_no = ev.target.value; }"/></label>
-          <div class="kin-dates">
-            <label class="kin-modal-row">Spouse<input class="kin-input kin-input-sm" type="number" min="0" t-att-value="state.editMember.spouse" t-on-input="(ev) => { this.state.editMember.spouse = ev.target.value; }"/></label>
-            <label class="kin-modal-row">Children<input class="kin-input kin-input-sm" type="number" min="0" t-att-value="state.editMember.children" t-on-input="(ev) => { this.state.editMember.children = ev.target.value; }"/></label>
-            <label class="kin-modal-row">Parents<input class="kin-input kin-input-sm" type="number" min="0" t-att-value="state.editMember.parents" t-on-input="(ev) => { this.state.editMember.parents = ev.target.value; }"/></label>
+          <div class="kin-dep">
+            <div class="kin-dep-head"><b>Family members covered</b><span class="kin-muted">Not employees &#8212; only listed for insurance</span>
+              <button type="button" class="kin-btn kin-btn-ghost kin-btn-sm" t-on-click="newDependent" t-if="!state.depForm">+ Add</button></div>
+            <div class="kin-muted" t-if="!state.editMember.dependents.length and !state.depForm">No family members added.</div>
+            <div class="kin-dep-row" t-foreach="state.editMember.dependents" t-as="d" t-key="d.id">
+              <span><b t-esc="d.name"/> <span class="kin-tag" t-esc="d.relationship"/></span>
+              <span class="kin-muted"><t t-esc="d.dob || 'DOB not set'"/><t t-if="d.gender"> &#183; <t t-esc="d.gender"/></t></span>
+              <span><a href="#" t-on-click.prevent="() => this.editDependent(d)">Edit</a> <a href="#" class="kin-r" t-on-click.prevent="() => this.removeDependent(d)">Remove</a></span>
+            </div>
+            <div class="kin-dep-form" t-if="state.depForm">
+              <input class="kin-input" type="text" placeholder="Full name" t-att-value="state.depForm.name" t-on-input="(ev) => this.onDep('name', ev)"/>
+              <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onDep('relationship', ev)">
+                <option value="spouse" t-att-selected="state.depForm.relationship === 'spouse'">Spouse</option>
+                <option value="child" t-att-selected="state.depForm.relationship === 'child'">Child</option>
+                <option value="father" t-att-selected="state.depForm.relationship === 'father'">Father</option>
+                <option value="mother" t-att-selected="state.depForm.relationship === 'mother'">Mother</option>
+                <option value="in_law" t-att-selected="state.depForm.relationship === 'in_law'">Parent-in-law</option>
+                <option value="other" t-att-selected="state.depForm.relationship === 'other'">Other</option>
+              </select>
+              <input class="kin-input kin-input-sm" type="date" t-att-value="state.depForm.dob" t-on-change="(ev) => this.onDep('dob', ev)"/>
+              <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onDep('gender', ev)">
+                <option value="" t-att-selected="!state.depForm.gender">Gender</option>
+                <option value="male" t-att-selected="state.depForm.gender === 'male'">Male</option>
+                <option value="female" t-att-selected="state.depForm.gender === 'female'">Female</option>
+                <option value="other" t-att-selected="state.depForm.gender === 'other'">Other</option>
+              </select>
+              <button type="button" class="kin-btn kin-btn-primary kin-btn-sm" t-on-click="saveDependent">Save</button>
+              <button type="button" class="kin-btn kin-btn-ghost kin-btn-sm" t-on-click="cancelDependent">Cancel</button>
+            </div>
           </div>
           <div class="kin-foot">
             <button type="button" class="kin-btn kin-btn-ghost" t-on-click="closeMember">Cancel</button>

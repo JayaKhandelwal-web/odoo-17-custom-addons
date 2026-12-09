@@ -113,3 +113,5 @@ access_kredily_insurance_policy_manager,kredily.insurance.policy manager,model_k
 access_kredily_insurance_policy_admin,kredily.insurance.policy admin,model_kredily_insurance_policy,base.group_system,1,1,1,1
 access_kredily_insurance_member_manager,kredily.insurance.member manager,model_kredily_insurance_member,hr.group_hr_manager,1,1,1,1
 access_kredily_insurance_member_admin,kredily.insurance.member admin,model_kredily_insurance_member,base.group_system,1,1,1,1
+access_kredily_insurance_dependent_manager,kredily.insurance.dependent manager,model_kredily_insurance_dependent,hr.group_hr_manager,1,1,1,1
+access_kredily_insurance_dependent_admin,kredily.insurance.dependent admin,model_kredily_insurance_dependent,base.group_system,1,1,1,1

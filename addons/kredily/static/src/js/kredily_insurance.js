@@ -35,7 +35,7 @@ export class KredilyInsurance extends Component {
             mgmt: null, sub: "endorsement", endo: null, addSel: {}, delSel: {},
             members: { rows: [], total: 0, covered: 0, types: [] },
             mSearch: "", mCoverage: "all", mType: "all", mGender: "all", mPage: 0,
-            editMember: null, reconcile: {},
+            editMember: null, depForm: null, reconcile: {},
         });
         onWillStart(() => this.load());
     }
@@ -178,27 +178,27 @@ export class KredilyInsurance extends Component {
     async loadEndorsement() {
         const e = await this.orm.call(MODEL, "get_endorsement", []);
         this.state.endo = e;
-        this.state.addSel = Object.fromEntries(e.additions.map((r) => [r.id, true]));
-        this.state.delSel = Object.fromEntries(e.deletions.map((r) => [r.id, true]));
+        this.state.addSel = Object.fromEntries(e.additions.map((r) => [r.key, true]));
+        this.state.delSel = Object.fromEntries(e.deletions.map((r) => [r.key, true]));
     }
-    get addSelected() { return this.state.endo ? this.state.endo.additions.filter((r) => this.state.addSel[r.id]).length : 0; }
-    get delSelected() { return this.state.endo ? this.state.endo.deletions.filter((r) => this.state.delSel[r.id]).length : 0; }
-    toggleAdd(id) { this.state.addSel[id] = !this.state.addSel[id]; }
-    toggleDel(id) { this.state.delSel[id] = !this.state.delSel[id]; }
+    get addSelected() { return this.state.endo ? this.state.endo.additions.filter((r) => this.state.addSel[r.key]).length : 0; }
+    get delSelected() { return this.state.endo ? this.state.endo.deletions.filter((r) => this.state.delSel[r.key]).length : 0; }
+    toggleAdd(key) { this.state.addSel[key] = !this.state.addSel[key]; }
+    toggleDel(key) { this.state.delSel[key] = !this.state.delSel[key]; }
     get allAddChecked() { return !!this.state.endo && this.state.endo.additions.length > 0 && this.addSelected === this.state.endo.additions.length; }
     toggleAllAdd() {
         const on = !this.allAddChecked;
-        for (const r of this.state.endo.additions) this.state.addSel[r.id] = on;
+        for (const r of this.state.endo.additions) this.state.addSel[r.key] = on;
     }
     selectAll() {
-        for (const r of this.state.endo.additions) this.state.addSel[r.id] = true;
-        for (const r of this.state.endo.deletions) this.state.delSel[r.id] = true;
+        for (const r of this.state.endo.additions) this.state.addSel[r.key] = true;
+        for (const r of this.state.endo.deletions) this.state.delSel[r.key] = true;
     }
     clearSel() { this.state.addSel = {}; this.state.delSel = {}; }
     get selIds() {
         return [
-            Object.keys(this.state.addSel).filter((k) => this.state.addSel[k]).map(Number),
-            Object.keys(this.state.delSel).filter((k) => this.state.delSel[k]).map(Number),
+            Object.keys(this.state.addSel).filter((k) => this.state.addSel[k]),
+            Object.keys(this.state.delSel).filter((k) => this.state.delSel[k]),
         ];
     }
     onInsurerFormat(ev) { this.state.mgmt.insurer = ev.target.value; }
@@ -268,20 +268,52 @@ export class KredilyInsurance extends Component {
     get memberPages() { return Math.max(1, Math.ceil(this.state.members.rows.length / MEMBER_PAGE)); }
     prevPage() { if (this.state.mPage > 0) this.state.mPage--; }
     nextPage() { if (this.state.mPage < this.memberPages - 1) this.state.mPage++; }
-    openMember(r) { this.state.editMember = { ...r }; }
+    openMember(r) {
+        this.state.editMember = { ...r, dependents: [...(r.dependents || [])] };
+        this.state.depForm = null;
+    }
     closeMember() { this.state.editMember = null; }
     async saveMember() {
         const m = this.state.editMember;
         try {
             await this.orm.call(MODEL, "update_member", [m.id, {
                 covered: !!m.covered, sum_insured: m.sum_insured, policy_no: m.policy_no,
-                spouse_count: m.spouse, children_count: m.children, parents_count: m.parents,
             }]);
             this.state.editMember = null;
             await this.loadMembers();
             this._toast("Member updated.");
         } catch (e) { this._toast(this._msg(e), "danger"); }
     }
+    // dependents: family members are their own records, never employees
+    newDependent() { this.state.depForm = { id: null, name: "", relationship: "spouse", dob: "", gender: "" }; }
+    editDependent(d) { this.state.depForm = { id: d.id, name: d.name, relationship: d.rel_key, dob: d.dob, gender: (d.gender || "").toLowerCase() }; }
+    cancelDependent() { this.state.depForm = null; }
+    onDep(name, ev) { this.state.depForm[name] = ev.target.value; }
+    async saveDependent() {
+        const f = this.state.depForm;
+        try {
+            const row = await this.orm.call(MODEL, "save_dependent", [this.state.editMember.id, {
+                name: f.name, relationship: f.relationship, dob: f.dob, gender: f.gender,
+            }, f.id]);
+            this.state.editMember.dependents = row.dependents;
+            this.state.depForm = null;
+            await this.refreshMembers();
+        } catch (e) { this._toast(this._msg(e), "danger"); }
+    }
+    async removeDependent(d) {
+        if (!window.confirm(`Remove ${d.name} from this employee's cover?`)) return;
+        try {
+            const row = await this.orm.call(MODEL, "remove_dependent", [d.id]);
+            this.state.editMember.dependents = row.dependents;
+            await this.refreshMembers();
+        } catch (e) { this._toast(this._msg(e), "danger"); }
+    }
+    async refreshMembers() {
+        const s = this.state;
+        s.members = await this.orm.call(MODEL, "get_members", [s.mSearch, s.mCoverage, s.mType, s.mGender]);
+        if (s.mgmt) s.mgmt = await this.orm.call(MODEL, "get_management", []);
+    }
+
     async exportMembers() {
         try {
             const r = await this.orm.call(MODEL, "export_members", []);

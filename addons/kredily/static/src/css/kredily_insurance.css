@@ -103,3 +103,10 @@
 .kpf-err { color: #dc2626; font-weight: 800; font-size: 14px; }
 .kpf-sub { color: #4b5563; font-size: 12px; margin-top: 6px; }
 @media (max-width: 900px) { .kin-stats { grid-template-columns: repeat(2, 1fr); } .kin-steps { grid-template-columns: 1fr; } }
+
+.kin-modal { max-height: 90vh; overflow-y: auto; width: min(560px, 94vw); }
+.kin-dep { border-top: 1px solid rgba(15,18,30,.08); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.kin-dep-head { display: flex; align-items: center; gap: 8px; } .kin-dep-head .kin-btn { margin-left: auto; }
+.kin-dep-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #f7f7fb; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+.kin-dep-row a { margin-left: 8px; font-size: 12px; font-weight: 700; text-decoration: none; color: #5b5bff; } .kin-dep-row a.kin-r { color: #dc2626; }
+.kin-dep-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .kin-dep-form .kin-input { min-width: 120px; flex: 1; }

@@ -258,12 +258,16 @@ class KredilyInsurancePolicy(models.Model):
         active = Member.search([('employee_id.active', '=', True)])
         adds = active.filtered(lambda m: not m.synced)
         dels = Member.search([('synced', '=', True), ('employee_id.active', '=', False)])
+        d_adds, d_dels = self._dependent_changes()
+        Dep = self.env['kredily.insurance.dependent']
+        dep_live = Dep.search_count([('active', '=', True), ('member_id.employee_id.active', '=', True)])
         pol = self._policy()
-        insured_after = len(active.filtered(lambda m: m.synced)) + len(adds)
+        insured_after = len(active.filtered(lambda m: m.synced)) + len(adds) + dep_live
         return {
-            'additions': len(adds), 'deletions': len(dels), 'insured_lives': insured_after,
+            'additions': len(adds) + len(d_adds), 'deletions': len(dels) + len(d_dels),
+            'insured_lives': insured_after, 'employee_lives': len(active), 'dependent_lives': dep_live,
             'last_synced': fields.Datetime.to_string(pol.last_synced) if pol.last_synced else '',
-            'pending': len(adds) + len(dels),
+            'pending': len(adds) + len(dels) + len(d_adds) + len(d_dels),
             'baselined': bool(pol.last_synced),
             'covered_count': len(active.filtered('covered')),
             'employee_count': len(active),
@@ -282,9 +286,42 @@ class KredilyInsurancePolicy(models.Model):
             'doj': fields.Date.to_string(e.kredily_date_of_joining) if 'kredily_date_of_joining' in e._fields and e.kredily_date_of_joining else '',
             'sum_insured': m.sum_insured or 0.0, 'policy_no': m.policy_no or '',
             'covered': m.covered, 'spouse': m.spouse_count, 'children': m.children_count,
-            'parents': m.parents_count, 'type': e.kredily_employee_type if 'kredily_employee_type' in e._fields and e.kredily_employee_type else 'Full Time',
+            'parents': m.parents_count, 'dependents': [self._dependent_row(d) for d in m.dependent_ids],
+            'type': e.kredily_employee_type if 'kredily_employee_type' in e._fields and e.kredily_employee_type else 'Full Time',
             'effective': fields.Date.to_string(e.kredily_date_of_joining) if 'kredily_date_of_joining' in e._fields and e.kredily_date_of_joining else '',
         }
+
+    REL_LABEL = {'spouse': 'Spouse', 'child': 'Child', 'father': 'Father', 'mother': 'Mother',
+                 'in_law': 'Parent-in-law', 'other': 'Other'}
+
+    @api.model
+    def _dependent_row(self, d, reason=None):
+        e = d.member_id.employee_id
+        return {
+            'id': d.id, 'key': 'd%s' % d.id, 'is_dependent': True, 'member_id': d.member_id.id,
+            'employee_id': e.id, 'employee': e.name, 'name': d.name,
+            'code': (e.kredily_employee_code if 'kredily_employee_code' in e._fields else '') or str(e.id),
+            'relationship': self.REL_LABEL.get(d.relationship, d.relationship), 'rel_key': d.relationship,
+            'reason': reason or '', 'dob': fields.Date.to_string(d.dob) if d.dob else '',
+            'gender': dict(d._fields['gender'].selection).get(d.gender, '') if d.gender else '',
+            'sum_insured': d.member_id.sum_insured or 0.0, 'effective': fields.Date.to_string(d.create_date.date()) if d.create_date else '',
+            'covered': d.active,
+        }
+
+    @api.model
+    def _dependent_changes(self):
+        Dep = self.env['kredily.insurance.dependent'].with_context(active_test=False)
+        adds = Dep.search([('active', '=', True), ('synced', '=', False), ('member_id.employee_id.active', '=', True)])
+        dels = Dep.search([('synced', '=', True), '|', ('active', '=', False), ('member_id.employee_id.active', '=', False)])
+        return adds, dels
+
+    @api.model
+    def _split_ids(self, ids):
+        mem, dep = [], []
+        for i in ids or []:
+            s = str(i)
+            (dep if s.startswith('d') else mem).append(int(s.lstrip('d')))
+        return mem, dep
 
     @api.model
     def get_endorsement(self):
@@ -295,18 +332,24 @@ class KredilyInsurancePolicy(models.Model):
         baselined = bool(pol.last_synced)
         adds = Member.search([('employee_id.active', '=', True), ('synced', '=', False)])
         dels = Member.search([('synced', '=', True), ('employee_id.active', '=', False)])
-        return {
-            'baselined': baselined,
-            'additions': [self._member_row(m, 'New joinee' if baselined else 'Initial roster') for m in adds],
-            'deletions': [self._member_row(m, 'Exit') for m in dels],
-        }
+        d_adds, d_dels = self._dependent_changes()
+        add_rows = [dict(self._member_row(m, 'New joinee' if baselined else 'Initial roster'), key=str(m.id)) for m in adds]
+        add_rows += [self._dependent_row(d, 'Dependent added') for d in d_adds]
+        del_rows = [dict(self._member_row(m, 'Exit'), key=str(m.id)) for m in dels]
+        del_rows += [self._dependent_row(d, 'Dependent removed' if not d.active else 'Employee exit') for d in d_dels]
+        return {'baselined': baselined, 'additions': add_rows, 'deletions': del_rows}
 
     @api.model
     def lock_and_sync(self, add_ids, del_ids):
         self._need_manager()
         Member = self.env['kredily.insurance.member']
-        Member.browse(add_ids or []).exists().write({'synced': True})
-        Member.browse(del_ids or []).exists().write({'synced': False})
+        Dep = self.env['kredily.insurance.dependent'].with_context(active_test=False)
+        a_m, a_d = self._split_ids(add_ids)
+        d_m, d_d = self._split_ids(del_ids)
+        Member.browse(a_m).exists().write({'synced': True})
+        Member.browse(d_m).exists().write({'synced': False})
+        Dep.browse(a_d).exists().write({'synced': True})
+        Dep.browse(d_d).exists().write({'synced': False})
         self._policy().write({'last_synced': fields.Datetime.now(), 'reconcile_json': '{}'})
         return self.get_management()
 
@@ -319,10 +362,15 @@ class KredilyInsurancePolicy(models.Model):
         w = csv.writer(out, quoting=csv.QUOTE_ALL, lineterminator='\n')
         w.writerow(['Action', 'Employee ID', 'Employee Name', 'Relationship', 'Reason', 'Date of Birth',
                     'Gender', 'Sum Insured', 'Effective Date', 'Insurer', 'Policy Number'])
+        Dep = self.env['kredily.insurance.dependent'].with_context(active_test=False)
         for action, ids in (('Addition', add_ids or []), ('Deletion', del_ids or [])):
-            for m in Member.browse(ids).exists():
-                r = self._member_row(m, 'Initial roster' if action == 'Addition' and not pol.last_synced else
+            mem_ids, dep_ids = self._split_ids(ids)
+            rows = [self._member_row(m, 'Initial roster' if action == 'Addition' and not pol.last_synced else
                                      ('New joinee' if action == 'Addition' else 'Exit'))
+                    for m in Member.browse(mem_ids).exists()]
+            rows += [self._dependent_row(d, 'Dependent added' if action == 'Addition' else 'Dependent removed')
+                     for d in Dep.browse(dep_ids).exists()]
+            for r in rows:
                 w.writerow([action, r['code'], r['name'], r['relationship'], r['reason'], r['dob'],
                             r['gender'], r['sum_insured'], r['effective'], pol.insurer or '', pol.policy_number or ''])
         return {'filename': 'insurance_endorsement.csv', 'content': '﻿' + out.getvalue()}
@@ -350,11 +398,8 @@ class KredilyInsurancePolicy(models.Model):
     @api.model
     def update_member(self, member_id, vals):
         self._need_manager()
-        allowed = {'covered', 'sum_insured', 'policy_no', 'spouse_count', 'children_count', 'parents_count'}
+        allowed = {'covered', 'sum_insured', 'policy_no'}
         clean = {k: v for k, v in (vals or {}).items() if k in allowed}
-        for k in ('spouse_count', 'children_count', 'parents_count'):
-            if k in clean:
-                clean[k] = max(0, int(clean[k] or 0))
         if 'sum_insured' in clean:
             clean['sum_insured'] = float(clean['sum_insured'] or 0)
         m = self.env['kredily.insurance.member'].browse(member_id).exists()
@@ -364,16 +409,65 @@ class KredilyInsurancePolicy(models.Model):
         return self._member_row(m)
 
     @api.model
+    def save_dependent(self, member_id, vals, dep_id=None):
+        """Add or edit one dependent of an employee. Dependents are separate people, never employees."""
+        self._need_manager()
+        member = self.env['kredily.insurance.member'].browse(member_id).exists()
+        if not member:
+            raise UserError(_('Employee insurance record not found.'))
+        name = (vals.get('name') or '').strip()
+        rel = vals.get('relationship')
+        if not name:
+            raise UserError(_('Enter the dependent\'s name.'))
+        if rel not in self.REL_LABEL:
+            raise UserError(_('Choose the relationship.'))
+        dob = vals.get('dob') or False
+        if dob and fields.Date.to_date(dob) > fields.Date.today():
+            raise UserError(_('Date of birth cannot be in the future.'))
+        data = {'name': name, 'relationship': rel, 'dob': dob, 'gender': vals.get('gender') or False,
+                'member_id': member.id}
+        Dep = self.env['kredily.insurance.dependent']
+        # same name + relationship twice for one employee is almost certainly a duplicate
+        dup = Dep.search([('member_id', '=', member.id), ('name', '=ilike', name),
+                          ('relationship', '=', rel), ('id', '!=', dep_id or 0)], limit=1)
+        if dup:
+            raise UserError(_('%s is already listed as %s for this employee.', name, self.REL_LABEL[rel]))
+        limits = {'spouse': 1, 'father': 1, 'mother': 1}
+        if rel in limits and Dep.search_count([('member_id', '=', member.id), ('relationship', '=', rel),
+                                                ('id', '!=', dep_id or 0)]) >= limits[rel]:
+            raise UserError(_('Only one %s can be covered per employee.', self.REL_LABEL[rel].lower()))
+        if dep_id:
+            dep = Dep.browse(dep_id).exists()
+            dep.write(data)
+        else:
+            dep = Dep.create(data)
+        return self._member_row(member)
+
+    @api.model
+    def remove_dependent(self, dep_id):
+        self._need_manager()
+        dep = self.env['kredily.insurance.dependent'].browse(dep_id).exists()
+        if not dep:
+            raise UserError(_('Dependent not found.'))
+        member = dep.member_id
+        if dep.synced:
+            dep.active = False  # insurer has them: shows as a deletion on the next endorsement
+        else:
+            dep.unlink()
+        return self._member_row(member)
+
+    @api.model
     def export_members(self):
         self._need_manager()
         data = self.get_members()
         out = io.StringIO()
         w = csv.writer(out, quoting=csv.QUOTE_ALL, lineterminator='\n')
         w.writerow(['Employee ID', 'Employee', 'Policy Covered', 'Type', 'Gender', 'Date of Joining',
-                    'Sum Insured', 'Policy No.', 'Spouse', 'Children', 'Parents'])
+                    'Sum Insured', 'Policy No.', 'Spouse', 'Children', 'Parents', 'Dependents (name, relationship, DOB)'])
         for r in data['rows']:
             w.writerow([r['code'], r['name'], 'Yes' if r['covered'] else 'No', r['type'], r['gender'],
-                        r['doj'], r['sum_insured'], r['policy_no'], r['spouse'], r['children'], r['parents']])
+                        r['doj'], r['sum_insured'], r['policy_no'], r['spouse'], r['children'], r['parents'],
+                        '; '.join('%s (%s, %s)' % (d['name'], d['relationship'], d['dob'] or 'DOB n/a') for d in r['dependents'])])
         return {'filename': 'insured_members.csv', 'content': '﻿' + out.getvalue()}
 
     # ── CSV / XLSX import (shared by "Upload active list", "Import Excel", reconcile) ──
@@ -462,7 +556,6 @@ class KredilyInsurancePolicy(models.Model):
         c_name = col('employee', 'employeename', 'name', 'member', 'membername')
         c_si = col('suminsured', 'sum', 'cover')
         c_pol = col('policyno', 'policynumber', 'policy', 'cardno')
-        c_sp, c_ch, c_pa = col('spouse'), col('children', 'child'), col('parents', 'parent')
         if c_id is None and c_name is None:
             raise UserError(_('Add an "Employee ID" or "Employee" column to the file.'))
         by_code, by_name = self._employee_maps()
@@ -481,9 +574,6 @@ class KredilyInsurancePolicy(models.Model):
             try:
                 if cell(c_si):
                     vals['sum_insured'] = float(cell(c_si).replace(',', ''))
-                for key, i in (('spouse_count', c_sp), ('children_count', c_ch), ('parents_count', c_pa)):
-                    if cell(i):
-                        vals[key] = int(float(cell(i)))
             except ValueError:
                 skipped.append(cell(c_id) or cell(c_name))
                 continue
@@ -542,6 +632,7 @@ class KredilyInsurancePolicy(models.Model):
         self._ensure_members()
         members = self.env['kredily.insurance.member'].search([('employee_id', 'in', ids)])
         members.write({'synced': False})
+        members.mapped('dependent_ids').write({'synced': False})
         return {'moved': len(members)}
 
 
@@ -555,8 +646,35 @@ class KredilyInsuranceMember(models.Model):
     synced = fields.Boolean(default=False, help='True once the insurer has this member (baseline).')
     sum_insured = fields.Float()
     policy_no = fields.Char()
-    spouse_count = fields.Integer()
-    children_count = fields.Integer()
-    parents_count = fields.Integer()
+    dependent_ids = fields.One2many('kredily.insurance.dependent', 'member_id')
+    spouse_count = fields.Integer(compute='_compute_dep_counts')
+    children_count = fields.Integer(compute='_compute_dep_counts')
+    parents_count = fields.Integer(compute='_compute_dep_counts')
+
+    @api.depends('dependent_ids', 'dependent_ids.relationship', 'dependent_ids.active')
+    def _compute_dep_counts(self):
+        for m in self:
+            rels = m.dependent_ids.mapped('relationship')
+            m.spouse_count = rels.count('spouse')
+            m.children_count = rels.count('child')
+            m.parents_count = sum(rels.count(r) for r in ('father', 'mother', 'in_law'))
 
     _sql_constraints = [('employee_uniq', 'unique(employee_id)', 'One insurance row per employee.')]
+
+
+class KredilyInsuranceDependent(models.Model):
+    """A family member covered through an employee. Deliberately NOT an hr.employee, so
+    dependents never appear in headcount, payroll, attendance or the People list."""
+    _name = 'kredily.insurance.dependent'
+    _description = 'Kredily Insured Dependent'
+    _order = 'member_id, relationship, name'
+
+    member_id = fields.Many2one('kredily.insurance.member', required=True, ondelete='cascade', index=True)
+    name = fields.Char(required=True)
+    relationship = fields.Selection([
+        ('spouse', 'Spouse'), ('child', 'Child'), ('father', 'Father'), ('mother', 'Mother'),
+        ('in_law', 'Parent-in-law'), ('other', 'Other')], required=True)
+    dob = fields.Date(string='Date of Birth')
+    gender = fields.Selection([('male', 'Male'), ('female', 'Female'), ('other', 'Other')])
+    synced = fields.Boolean(default=False, help='True once the insurer has this dependent (baseline).')
+    active = fields.Boolean(default=True)
