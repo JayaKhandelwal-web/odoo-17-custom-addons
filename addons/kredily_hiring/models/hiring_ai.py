@@ -31,7 +31,7 @@ def _clean_name_from_file(filename):
 
 
 class HiringApplicantAI(models.Model):
-    _inherit = "hr.applicant"
+    _inherit = "kredily.hiring.applicant"
 
     kredily_experience_years = fields.Float(string="Experience (years)", digits=(4, 1))
     kredily_skills = fields.Char(string="Skill keywords")
@@ -242,5 +242,5 @@ class HiringApplicantAI(models.Model):
         if stage_id:
             vals["stage_id"] = stage_id
         applicant = self.create(vals)
-        attachment.write({"res_model": "hr.applicant", "res_id": applicant.id})
+        attachment.write({"res_model": "kredily.hiring.applicant", "res_id": applicant.id})
         return applicant.id

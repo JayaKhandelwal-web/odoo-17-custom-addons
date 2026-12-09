@@ -488,7 +488,7 @@
                                     <div class="kh-row-title"><t t-esc="job.name"/></div>
                                     <div class="kh-muted">
                                         Openings: <t t-esc="job.no_of_recruitment"/>
-                                        <t t-if="job.user_id"> · Owner: <t t-esc="job.user_id[1]"/></t>
+                                        <t t-if="job.kredily_recruiter_id"> · Owner: <t t-esc="job.kredily_recruiter_id[1]"/></t>
                                     </div>
                                 </div>
                                 <span t-att-class="'kh-status ' + (job.kredily_req_state === 'open' ? 'kh-status-open' : 'kh-status-closed')"
