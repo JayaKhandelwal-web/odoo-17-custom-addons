@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'ZKTeco iClock Attendance Integration',
-    'version': '17.0.2.1.2',
+    'version': '17.0.2.1.3',
     'category': 'Human Resources',
     'summary': 'Integrate ZKTeco WL20/iClock devices with Odoo HR Attendance - Enhanced with FILO, Anti-Passback & Grace Rules',
     'description': """

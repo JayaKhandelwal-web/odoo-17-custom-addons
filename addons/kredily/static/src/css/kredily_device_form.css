@@ -32,9 +32,13 @@
 .kz-hint { color: #6b6f85; font-size: 12.5px; background: #eef0ff; border: 1px solid #dfe2ff; border-radius: 10px; padding: 9px 12px; margin: -4px 0 16px; }
 .kz-hint .fa { color: #5b5bff; margin-right: 4px; }
 
-/* stat buttons */
-.kz-device-form .oe_button_box .oe_stat_button { border-radius: 12px; border: 1px solid #e7e7f0; background: #fff; }
-.kz-device-form .oe_button_box .oe_stat_button .o_button_icon { color: #5b5bff; }
+/* stat buttons (Employees / Punch Records): own row so they also show inside the popup, which has no control bar */
+.kz-stats { display: flex; gap: 12px; margin: 0 0 16px; }
+.kz-stat { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #e7e7f0; border-radius: 12px; padding: 10px 16px; cursor: pointer; font-family: inherit; box-shadow: 0 6px 18px -12px rgba(15,18,30,.18); }
+.kz-stat:hover { border-color: #5b5bff; box-shadow: 0 8px 18px -10px rgba(91,91,255,.45); }
+.kz-stat .fa { color: #5b5bff; font-size: 16px; }
+.kz-stat-num, .kz-stat-num .o_field_widget { font-size: 17px; font-weight: 700; color: #0e1116; }
+.kz-stat-lbl { font-size: 12.5px; font-weight: 600; color: #6b6f85; }
 
 /* tabs */
 .kz-device-form .o_notebook { background: #fff; border: 1px solid #e7e7f0; border-radius: 14px; padding: 6px 14px 14px; box-shadow: 0 6px 18px -12px rgba(15,18,30,.18); }
