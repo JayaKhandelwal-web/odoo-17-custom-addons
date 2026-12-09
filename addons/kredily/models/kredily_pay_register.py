@@ -779,7 +779,7 @@ class KredilyPayRegister(models.Model):
             struct_amounts = {}
             extra_deduction = 0.0
             comp_candidates = []
-            structure = contract.struct_id if contract else False
+            structure = contract.kredily_struct_id if contract else False
             if structure:
                 for rule_res in structure.kredily_compute_rules(gross, employee=emp):
                     rule_name_lower = (rule_res['name'] or '').strip().lower()

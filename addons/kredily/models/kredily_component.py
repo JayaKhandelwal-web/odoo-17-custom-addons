@@ -172,7 +172,7 @@ class HrSalaryRuleKredily(models.Model):
             if not structures:
                 return 0
             contracts = self.env['hr.contract'].search([
-                ('struct_id', 'in', structures.ids),
+                ('kredily_struct_id', 'in', structures.ids),
                 ('state', 'not in', ['cancel']),
             ])
             return len(contracts.mapped('employee_id'))

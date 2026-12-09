@@ -70,8 +70,8 @@ def breakup_kwargs(settings, employee=None, da=0.0, esi_overtime=0.0):
         contract = employee.env['hr.contract'].search(
             [('employee_id', '=', employee.id), ('state', 'not in', ['cancel'])],
             order='date_start desc', limit=1)
-        if contract and contract.struct_id.kredily_basic_pct:
-            basic_pct = contract.struct_id.kredily_basic_pct
+        if contract and contract.kredily_struct_id.kredily_basic_pct:
+            basic_pct = contract.kredily_struct_id.kredily_basic_pct
     return {
         'pf_ceiling': pf_ceiling_applies(settings, employee),
         'pf_formula': settings.get('employee_contribution') or 'basic_12',
