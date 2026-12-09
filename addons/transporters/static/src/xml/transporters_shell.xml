@@ -158,13 +158,13 @@
                                         <div class="tp_tile_row">
                                             <span t-attf-class="tp_tile_chip {{ state.activeTile === key and state.activeScope === 'me' ? 'tp_tile_chip_active' : '' }}">ME</span>
                                             <span class="tp_tile_count"><t t-esc="state.tiles[key].me.count"/></span>
-                                            <span class="tp_tile_amount"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(state.tiles[key].me.amount)"/> INR</span>
+                                            <span class="tp_tile_amount"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(state.tiles[key].me.amount)"/> USD</span>
                                             <span t-if="state.tiles[key].badge_label" class="tp_tile_badge"><t t-esc="state.tiles[key].badge_label"/> <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(state.tiles[key].badge_amount)"/></span>
                                         </div>
                                         <div class="tp_tile_row">
                                             <span t-attf-class="tp_tile_chip {{ state.activeTile === key and state.activeScope === 'all' ? 'tp_tile_chip_active' : '' }}">ALL</span>
                                             <span class="tp_tile_count"><t t-esc="state.tiles[key].all.count"/></span>
-                                            <span class="tp_tile_amount"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(state.tiles[key].all.amount)"/> INR</span>
+                                            <span class="tp_tile_amount"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(state.tiles[key].all.amount)"/> USD</span>
                                         </div>
                                     </div>
                                 </t>
@@ -381,9 +381,9 @@
                                     <div t-attf-class="tp_kanban_col tp_kanban_col_{{ col.key }}">
                                         <div class="tp_kanban_col_head">
                                             <span class="tp_kanban_col_title"><t t-esc="col.label"/></span>
-                                            <span class="tp_kanban_col_count"><t t-esc="col.count"/> · <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(col.total)"/> INR</span>
+                                            <span class="tp_kanban_col_count"><t t-esc="col.count"/> · <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(col.total)"/> USD</span>
                                         </div>
-                                        <div class="tp_kanban_col_weighted">Weighted <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(col.weighted)"/> INR · <t t-esc="col.probability"/>%</div>
+                                        <div class="tp_kanban_col_weighted">Weighted <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(col.weighted)"/> USD · <t t-esc="col.probability"/>%</div>
                                         <div class="tp_kanban_cards">
                                             <t t-if="!col.orders.length">
                                                 <div class="tp_kanban_empty">No deals.</div>
@@ -392,7 +392,7 @@
                                                 <div class="tp_kanban_card" t-on-click="() => this.openRecordDialog('transporters.order', row.id)">
                                                     <div class="tp_kanban_card_top">
                                                         <span class="tp_kanban_card_title"><t t-esc="row.name"/> · <t t-esc="m2oName(row.customer_id)"/></span>
-                                                        <span class="tp_kanban_card_amount"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(row.amount_total)"/> INR</span>
+                                                        <span class="tp_kanban_card_amount"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(row.amount_total)"/> USD</span>
                                                     </div>
                                                     <div t-if="row.pickup_location" class="tp_kanban_card_line">
                                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -1087,7 +1087,7 @@
                                             </span>
                                         </div>
                                         <div class="tp_sum_kpi_n"><t t-esc="k.n"/><t t-if="k.sub"> <span class="tp_sum_new">new</span></t></div>
-                                        <div class="tp_sum_kpi_amt"><t t-if="k.sub"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(k.amount)"/> INR</t><t t-else="">—</t></div>
+                                        <div class="tp_sum_kpi_amt"><t t-if="k.sub"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(k.amount)"/> USD</t><t t-else="">—</t></div>
                                         <div class="tp_sum_kpi_prev">PREVIOUS <t t-esc="k.prev"/> · <t t-if="k.change === null">—</t><t t-else=""><t t-esc="k.change"/>%</t></div>
                                     </div>
                                 </t>
@@ -1139,13 +1139,13 @@
                                             <t t-foreach="sumPeriodStats" t-as="p" t-key="p.label">
                                                 <tr>
                                                     <td><b><t t-esc="p.label"/></b></td>
-                                                    <td><t t-esc="p.enquiry"/> Enquiry<br/><span class="tp_sum_money">Total <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(p.enquiryAmt)"/> INR</span><br/><span class="tp_sum_money">Average <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(p.enquiry ? p.enquiryAmt / p.enquiry : 0)"/> INR</span></td>
+                                                    <td><t t-esc="p.enquiry"/> Enquiry<br/><span class="tp_sum_money">Total <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(p.enquiryAmt)"/> USD</span><br/><span class="tp_sum_money">Average <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(p.enquiry ? p.enquiryAmt / p.enquiry : 0)"/> USD</span></td>
                                                     <td><t t-if="p.reservations"><t t-esc="p.reservations"/> Reservation</t><t t-else="">No Reservation</t></td>
                                                     <td><t t-if="p.confirmed"><t t-esc="p.confirmed"/> Confirmed</t><t t-else="">No Confirmed</t></td>
                                                     <td><t t-if="p.cancelled"><t t-esc="p.cancelled"/> Cancelled</t><t t-else="">No Cancelled</t></td>
                                                     <td><t t-esc="p.openQuotes"/> Open Quotes</td>
                                                     <td><t t-if="p.activeJobs"><t t-esc="p.activeJobs"/> Jobs</t><t t-else="">No Jobs</t></td>
-                                                    <td><t t-if="p.payments"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(p.payments)"/> INR</t><t t-else="">No Payments</t></td>
+                                                    <td><t t-if="p.payments"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(p.payments)"/> USD</t><t t-else="">No Payments</t></td>
                                                 </tr>
                                             </t>
                                         </tbody>
@@ -1285,11 +1285,11 @@
                             </div>
                             <div class="tp_vol_tiles">
                                 <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Orders</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#b8c7e0" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="pipeStats.total"/></div><div class="tp_sum_kpi_amt"><t t-esc="pipeStats.openCount"/> open</div></div>
-                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Won</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9ee0a8" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></span></div><div class="tp_sum_kpi_n tp_pipe2_green"><t t-esc="pipeStats.won"/></div><div class="tp_sum_kpi_amt">₹<t t-esc="formatAmount(pipeStats.wonValue)"/></div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Won</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9ee0a8" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></span></div><div class="tp_sum_kpi_n tp_pipe2_green"><t t-esc="pipeStats.won"/></div><div class="tp_sum_kpi_amt">$<t t-esc="formatAmount(pipeStats.wonValue)"/></div></div>
                                 <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Win rate</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#f5c77a" stroke-width="1.8" stroke-linecap="round"><path d="M6 18L18 6M8 6h.01M16 18h.01"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="pipeStats.winRate.toFixed(1)"/>%</div><div class="tp_sum_kpi_amt">Won / (Won + Lost)</div></div>
                                 <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Quote response</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#f5d08a" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="pipeDays(pipeStats.p50)"/></div><div class="tp_sum_kpi_amt">P50 · P90 <t t-esc="pipeDays(pipeStats.p90)"/></div></div>
-                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Open pipeline</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9fc3f7" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="pipeStats.openCount"/></div><div class="tp_sum_kpi_amt">₹<t t-esc="formatAmount(pipeStats.openTotal)"/></div></div>
-                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Weighted</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#cfd6e0" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span></div><div class="tp_sum_kpi_n">₹<t t-esc="formatAmount(pipeStats.weighted)"/></div><div class="tp_sum_kpi_amt">no target set</div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Open pipeline</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9fc3f7" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="pipeStats.openCount"/></div><div class="tp_sum_kpi_amt">$<t t-esc="formatAmount(pipeStats.openTotal)"/></div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Weighted</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#cfd6e0" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span></div><div class="tp_sum_kpi_n">$<t t-esc="formatAmount(pipeStats.weighted)"/></div><div class="tp_sum_kpi_amt">no target set</div></div>
                             </div>
                             <div class="tp_pipe2_row">
                                 <div class="tp_sum_card">
@@ -1302,7 +1302,7 @@
                                     </div>
                                 </div>
                                 <div class="tp_sum_card">
-                                    <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><b>Value Funnel · Max vs Weighted</b><span>max ₹ at each stage and weighted ₹ (× probability)</span></div>
+                                    <div class="tp_sum_card_head"><svg class="tp_sum_card_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><b>Value Funnel · Max vs Weighted</b><span>max $ at each stage and weighted $ (× probability)</span></div>
                                     <t t-if="!pipeHasValue()"><div class="tp_pipe2_empty">No value in this period.</div></t>
                                     <t t-if="pipeHasValue()">
                                         <t t-foreach="pipeStats.byStage" t-as="s" t-key="s.key">
@@ -1317,7 +1317,7 @@
                                     <thead><tr><th>SALES REP</th><th>TOTAL</th><th>QUOTED</th><th>NEGOTIATING</th><th>WON</th><th>LOST</th><th>WIN RATE</th><th>WON VALUE</th><th>OPEN VALUE</th></tr></thead>
                                     <tbody>
                                         <t t-if="!pipeRepRows.length"><tr><td colspan="9" class="tp_empty" style="text-align:center">No deals in this period.</td></tr></t>
-                                        <t t-foreach="pipeRepRows" t-as="rp" t-key="rp.rep"><tr><td><t t-esc="rp.rep"/></td><td><t t-esc="rp.total"/></td><td><t t-esc="rp.quoted"/></td><td><t t-esc="rp.negotiating"/></td><td class="tp_pipe2_green"><t t-esc="rp.won"/></td><td class="tp_pipe2_red"><t t-esc="rp.lost"/></td><td class="tp_pipe2_red"><t t-esc="rp.winRate.toFixed(1)"/>%</td><td>₹<t t-esc="formatAmount(rp.wonValue)"/></td><td>₹<t t-esc="formatAmount(rp.openValue)"/></td></tr></t>
+                                        <t t-foreach="pipeRepRows" t-as="rp" t-key="rp.rep"><tr><td><t t-esc="rp.rep"/></td><td><t t-esc="rp.total"/></td><td><t t-esc="rp.quoted"/></td><td><t t-esc="rp.negotiating"/></td><td class="tp_pipe2_green"><t t-esc="rp.won"/></td><td class="tp_pipe2_red"><t t-esc="rp.lost"/></td><td class="tp_pipe2_red"><t t-esc="rp.winRate.toFixed(1)"/>%</td><td>$<t t-esc="formatAmount(rp.wonValue)"/></td><td>$<t t-esc="formatAmount(rp.openValue)"/></td></tr></t>
                                     </tbody>
                                 </table>
                             </div>
@@ -1344,7 +1344,7 @@
                                         <thead><tr><th>SOURCE</th><th>WON</th><th>LOST</th><th>WIN RATE</th><th>WON VALUE</th></tr></thead>
                                         <tbody>
                                             <t t-if="!pipeSourceRows.length"><tr><td colspan="5" class="tp_empty" style="text-align:center">No won or lost deals.</td></tr></t>
-                                            <t t-foreach="pipeSourceRows" t-as="sr" t-key="sr.key"><tr><td><t t-esc="sr.key"/></td><td class="tp_pipe2_green"><t t-esc="sr.won"/></td><td class="tp_pipe2_red"><t t-esc="sr.lost"/></td><td><t t-esc="sr.winRate.toFixed(1)"/>%</td><td>₹<t t-esc="formatAmount(sr.wonValue)"/></td></tr></t>
+                                            <t t-foreach="pipeSourceRows" t-as="sr" t-key="sr.key"><tr><td><t t-esc="sr.key"/></td><td class="tp_pipe2_green"><t t-esc="sr.won"/></td><td class="tp_pipe2_red"><t t-esc="sr.lost"/></td><td><t t-esc="sr.winRate.toFixed(1)"/>%</td><td>$<t t-esc="formatAmount(sr.wonValue)"/></td></tr></t>
                                         </tbody>
                                     </table>
                                 </div>
@@ -1353,7 +1353,7 @@
                                     <table class="tp_table tp_sum_table">
                                         <thead><tr><th>DEAL SIZE</th><th>WON</th><th>LOST</th><th>WIN RATE</th><th>WON VALUE</th></tr></thead>
                                         <tbody>
-                                            <t t-foreach="pipeSizeRows" t-as="zr" t-key="zr.key"><tr><td><t t-esc="zr.key"/></td><td class="tp_pipe2_green"><t t-esc="zr.won"/></td><td class="tp_pipe2_red"><t t-esc="zr.lost"/></td><td><t t-if="zr.winRate == null">—</t><t t-if="zr.winRate != null"><t t-esc="zr.winRate.toFixed(1)"/>%</t></td><td>₹<t t-esc="formatAmount(zr.wonValue)"/></td></tr></t>
+                                            <t t-foreach="pipeSizeRows" t-as="zr" t-key="zr.key"><tr><td><t t-esc="zr.key"/></td><td class="tp_pipe2_green"><t t-esc="zr.won"/></td><td class="tp_pipe2_red"><t t-esc="zr.lost"/></td><td><t t-if="zr.winRate == null">—</t><t t-if="zr.winRate != null"><t t-esc="zr.winRate.toFixed(1)"/>%</t></td><td>$<t t-esc="formatAmount(zr.wonValue)"/></td></tr></t>
                                         </tbody>
                                     </table>
                                 </div>
@@ -1589,12 +1589,12 @@
                                 </div>
                                 <div class="tp_ts_tile">
                                     <span class="tp_ts_tl">Revenue</span>
-                                    <span class="tp_ts_tv">₹<t t-esc="tTotals.revenue.toFixed(2)"/></span>
-                                    <span class="tp_ts_tsub">₹<t t-esc="tTotals.cost.toFixed(2)"/> supplier cost</span>
+                                    <span class="tp_ts_tv">$<t t-esc="tTotals.revenue.toFixed(2)"/></span>
+                                    <span class="tp_ts_tsub">$<t t-esc="tTotals.cost.toFixed(2)"/> supplier cost</span>
                                 </div>
                                 <div class="tp_ts_tile">
                                     <span class="tp_ts_tl">Margin</span>
-                                    <span class="tp_ts_tv">₹<t t-esc="tTotals.margin.toFixed(2)"/></span>
+                                    <span class="tp_ts_tv">$<t t-esc="tTotals.margin.toFixed(2)"/></span>
                                     <span class="tp_ts_tsub"><t t-esc="tTotals.marginPct.toFixed(0)"/>% margin</span>
                                 </div>
                             </div>
@@ -1647,9 +1647,9 @@
                                                 <td><t t-esc="r.enquiries"/></td>
                                                 <td><t t-esc="r.bookings"/></td>
                                                 <td><t t-esc="r.conv.toFixed(1)"/>%</td>
-                                                <td>₹<t t-esc="r.revenue.toFixed(2)"/></td>
-                                                <td>₹<t t-esc="r.cost.toFixed(2)"/></td>
-                                                <td>₹<t t-esc="r.margin.toFixed(2)"/></td>
+                                                <td>$<t t-esc="r.revenue.toFixed(2)"/></td>
+                                                <td>$<t t-esc="r.cost.toFixed(2)"/></td>
+                                                <td>$<t t-esc="r.margin.toFixed(2)"/></td>
                                                 <td><t t-esc="r.revenue ? '100.0' : '0.0'"/>%</td>
                                             </tr>
                                         </t>
@@ -1768,8 +1768,8 @@
                             </div>
                             <div class="tp_vol_tiles tp_g_tiles tp_rg_tiles">
                                 <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Countys</div><svg class="tp_g_tile_ico" style="color:#60a5fa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></div><div class="tp_g_tile_n"><t t-esc="rTiles.regions"/></div><div class="tp_g_tile_sub"><t t-esc="rTiles.orders"/> orders matched</div><div class="tp_rg_pbar"><span t-attf-style="width: {{rTiles.placedPct}}%"></span></div><div class="tp_g_tile_sub"><t t-esc="rTiles.placedPct.toFixed(1)"/>% placed · <t t-esc="rTiles.notPlaced"/> not placed</div></div>
-                                <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Revenue</div><svg class="tp_g_tile_ico" style="color:#4ade80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></div><div class="tp_g_tile_n">₹<t t-esc="formatAmount(rTiles.revenue)"/></div><div class="tp_g_tile_sub">across all regions</div></div>
-                                <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Margin</div><svg class="tp_g_tile_ico" style="color:#94a3b8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/></svg></div><div class="tp_g_tile_n tp_rg_green">₹<t t-esc="formatAmount(rTiles.margin)"/></div><div class="tp_g_tile_sub">GM <t t-esc="rTiles.gm.toFixed(1)"/>%</div></div>
+                                <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Revenue</div><svg class="tp_g_tile_ico" style="color:#4ade80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></div><div class="tp_g_tile_n">$<t t-esc="formatAmount(rTiles.revenue)"/></div><div class="tp_g_tile_sub">across all regions</div></div>
+                                <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Margin</div><svg class="tp_g_tile_ico" style="color:#94a3b8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/></svg></div><div class="tp_g_tile_n tp_rg_green">$<t t-esc="formatAmount(rTiles.margin)"/></div><div class="tp_g_tile_sub">GM <t t-esc="rTiles.gm.toFixed(1)"/>%</div></div>
                                 <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Avg<br/>conversion</div><svg class="tp_g_tile_ico" style="color:#22c55e" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></div><div class="tp_g_tile_n tp_rg_red"><t t-esc="rTiles.conv.toFixed(1)"/>%</div><div class="tp_g_tile_sub">quote → confirmed</div></div>
                                 <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Confirmed</div><svg class="tp_g_tile_ico" style="color:#3b82f6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></div><div class="tp_g_tile_n"><t t-esc="rTiles.confirmed"/></div><div class="tp_g_tile_sub"><t t-esc="rTiles.quotes"/> quotes</div></div>
                                 <div class="tp_g_tile"><div class="tp_g_tile_top"><div class="tp_g_tile_label">Top region</div><svg class="tp_g_tile_ico" style="color:#f59e0b" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg></div><div class="tp_g_tile_n"><t t-esc="rTiles.top"/></div><div class="tp_g_tile_sub"><t t-if="rTiles.topOrders"><t t-esc="rTiles.topOrders"/> orders</t><t t-else="">—</t></div></div>
@@ -1821,7 +1821,7 @@
                                     <thead><tr><th></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('region')">Region<span t-attf-class="tp_rg_sort {{ sortOn('region') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('region')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('orders')">Orders<span t-attf-class="tp_rg_sort {{ sortOn('orders') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('orders')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('quotes')">Quotes<span t-attf-class="tp_rg_sort {{ sortOn('quotes') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('quotes')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('confirmed')">Confirmed<span t-attf-class="tp_rg_sort {{ sortOn('confirmed') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('confirmed')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('conv')">Conv %<span t-attf-class="tp_rg_sort {{ sortOn('conv') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('conv')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('revenue')">Revenue<span t-attf-class="tp_rg_sort {{ sortOn('revenue') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('revenue')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('margin')">Margin<span t-attf-class="tp_rg_sort {{ sortOn('margin') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('margin')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('gm')">GM %<span t-attf-class="tp_rg_sort {{ sortOn('gm') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('gm')"/></th><th class="tp_rg_th_sort" t-on-click="() => this.sortR('avg')">Avg order<span t-attf-class="tp_rg_sort {{ sortOn('avg') ? 'tp_rg_sort_on' : '' }}" t-esc="sortMark('avg')"/></th></tr></thead>
                                     <tbody>
                                         <t t-if="!rSorted.length"><tr><td colspan="10" class="tp_rg_empty_row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg><div>No orders matched any region in this window.</div></td></tr></t>
-                                        <t t-foreach="rTableRows" t-as="rg" t-key="rg.region"><tr><td></td><td><t t-esc="rg.region"/><t t-if="rg.region === 'Unknown region'"> not placed</t></td><td><t t-esc="rg.orders"/></td><td><t t-esc="rg.quotes"/></td><td><t t-esc="rg.confirmed"/></td><td><t t-esc="rg.conv.toFixed(1)"/>%</td><td>₹<t t-esc="rg.revenue.toFixed(2)"/></td><td>₹<t t-esc="rg.margin.toFixed(2)"/></td><td><t t-esc="rg.gm.toFixed(1)"/>%</td><td>₹<t t-esc="rg.avg.toFixed(2)"/></td></tr></t>
+                                        <t t-foreach="rTableRows" t-as="rg" t-key="rg.region"><tr><td></td><td><t t-esc="rg.region"/><t t-if="rg.region === 'Unknown region'"> not placed</t></td><td><t t-esc="rg.orders"/></td><td><t t-esc="rg.quotes"/></td><td><t t-esc="rg.confirmed"/></td><td><t t-esc="rg.conv.toFixed(1)"/>%</td><td>$<t t-esc="rg.revenue.toFixed(2)"/></td><td>$<t t-esc="rg.margin.toFixed(2)"/></td><td><t t-esc="rg.gm.toFixed(1)"/>%</td><td>$<t t-esc="rg.avg.toFixed(2)"/></td></tr></t>
                                     </tbody>
                                 </table>
                                 <div class="tp_rg_tfoot"><div>Showing <t t-esc="rRange.from"/> to <t t-esc="rRange.to"/> of <t t-esc="rRange.total"/> entries</div><label class="tp_rg_tsearch">Search: <input type="text" t-att-value="state.rSearch" t-on-input="setRSearch"/></label></div>
@@ -1948,9 +1948,9 @@
                             </div>
                             <div class="tp_vol_tiles">
                                 <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Orders</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#b8c7e0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="volTotals.orders"/></div><div class="tp_sum_kpi_amt">in period</div></div>
-                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Order value</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9ee0a8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span></div><div class="tp_sum_kpi_n">₹<t t-esc="volTotals.value"/></div><div class="tp_sum_kpi_amt">total</div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Order value</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9ee0a8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span></div><div class="tp_sum_kpi_n">$<t t-esc="volTotals.value"/></div><div class="tp_sum_kpi_amt">total</div></div>
                                 <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Passengers</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#f5c77a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.5.2 4.4 2 5 4.6"/></svg></span></div><div class="tp_sum_kpi_n tp_vol_orange"><t t-esc="volTotals.pax"/></div><div class="tp_sum_kpi_amt">total headcount</div></div>
-                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Avg value / order</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9fc3f7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg></span></div><div class="tp_sum_kpi_n">₹<t t-esc="volTotals.avgValue.toFixed(2)"/></div><div class="tp_sum_kpi_amt">mean</div></div>
+                                <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Avg value / order</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9fc3f7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg></span></div><div class="tp_sum_kpi_n">$<t t-esc="volTotals.avgValue.toFixed(2)"/></div><div class="tp_sum_kpi_amt">mean</div></div>
                                 <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Avg pax / order</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#f5d08a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 21c.7-4 3.5-6 7-6s6.3 2 7 6"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="volTotals.avgPax.toFixed(1)"/></div><div class="tp_sum_kpi_amt">mean</div></div>
                                 <div class="tp_sum_kpi tp_conv_stat"><div class="tp_sum_kpi_top"><div class="tp_sum_kpi_label">Months</div><span class="tp_sum_kpi_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#cfd6e0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span></div><div class="tp_sum_kpi_n"><t t-esc="volTotals.activeMonths"/></div><div class="tp_sum_kpi_amt">with activity</div></div>
                             </div>
@@ -1983,7 +1983,7 @@
                                     <tbody>
                                         <t t-if="!volMonths.length"><tr><td colspan="7" class="tp_empty" style="text-align:center">No matching records found</td></tr></t>
                                         <t t-foreach="volMonths" t-as="vm" t-key="vm.label">
-                                            <tr class="tp_vol_mb_row" t-on-click="() => this.toggleVolMonth(vm.label)"><td class="tp_vol_td_blank"><span t-attf-class="tp_vol_diamond {{ state.volDrill === vm.label ? 'tp_vol_diamond_on' : '' }}"><t t-esc="state.volDrill === vm.label ? '×' : '+'"/></span></td><td><t t-esc="vm.label"/></td><td><t t-esc="vm.orders"/></td><td>₹<t t-esc="vm.value"/></td><td><t t-esc="vm.pax"/></td><td>₹<t t-esc="vm.avgValue.toFixed(2)"/></td><td><t t-esc="vm.avgPax.toFixed(1)"/></td></tr>
+                                            <tr class="tp_vol_mb_row" t-on-click="() => this.toggleVolMonth(vm.label)"><td class="tp_vol_td_blank"><span t-attf-class="tp_vol_diamond {{ state.volDrill === vm.label ? 'tp_vol_diamond_on' : '' }}"><t t-esc="state.volDrill === vm.label ? '×' : '+'"/></span></td><td><t t-esc="vm.label"/></td><td><t t-esc="vm.orders"/></td><td>$<t t-esc="vm.value"/></td><td><t t-esc="vm.pax"/></td><td>$<t t-esc="vm.avgValue.toFixed(2)"/></td><td><t t-esc="vm.avgPax.toFixed(1)"/></td></tr>
                                             <tr t-if="state.volDrill === vm.label" class="tp_vol_mb_open"><td colspan="7">
                                                 <div class="tp_vol_drill_panel">
                                                     <div class="tp_vol_drill_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>ORDERS IN <t t-esc="state.volDrill.toUpperCase()"/></div>
@@ -1991,7 +1991,7 @@
                                                         <thead><tr><th>ORDER</th><th>DATE</th><th>STATUS</th><th>CUSTOMER</th><th class="tp_r">VALUE</th><th class="tp_r">PAX</th></tr></thead>
                                                         <tbody>
                                                             <t t-if="!volDrillRows.length"><tr><td colspan="6" class="tp_empty" style="text-align:center">No matching records found</td></tr></t>
-                                                            <t t-foreach="volDrillRows" t-as="dr" t-key="dr.id"><tr><td class="tp_vol_link"><t t-esc="dr.name"/></td><td><t t-esc="ymd(dr.created)"/></td><td><span t-attf-class="tp_vol_pill tp_vol_pill_{{dr.state}}"><t t-esc="volStateText(dr.state)"/></span></td><td><t t-esc="dr.customer"/></td><td class="tp_r">₹<t t-esc="dr.amount"/></td><td class="tp_r tp_vol_link"><t t-esc="dr.pax"/></td></tr></t>
+                                                            <t t-foreach="volDrillRows" t-as="dr" t-key="dr.id"><tr><td class="tp_vol_link"><t t-esc="dr.name"/></td><td><t t-esc="ymd(dr.created)"/></td><td><span t-attf-class="tp_vol_pill tp_vol_pill_{{dr.state}}"><t t-esc="volStateText(dr.state)"/></span></td><td><t t-esc="dr.customer"/></td><td class="tp_r">$<t t-esc="dr.amount"/></td><td class="tp_r tp_vol_link"><t t-esc="dr.pax"/></td></tr></t>
                                                         </tbody>
                                                     </table>
                                                 </div>
@@ -2189,9 +2189,9 @@
                                                             <div class="tp_fu_ord">#<t t-esc="fr.name"/></div>
                                                         </td>
                                                         <td><span class="tp_fu_status"><t t-esc="stateLabel(fr.state)"/></span></td>
-                                                        <td class="tp_fu_money"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_total || 0)"/> INR</td>
-                                                        <td class="tp_fu_money"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_paid || 0)"/> INR</td>
-                                                        <td class="tp_fu_money"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_due || 0)"/> INR</td>
+                                                        <td class="tp_fu_money"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_total || 0)"/> USD</td>
+                                                        <td class="tp_fu_money"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_paid || 0)"/> USD</td>
+                                                        <td class="tp_fu_money"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_due || 0)"/> USD</td>
                                                         <td class="tp_fu_driver"><t t-if="fr.driver"><t t-esc="fr.driver"/></t><t t-else="">No driver</t></td>
                                                         <td class="tp_fu_act_cell">
                                                             <span class="tp_fu_act_txt"><t t-if="(state.fuCallLogs || {})[fr.id]">Call logged</t><t t-else="">No activity</t></span>
@@ -2221,8 +2221,8 @@
                                                                         <div class="tp_fu_fin">
                                                                             <div class="tp_fu_k">Financials</div>
                                                                             <div class="tp_fu_fin_row">
-                                                                                <div><div class="tp_fu_k2">Total Price</div><div class="tp_fu_fin_v"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_total || 0)"/> INR</div></div>
-                                                                                <div><div class="tp_fu_k2">Balance</div><div class="tp_fu_fin_v tp_fu_green"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_due || 0)"/> INR</div></div>
+                                                                                <div><div class="tp_fu_k2">Total Price</div><div class="tp_fu_fin_v"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_total || 0)"/> USD</div></div>
+                                                                                <div><div class="tp_fu_k2">Balance</div><div class="tp_fu_fin_v tp_fu_green"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(fr.amount_due || 0)"/> USD</div></div>
                                                                             </div>
                                                                         </div>
                                                                     </div>
@@ -2877,12 +2877,12 @@
                                         </label>
                                         <label class="tp_ap_field">
                                             <span>UNIT PRICE</span>
-                                            <div class="tp_ap_money"><i>₹</i><input type="number" step="0.01" t-att-value="state.orderNewLineDraft.price_unit" t-on-input="(ev) => this.onLineDraftFieldInput('price_unit', ev)"/><i>INR</i></div>
+                                            <div class="tp_ap_money"><i>$</i><input type="number" step="0.01" t-att-value="state.orderNewLineDraft.price_unit" t-on-input="(ev) => this.onLineDraftFieldInput('price_unit', ev)"/><i>USD</i></div>
                                         </label>
                                     </div>
                                     <label class="tp_ap_field">
                                         <span>PRICE</span>
-                                        <div class="tp_ap_money"><i>₹</i><input type="text" readonly="readonly" t-att-value="lineDraftAmount"/><i>INR</i></div>
+                                        <div class="tp_ap_money"><i>$</i><input type="text" readonly="readonly" t-att-value="lineDraftAmount"/><i>USD</i></div>
                                     </label>
                                     <label class="tp_ap_field">
                                         <span>NOTES</span>
@@ -2917,7 +2917,7 @@
                                                 <tbody>
                                                     <t t-if="!invoiceRows.length"><tr><td colspan="5" class="tp_inv_empty">No data available in table</td></tr></t>
                                                     <t t-foreach="invoiceRows" t-as="o" t-key="o.id">
-                                                        <tr><td class="tp_inv_chk"><input type="checkbox"/></td><td><t t-esc="o.name"/></td><td>₹<t t-esc="(o.amount_total || 0).toFixed(2)"/> INR</td><td><t t-esc="(o.state || '').toUpperCase()"/></td><td><t t-esc="formatDayLabel(o.order_date)"/></td></tr>
+                                                        <tr><td class="tp_inv_chk"><input type="checkbox"/></td><td><t t-esc="o.name"/></td><td>$<t t-esc="(o.amount_total || 0).toFixed(2)"/> USD</td><td><t t-esc="(o.state || '').toUpperCase()"/></td><td><t t-esc="formatDayLabel(o.order_date)"/></td></tr>
                                                     </t>
                                                 </tbody>
                                             </table>
@@ -3034,9 +3034,9 @@
                                     <div class="tp_ct_card tp_st_card">
                                         <div class="tp_st_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Credit limit</div>
                                         <div class="tp_st_label">Credit limit</div>
-                                        <div class="tp_cn_credit"><span class="tp_cn_addon">₹</span><input type="text" class="tp_cust_input tp_cn_credit_input" t-att-value="state.customerView.partner.transporters_credit_limit || 0" t-on-input="(ev) => { this.state.creditDraft = ev.target.value; }"/><span class="tp_cn_addon tp_cn_addon_right">INR</span></div>
+                                        <div class="tp_cn_credit"><span class="tp_cn_addon">$</span><input type="text" class="tp_cust_input tp_cn_credit_input" t-att-value="state.customerView.partner.transporters_credit_limit || 0" t-on-input="(ev) => { this.state.creditDraft = ev.target.value; }"/><span class="tp_cn_addon tp_cn_addon_right">USD</span></div>
                                         <div class="tp_st_label">Available balance</div>
-                                        <div class="tp_cn_credit"><span class="tp_cn_addon">₹</span><input type="text" class="tp_cust_input tp_cn_credit_input" value="0" disabled="disabled"/><span class="tp_cn_addon tp_cn_addon_right">INR</span></div>
+                                        <div class="tp_cn_credit"><span class="tp_cn_addon">$</span><input type="text" class="tp_cust_input tp_cn_credit_input" value="0" disabled="disabled"/><span class="tp_cn_addon tp_cn_addon_right">USD</span></div>
                                         <div class="tp_st_actions">
                                             <button type="button" class="tp_st_btn" t-on-click="openInvoiceModal">🏛 On account</button>
                                             <button type="button" class="tp_st_btn tp_st_btn_primary" t-on-click="saveCreditLimit">✔ Save</button>
@@ -3118,7 +3118,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 </div>
                                 <div class="tp_ord_stats">
                                     <div><div class="tp_ord_stat_label">Total</div><div class="tp_ord_stat_value"><t t-esc="state.customerView.orders.length"/></div></div>
-                                    <div><div class="tp_ord_stat_label">Total value</div><div class="tp_ord_stat_value"><t t-esc="customerOrdersValue().toFixed(0)"/> INR</div></div>
+                                    <div><div class="tp_ord_stat_label">Total value</div><div class="tp_ord_stat_value"><t t-esc="customerOrdersValue().toFixed(0)"/> USD</div></div>
                                 </div>
                                 <table class="tp_inv_table tp_ord_table">
                                     <thead><tr><th>STATUS</th><th>ORDER</th><th>JOURNEY &amp; VEHICLE</th><th>VALUE</th><th>CREATED</th></tr></thead>
@@ -3133,7 +3133,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                     <div class="tp_ord_jr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><t t-esc="o.drop_location || '—'"/></div>
                                                     <div class="tp_ro_meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16"/><path d="M8 19l-2 3"/><path d="M16 19l2 3"/></svg><t t-esc="m2oName(o.vehicle_id) || '—'"/></div>
                                                 </td>
-                                                <td><strong>₹<t t-esc="(o.amount_total || 0).toFixed(0)"/> INR</strong></td>
+                                                <td><strong>$<t t-esc="(o.amount_total || 0).toFixed(0)"/> USD</strong></td>
                                                 <td><t t-esc="formatDayLabel(o.create_date)"/></td>
                                             </tr>
                                         </t>
@@ -3151,7 +3151,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 <div class="tp_ord_stats">
                                     <div><div class="tp_ord_stat_label">Paid</div><div class="tp_ord_stat_value tp_inv_paid">0</div></div>
                                     <div><div class="tp_ord_stat_label">Outstanding</div><div class="tp_ord_stat_value tp_inv_out">0</div></div>
-                                    <div><div class="tp_ord_stat_label">Outstanding total</div><div class="tp_ord_stat_value">₹0 INR</div></div>
+                                    <div><div class="tp_ord_stat_label">Outstanding total</div><div class="tp_ord_stat_value">$0 USD</div></div>
                                 </div>
                                 <div class="tp_cv_tab_empty">No invoices yet.</div>
                             </div>
@@ -3209,7 +3209,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                 <span t-attf-class="tp_cv_state tp_cv_state_{{ o.state }}"><t t-esc="(o.state || '').toUpperCase()"/></span>
                                                 <div class="tp_cv_order_body">
                                                     <div class="tp_ro_route"><span class="tp_ro_no">#<t t-esc="o.name"/></span> — <t t-esc="o.pickup_location || '—'"/> → <t t-esc="o.drop_location || '—'"/></div>
-                                                    <div class="tp_ro_meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16"/><path d="M8 19l-2 3"/><path d="M16 19l2 3"/><circle cx="8.5" cy="15" r="1"/><circle cx="15.5" cy="15" r="1"/></svg><t t-esc="m2oName(o.vehicle_id) || ''"/> · ₹<t t-esc="(o.amount_total || 0).toFixed(0)"/> INR</div>
+                                                    <div class="tp_ro_meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16"/><path d="M8 19l-2 3"/><path d="M16 19l2 3"/><circle cx="8.5" cy="15" r="1"/><circle cx="15.5" cy="15" r="1"/></svg><t t-esc="m2oName(o.vehicle_id) || ''"/> · $<t t-esc="(o.amount_total || 0).toFixed(0)"/> USD</div>
                                                 </div>
                                                 <span class="tp_cv_muted"><t t-esc="formatDayLabel(o.order_date)"/></span>
                                             </div>
@@ -3218,8 +3218,8 @@ QR-AAA-112,Bob Jones,3C</div>
                                 </div>
                                 <div class="tp_cv_right">
                                     <div class="tp_cv_stats">
-                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Lifetime value</div><div class="tp_cv_stat_value">₹<t t-esc="customerViewStats.lifetime.toFixed(0)"/> INR</div><div class="tp_cv_muted">Confirmed orders</div></div>
-                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Open pipeline</div><div class="tp_cv_stat_value">₹<t t-esc="customerViewStats.open.toFixed(0)"/> INR</div><div class="tp_cv_muted">currently in flight</div></div>
+                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Lifetime value</div><div class="tp_cv_stat_value">$<t t-esc="customerViewStats.lifetime.toFixed(0)"/> USD</div><div class="tp_cv_muted">Confirmed orders</div></div>
+                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Open pipeline</div><div class="tp_cv_stat_value">$<t t-esc="customerViewStats.open.toFixed(0)"/> USD</div><div class="tp_cv_muted">currently in flight</div></div>
                                         <div class="tp_cv_stat"><div class="tp_cv_stat_label">Repeat score</div><div class="tp_cv_stat_value"><t t-esc="customerViewStats.won"/></div><div class="tp_cv_muted">won deals total</div></div>
                                         <div class="tp_cv_stat"><div class="tp_cv_stat_label">Last order</div><div class="tp_cv_stat_value tp_cv_stat_small"><t t-esc="customerViewStats.last"/></div></div>
                                     </div>
@@ -3244,7 +3244,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                         <t t-foreach="state.customerView.orders" t-as="o" t-key="o.id">
                                             <div class="tp_cv_activity">
                                                 <div class="tp_cv_activity_title">Order <t t-esc="o.name"/> — <t t-esc="o.state"/></div>
-                                                <div class="tp_cv_muted"><t t-esc="formatDayLabel(o.create_date)"/> · ₹<t t-esc="(o.amount_total || 0).toFixed(0)"/> INR</div>
+                                                <div class="tp_cv_muted"><t t-esc="formatDayLabel(o.create_date)"/> · $<t t-esc="(o.amount_total || 0).toFixed(0)"/> USD</div>
                                             </div>
                                         </t>
                                     </div>
@@ -3421,9 +3421,9 @@ QR-AAA-112,Bob Jones,3C</div>
                                         <div class="tp_cn_field">
                                             <label>Credit Limit</label>
                                             <div class="tp_cn_credit">
-                                                <span class="tp_cn_addon">₹</span>
+                                                <span class="tp_cn_addon">$</span>
                                                 <input type="text" class="tp_cust_input tp_cn_credit_input" placeholder="0.00" t-att-value="state.customerDraft.credit_limit" t-on-input="(ev) => this.onCustomerDraftInput('credit_limit', ev)"/>
-                                                <span class="tp_cn_addon tp_cn_addon_right">INR</span>
+                                                <span class="tp_cn_addon tp_cn_addon_right">USD</span>
                                             </div>
                                         </div>
                                     </div>
@@ -3937,7 +3937,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 <div class="tp_ord_stats">
                                     <div><div class="tp_ord_stat_label">Confirmed</div><div class="tp_ord_stat_value tp_inv_paid">0</div></div>
                                     <div><div class="tp_ord_stat_label">Pending</div><div class="tp_ord_stat_value tp_inv_out">0</div></div>
-                                    <div><div class="tp_ord_stat_label">Total value</div><div class="tp_ord_stat_value">₹0 INR</div></div>
+                                    <div><div class="tp_ord_stat_label">Total value</div><div class="tp_ord_stat_value">$0 USD</div></div>
                                 </div>
                                 <div class="tp_cv_tab_empty">No allocations assigned to this supplier yet.</div>
                             </div>
@@ -3946,7 +3946,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 <div class="tp_ord_stats">
                                     <div><div class="tp_ord_stat_label">Replied</div><div class="tp_ord_stat_value tp_inv_paid">0</div></div>
                                     <div><div class="tp_ord_stat_label">Unreplied</div><div class="tp_ord_stat_value tp_inv_out">0</div></div>
-                                    <div><div class="tp_ord_stat_label">Total quote value</div><div class="tp_ord_stat_value">₹0 INR</div></div>
+                                    <div><div class="tp_ord_stat_label">Total quote value</div><div class="tp_ord_stat_value">$0 USD</div></div>
                                 </div>
                                 <div class="tp_cv_tab_empty">No quotations sent to this supplier yet.</div>
                             </div>
@@ -3998,8 +3998,8 @@ QR-AAA-112,Bob Jones,3C</div>
                                     <div><div class="tp_ord_stat_label">Unpaid</div><div class="tp_ord_stat_value">0</div></div>
                                     <div><div class="tp_ord_stat_label">Paid</div><div class="tp_ord_stat_value tp_inv_paid">0</div></div>
                                     <div><div class="tp_ord_stat_label">Cancelled</div><div class="tp_ord_stat_value">0</div></div>
-                                    <div><div class="tp_ord_stat_label">Outstanding</div><div class="tp_ord_stat_value">₹0 INR</div></div>
-                                    <div><div class="tp_ord_stat_label">Billed (excl. cancelled)</div><div class="tp_ord_stat_value">₹0 INR</div></div>
+                                    <div><div class="tp_ord_stat_label">Outstanding</div><div class="tp_ord_stat_value">$0 USD</div></div>
+                                    <div><div class="tp_ord_stat_label">Billed (excl. cancelled)</div><div class="tp_ord_stat_value">$0 USD</div></div>
                                 </div>
                                 <div class="tp_cv_tab_empty">No invoices for this supplier yet.</div>
                             </div>
@@ -4042,7 +4042,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 <div class="tp_cv_right">
                                     <div class="tp_cv_stats">
                                         <div class="tp_cv_stat"><div class="tp_cv_stat_label">Allocations</div><div class="tp_cv_stat_value">0</div><div class="tp_cv_muted">0 in last 30 days</div></div>
-                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Confirmed value</div><div class="tp_cv_stat_value">₹0 INR</div><div class="tp_cv_muted">0 jobs</div></div>
+                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Confirmed value</div><div class="tp_cv_stat_value">$0 USD</div><div class="tp_cv_muted">0 jobs</div></div>
                                         <div class="tp_cv_stat"><div class="tp_cv_stat_label">Win rate</div><div class="tp_cv_stat_value">—</div><div class="tp_cv_muted">0 quotes</div></div>
                                         <div class="tp_cv_stat"><div class="tp_cv_stat_label">Last allocated</div><div class="tp_cv_stat_value">—</div></div>
                                     </div>
@@ -5654,7 +5654,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                     <div class="tp_veh_stat"><div class="tp_veh_stat_n">0</div><div class="tp_veh_stat_l">Total allocations</div></div>
                                     <div class="tp_veh_stat"><div class="tp_veh_stat_n">0</div><div class="tp_veh_stat_l">Confirmed (last 0)</div></div>
                                     <div class="tp_veh_stat"><div class="tp_veh_stat_n">0</div><div class="tp_veh_stat_l">Pending (last 0)</div></div>
-                                    <div class="tp_veh_stat"><div class="tp_veh_stat_n">₹0 INR</div><div class="tp_veh_stat_l">Recent value</div></div>
+                                    <div class="tp_veh_stat"><div class="tp_veh_stat_n">$0 USD</div><div class="tp_veh_stat_l">Recent value</div></div>
                                 </div>
                                 <div class="tp_veh_ov_cols">
                                     <div class="tp_veh_ov_left">

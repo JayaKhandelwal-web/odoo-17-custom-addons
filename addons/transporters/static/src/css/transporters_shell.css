@@ -4563,7 +4563,7 @@ select.tp_jsx_input, .tp_ag_f select, .tp_vr_f select { -webkit-appearance: menu
 .tp_mg_card_head b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 .tp_mg_card_head span { white-space:nowrap; flex:0 0 auto; }
 
-/* Margin revenue chart, as on the reference: ₹ axis, dashed grid and customer names under the bars. */
+/* Margin revenue chart, as on the reference: $ axis, dashed grid and customer names under the bars. */
 .tp_mg_svgwrap { padding:8px 14px 0; }
 .tp_mg_tick { font:400 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; fill:#374151; }
 

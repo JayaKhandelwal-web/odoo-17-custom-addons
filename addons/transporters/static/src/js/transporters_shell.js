@@ -1538,7 +1538,7 @@ export class TransportersShell extends Component {
 
     get userName() { return this.user.name || ''; }
     get userInitial() { return (this.user.name || '?').charAt(0).toUpperCase(); }
-    get currencySymbolDisplay() { return this.state.currencySymbol || '₹'; }
+    get currencySymbolDisplay() { return this.state.currencySymbol || '$'; }
 
     goToAppsHome() {
         this.action.doAction("menu");
@@ -2262,7 +2262,7 @@ export class TransportersShell extends Component {
         const x0 = 56, x1 = 590, y0 = 20, y1 = 500;
         const Y = (v) => y1 - (v / yMax) * (y1 - y0);
         // 11 ticks with rounded labels, as on the reference.
-        const ticks = Array.from({ length: 11 }, (_, i) => ({ label: '₹' + Math.round((yMax * i) / 10), y: Y((yMax * i) / 10) }));
+        const ticks = Array.from({ length: 11 }, (_, i) => ({ label: '$' + Math.round((yMax * i) / 10), y: Y((yMax * i) / 10) }));
         const group = rows.length ? (x1 - x0) / rows.length : 0;
         const bw = group * 0.22;
         const bars = [];
@@ -2294,7 +2294,7 @@ export class TransportersShell extends Component {
         const Y = (v) => y1 - (Math.max(0, Math.min(top, v)) / top) * (y1 - y0);
         const steps = Array.from({ length: 11 }, (_, i) => (top * i) / 10);
         const gmTicks = steps.map((v) => ({ label: Math.round(v) + '%', y: Y(v) }));
-        const revTicks = steps.map((v) => ({ label: '₹' + Math.round(v), y: Y(v) }));
+        const revTicks = steps.map((v) => ({ label: '$' + Math.round(v), y: Y(v) }));
         const group = (x1 - x0) / months.length;
         const dots = [];
         const groups = [];
@@ -2496,7 +2496,7 @@ export class TransportersShell extends Component {
         const YR = (v) => y1 - (v / topRev) * (y1 - y0);
         const YO = (v) => y1 - (v / topOrd) * (y1 - y0);
         const steps = (top) => Array.from({ length: 11 }, (_, i) => (top * i) / 10);
-        const leftTicks = steps(topRev).map((v) => ({ label: '₹' + Math.round(v), y: YR(v) }));
+        const leftTicks = steps(topRev).map((v) => ({ label: '$' + Math.round(v), y: YR(v) }));
         const rightTicks = steps(topOrd).map((v) => ({ label: String(Math.round(v * 10) / 10), y: YO(v) }));
         const group = (x1 - x0) / months.length;
         const dots = [];
@@ -2519,7 +2519,7 @@ export class TransportersShell extends Component {
         const topRev = Math.max(2, Math.ceil(rawRev));
         const X = (v) => x0 + (v / maxOrd) * (x1 - x0);
         const Y = (v) => y1 - (v / topRev) * (y1 - y0);
-        const yTicks = Array.from({ length: 11 }, (_, i) => ({ label: '₹' + Math.round((topRev * i) / 10), y: Y((topRev * i) / 10) }));
+        const yTicks = Array.from({ length: 11 }, (_, i) => ({ label: '$' + Math.round((topRev * i) / 10), y: Y((topRev * i) / 10) }));
         const xTicks = Array.from({ length: 11 }, (_, i) => ({ label: String(stepOrd * i), x: X(stepOrd * i) }));
         const points = rows.map((r) => ({ name: r.name, cx: X(r.orders), cy: Y(r.revenue) }));
         return { yTicks, xTicks, points };
@@ -3456,7 +3456,7 @@ export class TransportersShell extends Component {
             { key: 'cost', fill: '#e35d5d', val: () => 0 },
             { key: 'mar', fill: '#4fb35a', val: (r) => r.margin },
         ];
-        const ticks = Array.from({ length: 11 }, (_, i) => ({ k: `t${i}`, x: L + ((R - L) * i) / 10, label: `₹${Math.round((maxV * i) / 10)}` }));
+        const ticks = Array.from({ length: 11 }, (_, i) => ({ k: `t${i}`, x: L + ((R - L) * i) / 10, label: `$${Math.round((maxV * i) / 10)}` }));
         const rowsOut = cats.map((r, ci) => {
             const top = T + ci * band;
             const bh = band * 0.2;
@@ -3722,11 +3722,11 @@ export class TransportersShell extends Component {
         });
         const linePts = m.map((x, i) => ({ x: L + gw * i + gw / 2, y: yR(x.value) }));
         const linePath = linePts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-        // Eleven ticks on each axis, rounded, matching the reference (2, 2, 2, 1 ... 0 on the left; ₹ values on the right).
+        // Eleven ticks on each axis, rounded, matching the reference (2, 2, 2, 1 ... 0 on the left; $ values on the right).
         const ticks = Array.from({ length: 11 }, (_, k) => ({
             y: yL((maxL * k) / 10),
             labelL: `${Math.round((maxL * k) / 10)}`,
-            labelR: `₹${Math.round((maxR * k) / 10)}`,
+            labelR: `$${Math.round((maxR * k) / 10)}`,
         }));
         return { W, H, L, R, T, ph, pw, bars, linePath, linePts, ticks };
     }
