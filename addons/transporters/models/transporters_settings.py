@@ -23,7 +23,7 @@ class TransportersSettings(models.Model):
     currency_code = fields.Char(string='Primary currency', default='INR')
     timezone = fields.Char(string='Timezone', default='Asia/Kolkata')
     unit_of_distance = fields.Selection([
-        ('km', 'Kilometre'), ('mile', 'Mile'), ('nmi', 'Nautical mile'),
+        ('km', 'Kilometre'),
     ], string='Unit of distance', default='km')
     price_rounding = fields.Float(string='Price rounding', default=5.0)
     deposit_due_basis = fields.Selection([

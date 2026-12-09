@@ -197,6 +197,81 @@ const SETTINGS_GROUPS = [
     ] },
 ];
 
+// Vehicle sub-modules of the Settings sidebar (Vehicle group), matched to the live site's list and form pages.
+const VEH_SECTIONS = {
+    'Vehicle Types': {
+        model: 'transporters.vehicle.type', single: 'Vehicle Type', title: 'Vehicle Types', addLabel: 'Add Vehicle Type',
+        order: 'sequence, id', cols: ['name', 'cargo_limit', 'group_id'],
+        colLabels: ['Vehicle Type', 'Cargo limits', 'Group'],
+        fields: [
+            { key: 'name', label: 'Name', type: 'text', required: true },
+            { key: 'description', label: 'Description', type: 'text' },
+            { key: 'group_id', label: 'Group', type: 'm2o', model: 'transporters.vehicle.group', none: 'No group' },
+            { key: 'cargo_manifest_id', label: 'Cargo Manifest', type: 'm2o', model: 'transporters.cargo.manifest', none: 'No default' },
+            { key: 'vehicle_stay_id', label: 'Vehicle Stay', type: 'm2o', model: 'transporters.vehicle.stay', none: 'No default' },
+            { key: 'measurement', label: 'Measurements', type: 'select', options: [['google', 'Google Driving'], ['straight', 'Straight Line']] },
+            { key: 'speed', label: 'Speed (km/h)', type: 'number', showIf: { key: 'measurement', value: 'straight' } },
+            { key: 'instant_price', label: 'Instant Price', type: 'bool' },
+        ],
+    },
+    'Vehicle Type Groups': {
+        model: 'transporters.vehicle.group', single: 'Vehicle Type Group', title: 'Vehicle Type Groups', addLabel: 'Add Vehicle Type Group',
+        order: 'sequence, id', cols: ['name'], colLabels: ['Group Name'],
+        fields: [{ key: 'name', label: 'Group name', type: 'text', required: true }],
+    },
+    'Vehicle Stay Rules': {
+        model: 'transporters.vehicle.stay', single: 'Vehicle Stay', title: 'List of Vehicle Stays', addLabel: 'Add Vehicle Stay',
+        order: 'id', cols: ['name', 'create_date'], colLabels: ['Vehicle Stay Name', 'Created At'],
+        fields: [{ key: 'name', label: 'Vehicle stay name', type: 'text', required: true }],
+    },
+    'Passengers/Luggage': {
+        model: 'transporters.cargo.group', single: 'Cargo Group', title: 'Cargo', addLabel: 'Cargo group',
+        order: 'sequence, id', cols: ['name', 'min_count', 'max_count'], colLabels: ['Cargo Group', 'Min count', 'Max count'],
+        fields: [
+            { key: 'name', label: 'Cargo group', type: 'text', required: true },
+            { key: 'min_count', label: 'Min count', type: 'number' },
+            { key: 'max_count', label: 'Max count', type: 'number' },
+            { key: 'public', label: 'Show on public quote form', type: 'bool' },
+        ],
+    },
+    'Cargo Manifests': {
+        model: 'transporters.cargo.manifest', single: 'Cargo Manifest', title: 'Cargo Manifests', addLabel: 'Add Cargo Manifest',
+        order: 'id', cols: ['name'], colLabels: ['Cargo Manifest'],
+        fields: [{ key: 'name', label: 'Cargo manifest', type: 'text', required: true }],
+    },
+    'Product Categories': {
+        model: 'transporters.product.category', single: 'Product Category', title: 'Product Categories', addLabel: 'Add Product Category',
+        order: 'id', cols: ['name'], colLabels: ['Product Category'],
+        fields: [{ key: 'name', label: 'Product category', type: 'text', required: true }],
+    },
+    'Products': {
+        model: 'transporters.product', single: 'Product', title: 'Products', addLabel: 'Add Product',
+        order: 'id', cols: ['name', 'category_id', 'price'], colLabels: ['Product', 'Category', 'Price'],
+        fields: [
+            { key: 'name', label: 'Name', type: 'text', required: true },
+            { key: 'category_id', label: 'Category', type: 'm2o', model: 'transporters.product.category', none: 'No category' },
+            { key: 'price', label: 'Price (INR)', type: 'number' },
+            { key: 'account_code', label: 'Accounting Account Code', type: 'text' },
+            { key: 'item_code', label: 'Accounting Item Code', type: 'text' },
+            { key: 'max_quantity', label: 'Max Quantity', type: 'number' },
+        ],
+    },
+    'Base Locations': {
+        model: 'transporters.base.location', single: 'Base Location', title: 'Base Locations', addLabel: 'Add New Base',
+        order: 'id', cols: ['name', 'address'], colLabels: ['Base name', 'Address'],
+        fields: [
+            { key: 'name', label: 'Base name', type: 'text', required: true },
+            { key: 'address', label: 'Address', type: 'text' },
+        ],
+    },
+};
+
+// Sidebar "group>item" keys that open a section under a different name.
+const SECTION_ALIAS = {
+    'Products>Categories': 'Product Categories',
+    'Products>Products': 'Products',
+};
+
 // Lucide-style icon bodies used by the Settings sidebar (same glyphs as the real site).
 const SETTINGS_ICON_BODY = {
     settings: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
@@ -378,6 +453,15 @@ export class TransportersShell extends Component {
             driverCatSort: { key: 'name', dir: 1 },
             driverCatDraft: null,
             driverCatMsg: '',
+            vehRows: {},
+            vehOpts: {},
+            vehDraft: null,
+            vehMsg: '',
+            vehQuery: '',
+            vehSize: 10,
+            vehPage: 0,
+            baseCards: [],
+            baseKey: 0,
             expandedGroups: {},
             placeholderLabel: '',
             showUserMenu: false,
@@ -711,30 +795,43 @@ export class TransportersShell extends Component {
         this.state.internalGroupId = internalRef.length ? internalRef[0].res_id : 0;
         const users = await this.orm.searchRead('res.users', [['share', '=', false]], ['name', 'login', 'login_date', 'create_date', 'groups_id'], { order: 'name' });
         this.state.userGroups = tGroups;
-        this.state.settingsUsers = users.map((u) => ({
-            id: u.id,
-            name: u.name,
-            login: u.login,
-            login_date: u.login_date,
-            create_date: u.create_date,
-            groupIds: u.groups_id,
-            tGroups: tGroups.filter((g) => u.groups_id.includes(g.id)).map((g) => g.name),
-            isAdmin: u.groups_id.includes(adminId),
-            groupCount: u.groups_id.length,
-        }));
+        // Role label for the Group column, as on the live site: the admin shows as Super Administrator,
+        // other users show their first user-type / administration group.
+        const roleGroups = await this.orm.searchRead('res.groups', [['category_id.name', 'in', ['Administration', 'User types']]], ['name'], { order: 'id' });
+        this.state.settingsUsers = users.map((u) => {
+            const isAdmin = u.groups_id.includes(adminId);
+            const role = roleGroups.find((g) => u.groups_id.includes(g.id));
+            return {
+                id: u.id,
+                name: u.name,
+                login: u.login,
+                login_date: u.login_date,
+                create_date: u.create_date,
+                groupIds: u.groups_id,
+                tGroups: tGroups.filter((g) => u.groups_id.includes(g.id)).map((g) => g.name),
+                roleLabel: isAdmin ? 'Super Administrator' : (role ? role.name : ''),
+                isAdmin,
+                groupCount: u.groups_id.length,
+            };
+        });
         await this.loadSecurityData();
     }
 
     // Real data behind the Security page: 2FA devices (auth_totp), login log (res.users.log) and the saved policy.
     async loadSecurityData() {
         const since = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19);
-        const [devices, logs, params, failed] = await Promise.all([
+        const [devices, logs, params, failed, sign_ins] = await Promise.all([
             this.orm.searchRead('auth_totp.device', [], ['user_id']),
             this.orm.searchRead('res.users.log', [['create_date', '>=', since]], ['create_uid']),
             this.orm.searchRead('ir.config_parameter', [['key', 'in', Object.values(SEC_PARAM)]], ['key', 'value']),
             this.orm.searchRead('transporters.failed.login', [], ['login', 'reason', 'ip', 'create_date'], { order: 'create_date desc, id desc', limit: 50 }),
+            this.orm.searchRead('transporters.login.log', [], ['user_id', 'ip', 'user_agent', 'create_date'], { order: 'create_date desc, id desc', limit: 500 }),
         ]);
         this.state.securityFailed = failed;
+        // Latest successful sign-in per user (newest first, so the first row for a user wins).
+        const lastSignIn = {};
+        sign_ins.forEach((s) => { if (s.user_id && !lastSignIn[s.user_id[0]]) lastSignIn[s.user_id[0]] = s; });
+        this.state.securityLastSignIn = lastSignIn;
         this.state.custCats = await this.orm.searchRead('res.partner.category', [], ['name', 'create_date'], { order: 'name' });
         this.state.driverCats = await this.orm.searchRead('transporters.driver.category', [], ['name', 'create_date'], { order: 'name' });
         const val = (key, fallback) => {
@@ -766,7 +863,13 @@ export class TransportersShell extends Component {
                 flags.push({ cls: 'high', label: 'No 2FA enrolled' });
                 risk += 40;
             }
-            return { ...u, has2fa, flags, risk, logins: (stats && stats.logins[u.id]) || 0 };
+            const sign = (this.state.securityLastSignIn || {})[u.id];
+            return {
+                ...u, has2fa, flags, risk,
+                logins: (stats && stats.logins[u.id]) || 0,
+                lastIp: sign && sign.ip ? sign.ip : '—',
+                lastUa: sign && sign.user_agent ? sign.user_agent.slice(0, 30) + (sign.user_agent.length > 30 ? '...' : '') : '—',
+            };
         });
         return cards.sort((a, b) => b.risk - a.risk || a.name.localeCompare(b.name));
     }
@@ -918,6 +1021,11 @@ export class TransportersShell extends Component {
     openUserEditFromSecurity(u) {
         this.setSettingsSection('View Users', 'Users & Roles');
         this.editUser(u);
+    }
+
+    // Two-factor enrolment uses Odoo's own user screen (auth_totp), opened in a new tab.
+    enrol2fa(u) {
+        window.open(`/web#model=res.users&id=${u.id}&view_type=form`, '_blank');
     }
 
     // Customer Categories: the core partner tags (res.partner.category) that customers are filtered by.
@@ -1114,7 +1222,7 @@ export class TransportersShell extends Component {
 
     secRoles(u) {
         if (u.isAdmin) return 'Administrator';
-        return u.tGroups.length ? u.tGroups[0] : 'No role';
+        return u.roleLabel ? u.roleLabel : 'No role';
     }
 
     secDate(dt) {
@@ -1149,11 +1257,283 @@ export class TransportersShell extends Component {
     }
 
     setSettingsSection(item, group) {
-        this.state.settingsSection = item;
+        // Products > Categories shares its label with Scheduled Routes > Categories.
+        const section = SECTION_ALIAS[`${group}>${item}`] || item;
+        this.state.settingsSection = section;
         this.state.settingsActiveKey = `${group}>${item}`;
         this.state.settingsEditId = null;
         this.state.settingsSectionError = '';
         this.state.stageDraft = null;
+        this.state.vehDraft = null;
+        this.state.vehMsg = '';
+        this.state.vehPage = 0;
+        if (section === 'Base Locations') this.fetchBases();
+        else if (VEH_SECTIONS[section]) this.fetchVehSection(section);
+    }
+
+    // ── Vehicle sub-modules (Settings > Vehicle) ─────────────────
+    get isVehSection() { return !!VEH_SECTIONS[this.state.settingsSection]; }
+
+    get vehCfg() { return VEH_SECTIONS[this.state.settingsSection] || { fields: [], cols: [], colLabels: [] }; }
+
+    vehOptions(model) { return this.state.vehOpts[model] || []; }
+
+    vehCell(r, c) {
+        const v = r[c];
+        if (Array.isArray(v)) return v[1];
+        if (c === 'create_date') return this.secDate(v);
+        if (v === false || v === undefined || v === null) return '';
+        return v;
+    }
+
+    async fetchVehSection(name) {
+        const cfg = VEH_SECTIONS[name];
+        if (!cfg) return;
+        const rows = await this.orm.searchRead(cfg.model, [], ['id', ...cfg.cols], { order: cfg.order });
+        this.state.vehRows = { ...this.state.vehRows, [name]: rows };
+        for (const f of cfg.fields) {
+            if (f.type !== 'm2o') continue;
+            const opts = await this.orm.searchRead(f.model, [], ['name'], { order: 'id' });
+            this.state.vehOpts = { ...this.state.vehOpts, [f.model]: opts };
+        }
+    }
+
+    get vehFiltered() {
+        const rows = this.state.vehRows[this.state.settingsSection] || [];
+        const q = (this.state.vehQuery || '').trim().toLowerCase();
+        const col = this.vehCfg.cols[0];
+        return rows.filter((r) => !q || String(this.vehCell(r, col)).toLowerCase().includes(q));
+    }
+
+    get vehPageCount() { return Math.max(1, Math.ceil(this.vehFiltered.length / this.state.vehSize)); }
+
+    get vehPageNumbers() { return [...Array(this.vehPageCount).keys()]; }
+
+    get vehPageRows() {
+        const start = this.state.vehPage * this.state.vehSize;
+        return this.vehFiltered.slice(start, start + this.state.vehSize);
+    }
+
+    get vehInfo() {
+        const n = this.vehFiltered.length;
+        if (!n) return 'Showing 0 to 0 of 0 entries';
+        const start = this.state.vehPage * this.state.vehSize + 1;
+        const end = Math.min(n, start + this.state.vehSize - 1);
+        return `Showing ${start} to ${end} of ${n} entries`;
+    }
+
+    setVehQuery(v) { this.state.vehQuery = v; this.state.vehPage = 0; }
+
+    setVehSize(v) { this.state.vehSize = Number(v) || 10; this.state.vehPage = 0; }
+
+    setVehPage(p) { this.state.vehPage = Math.min(Math.max(0, p), this.vehPageCount - 1); }
+
+    openNewVeh() {
+        const values = {};
+        for (const f of this.vehCfg.fields) {
+            if (f.type === 'bool') values[f.key] = false;
+            else if (f.type === 'number') values[f.key] = 0;
+            else if (f.type === 'select') values[f.key] = f.options[0][0];
+            else if (f.type === 'm2o') values[f.key] = false;
+            else values[f.key] = '';
+        }
+        this.state.vehDraft = { id: 0, values };
+        this.state.vehMsg = '';
+    }
+
+    async editVeh(r) {
+        const cfg = this.vehCfg;
+        const [rec] = await this.orm.read(cfg.model, [r.id], cfg.fields.map((f) => f.key));
+        const values = {};
+        for (const f of cfg.fields) {
+            let v = rec[f.key];
+            if (f.type === 'm2o') v = Array.isArray(v) ? v[0] : false;
+            else if (f.type === 'bool') v = !!v;
+            else if (f.type === 'number') v = v || 0;
+            else if (f.type === 'select') v = v || f.options[0][0];
+            else v = v || '';
+            values[f.key] = v;
+        }
+        this.state.vehDraft = { id: r.id, values };
+        this.state.vehMsg = '';
+    }
+
+    setVehVal(key, value) { this.state.vehDraft = { ...this.state.vehDraft, values: { ...this.state.vehDraft.values, [key]: value } }; }
+
+    closeVehDraft() { this.state.vehDraft = null; this.state.vehMsg = ''; }
+
+    async saveVehDraft() {
+        const d = this.state.vehDraft;
+        const cfg = this.vehCfg;
+        const vals = {};
+        for (const f of cfg.fields) {
+            let v = d.values[f.key];
+            if (f.type === 'number') v = Number(v) || 0;
+            if (f.type === 'm2o') v = v || false;
+            if (f.required && !String(v || '').trim()) {
+                this.state.vehMsg = `Enter a ${f.label.toLowerCase()}.`;
+                return;
+            }
+            vals[f.key] = v;
+        }
+        try {
+            if (d.id) await this.orm.write(cfg.model, [d.id], vals);
+            else await this.orm.create(cfg.model, [vals]);
+            await this.fetchVehSection(this.state.settingsSection);
+            this.state.vehDraft = null;
+            this.state.vehMsg = '';
+        } catch (err) {
+            this.state.vehMsg = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    // ── Base Locations: cards with an address lookup and an OpenStreetMap map (as on the live site) ──
+    async fetchBases() {
+        const rows = await this.orm.searchRead('transporters.base.location', [], ['name', 'address', 'latitude', 'longitude'], { order: 'id' });
+        this.state.baseCards = rows.map((r) => ({
+            key: `db-${r.id}`, id: r.id, name: r.name || '', address: r.address || '',
+            latitude: r.latitude || 0, longitude: r.longitude || 0, msg: '',
+        }));
+        // As on the live site: with no bases yet, show one empty "Base name 1" form ready to fill in.
+        if (!this.state.baseCards.length) {
+            this.state.baseCards = [{ key: 'new-0', id: 0, name: '', address: '', latitude: 0, longitude: 0, msg: '' }];
+        }
+        this.afterBaseRender();
+    }
+
+    addBaseCard() {
+        this.state.baseKey = (this.state.baseKey || 0) + 1;
+        const card = { key: `new-${this.state.baseKey}`, id: 0, name: '', address: '', latitude: 0, longitude: 0, msg: '' };
+        this.state.baseCards = [...this.state.baseCards, card];
+        this.afterBaseRender();
+    }
+
+    setBaseField(idx, key, value) {
+        const cards = this.state.baseCards.slice();
+        cards[idx] = { ...cards[idx], [key]: value };
+        this.state.baseCards = cards;
+    }
+
+    setBaseCoords(key, lat, lng) {
+        const idx = this.state.baseCards.findIndex((c) => c.key === key);
+        if (idx < 0) return;
+        const cards = this.state.baseCards.slice();
+        cards[idx] = { ...cards[idx], latitude: lat, longitude: lng, msg: '' };
+        this.state.baseCards = cards;
+    }
+
+    async saveBase(idx) {
+        const c = this.state.baseCards[idx];
+        if (!c.name.trim()) { this.setBaseField(idx, 'msg', 'Enter a base name.'); return; }
+        const vals = { name: c.name.trim(), address: c.address, latitude: c.latitude || 0, longitude: c.longitude || 0 };
+        try {
+            if (c.id) await this.orm.write('transporters.base.location', [c.id], vals);
+            else await this.orm.create('transporters.base.location', [vals]);
+            await this.fetchBases();
+        } catch (err) {
+            this.setBaseField(idx, 'msg', 'Could not save: ' + (err.message || err.data?.message || 'unknown error'));
+        }
+    }
+
+    async deleteBase(idx) {
+        const c = this.state.baseCards[idx];
+        if (!c.id) { this.state.baseCards = this.state.baseCards.filter((_, i) => i !== idx); return; }
+        if (!window.confirm(`Delete "${c.name || 'this base'}"?`)) return;
+        try {
+            await this.orm.unlink('transporters.base.location', [c.id]);
+            await this.fetchBases();
+        } catch (err) {
+            this.setBaseField(idx, 'msg', 'Could not delete: ' + (err.message || err.data?.message || 'unknown error'));
+        }
+    }
+
+    // Address lookup uses OpenStreetMap's Nominatim search (no API key needed).
+    async findBase(idx) {
+        const c = this.state.baseCards[idx];
+        if (!c.address.trim()) { this.setBaseField(idx, 'msg', 'Enter an address to look up.'); return; }
+        try {
+            const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(c.address));
+            const hits = await res.json();
+            if (!hits.length) { this.setBaseField(idx, 'msg', 'Address not found. Try adding a city or postcode.'); return; }
+            this.setBaseCoords(c.key, parseFloat(hits[0].lat), parseFloat(hits[0].lon));
+            this.afterBaseRender();
+        } catch (err) {
+            this.setBaseField(idx, 'msg', 'Address lookup failed: ' + (err.message || 'network error'));
+        }
+    }
+
+    loadLeaflet() {
+        if (window.L) return Promise.resolve(window.L);
+        if (!this._leafletPromise) {
+            this._leafletPromise = new Promise((resolve, reject) => {
+                const css = document.createElement('link');
+                css.rel = 'stylesheet';
+                css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                document.head.appendChild(css);
+                const js = document.createElement('script');
+                js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+                js.onload = () => resolve(window.L);
+                js.onerror = () => reject(new Error('map library failed to load'));
+                document.head.appendChild(js);
+            });
+        }
+        return this._leafletPromise;
+    }
+
+    afterBaseRender() {
+        // Wait for Owl to draw the cards, then attach a map to each one.
+        setTimeout(() => this.syncBaseMaps(), 150);
+    }
+
+    async syncBaseMaps() {
+        if (this.state.settingsSection !== 'Base Locations') return;
+        let L;
+        try { L = await this.loadLeaflet(); } catch (err) { return; }
+        this._baseMaps = this._baseMaps || {};
+        const cards = this.state.baseCards || [];
+        const liveKeys = new Set(cards.map((c) => c.key));
+        for (const k of Object.keys(this._baseMaps)) {
+            if (!liveKeys.has(k)) { this._baseMaps[k].map.remove(); delete this._baseMaps[k]; }
+        }
+        for (const c of cards) {
+            const el = document.getElementById(`tp-base-map-${c.key}`);
+            if (!el) continue;
+            const hasPoint = !!(c.latitude || c.longitude);
+            const lat = hasPoint ? c.latitude : 51.5074;
+            const lng = hasPoint ? c.longitude : -0.1278;
+            let entry = this._baseMaps[c.key];
+            if (!entry || entry.el !== el) {
+                if (entry) entry.map.remove();
+                const map = L.map(el).setView([lat, lng], hasPoint ? 15 : 10);
+                const streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+                const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri' });
+                L.control.layers({ Map: streets, Satellite: satellite }, {}, { position: 'topright' }).addTo(map);
+                const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                const key = c.key;
+                map.on('click', (e) => this.setBaseCoords(key, e.latlng.lat, e.latlng.lng));
+                marker.on('dragend', (e) => { const p = e.target.getLatLng(); this.setBaseCoords(key, p.lat, p.lng); });
+                entry = { el, map, marker, shown: null };
+                this._baseMaps[c.key] = entry;
+            }
+            if (hasPoint && (!entry.shown || entry.shown[0] !== lat || entry.shown[1] !== lng)) {
+                entry.marker.setLatLng([lat, lng]);
+                entry.map.setView([lat, lng], 15);
+                entry.shown = [lat, lng];
+            }
+            entry.map.invalidateSize();
+        }
+    }
+
+    async deleteVeh(r) {
+        const cfg = this.vehCfg;
+        const label = this.vehCell(r, cfg.cols[0]);
+        if (!window.confirm(`Delete "${label}"?`)) return;
+        try {
+            await this.orm.unlink(cfg.model, [r.id]);
+            await this.fetchVehSection(this.state.settingsSection);
+        } catch (err) {
+            this.state.settingsSectionError = 'Could not delete: ' + (err.message || err.data?.message || 'unknown error');
+        }
     }
 
     dragSettingsStart(model, id, ev) {

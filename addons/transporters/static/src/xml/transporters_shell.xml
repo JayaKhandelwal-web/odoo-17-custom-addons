@@ -5941,6 +5941,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 </t>
                                 <t t-elif="state.settingsSection === 'Units and measurements'">
                                     <h2 class="tp_set_title">Units and measurements</h2>
+                                    <div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start">
                                     <div class="tp_set_grid">
                                         <section class="tp_set_card">
                                             <label class="tp_set_label">Currency</label>
@@ -5958,16 +5959,14 @@ QR-AAA-112,Bob Jones,3C</div>
                                             <label class="tp_set_label">Unit of distance</label>
                                             <select class="tp_set_input" t-on-change="(ev) => this.setTs('unit_of_distance', ev.target.value)">
                                                 <option value="km" t-att-selected="state.ts.unit_of_distance === 'km'">Kilometre</option>
-                                                <option value="mile" t-att-selected="state.ts.unit_of_distance === 'mile'">Mile</option>
-                                                <option value="nmi" t-att-selected="state.ts.unit_of_distance === 'nmi'">Nautical mile</option>
                                             </select>
-                                            <label class="tp_set_label">Price rounding</label>
+                                            <label class="tp_set_label">Price Rounding</label>
                                             <input type="number" step="0.01" class="tp_set_input" t-att-value="state.ts.price_rounding" t-on-input="(ev) => this.setTs('price_rounding', this.toNum(ev.target.value) || 0)"/>
-                                            <label class="tp_set_label">Fixed route distance</label>
-                                            <input type="number" step="0.1" class="tp_set_input" t-att-value="state.ts.fixed_route_distance" t-on-input="(ev) => this.setTs('fixed_route_distance', this.toNum(ev.target.value) || 0)"/>
-                                            <label class="tp_set_label">Calendar uplift max range distance</label>
+                                            <label class="tp_set_label">Fixed Route Distance</label>
+                                            <div class="tp_set_base_lookup"><input type="number" step="0.1" class="tp_set_input" t-att-value="state.ts.fixed_route_distance" t-on-input="(ev) => this.setTs('fixed_route_distance', this.toNum(ev.target.value) || 0)"/><span class="tp_set_muted">KM</span></div>
+                                            <label class="tp_set_label">Calendar Uplift Max Range Distance</label>
                                             <input type="number" step="0.1" class="tp_set_input" t-att-value="state.ts.calendar_uplift_max_range" t-on-input="(ev) => this.setTs('calendar_uplift_max_range', this.toNum(ev.target.value) || 0)"/>
-                                            <label class="tp_set_label">Regional uplift max range distance</label>
+                                            <label class="tp_set_label">Regional Uplift Max Range Distance</label>
                                             <input type="number" step="0.1" class="tp_set_input" t-att-value="state.ts.regional_uplift_max_range" t-on-input="(ev) => this.setTs('regional_uplift_max_range', this.toNum(ev.target.value) || 0)"/>
                                         </section>
                                         <section class="tp_set_card">
@@ -5984,13 +5983,25 @@ QR-AAA-112,Bob Jones,3C</div>
                                                 <label class="tp_set_check"><input type="radio" name="other_basis" t-att-checked="state.ts.other_due_basis === 'after_travel'" t-on-change="() => this.setTs('other_due_basis', 'after_travel')"/> Days after travel</label>
                                             </div>
                                             <input type="number" class="tp_set_input" t-att-value="state.ts.other_due_days" t-on-input="(ev) => this.setTs('other_due_days', this.toInt(ev.target.value) || 0)"/>
-                                            <label class="tp_set_label">Deposit percentage</label>
-                                            <input type="number" step="0.01" class="tp_set_input" t-att-value="state.ts.deposit_percentage" t-on-input="(ev) => this.setTs('deposit_percentage', this.toNum(ev.target.value) || 0)"/>
-                                            <label class="tp_set_label">Deposit fixed amount</label>
-                                            <input type="number" step="0.01" class="tp_set_input" t-att-value="state.ts.deposit_fixed" t-on-input="(ev) => this.setTs('deposit_fixed', this.toNum(ev.target.value) || 0)"/>
-                                            <label class="tp_set_label">Deposit cut off date</label>
-                                            <input type="number" class="tp_set_input" t-att-value="state.ts.deposit_cutoff_days" t-on-input="(ev) => this.setTs('deposit_cutoff_days', this.toInt(ev.target.value) || 0)"/>
+                                            <label class="tp_set_label">Deposit Percentage</label>
+                                            <div class="tp_set_base_lookup"><input type="number" step="0.01" class="tp_set_input" t-att-value="state.ts.deposit_percentage" t-on-input="(ev) => this.setTs('deposit_percentage', this.toNum(ev.target.value) || 0)"/><span class="tp_set_muted">%</span></div>
+                                            <label class="tp_set_label">Deposit Fixed Amount</label>
+                                            <div class="tp_set_base_lookup"><input type="number" step="0.01" class="tp_set_input" t-att-value="state.ts.deposit_fixed" t-on-input="(ev) => this.setTs('deposit_fixed', this.toNum(ev.target.value) || 0)"/><span class="tp_set_muted" t-esc="state.ts.currency_code"/></div>
+                                            <label class="tp_set_label">Deposit Cut Off Date</label>
+                                            <div class="tp_set_base_lookup"><input type="number" class="tp_set_input" t-att-value="state.ts.deposit_cutoff_days" t-on-input="(ev) => this.setTs('deposit_cutoff_days', this.toInt(ev.target.value) || 0)"/><span class="tp_set_muted">Days</span></div>
                                         </section>
+                                    </div>
+                                    <section class="tp_set_card">
+                                        <h3 class="tp_set_title">Help</h3>
+                                        <p><strong>Currency</strong><br/>The primary currency for your system. Currently only a single currency can be used but multi-currency operation is being considererd, please get in touch if this would be important to you.</p>
+                                        <p><strong>Timezone</strong><br/>The timezone that your business operates in.</p>
+                                        <p><strong>Unit Of Distance</strong><br/>Kilometre is the only unit. This can be overriden at the vehicle level if needed.</p>
+                                        <p><strong>Due Date Of invoice</strong><br/>What the default due date of invoices will be set at. Choose number of days and either days after the invoice was raised or days before first travel date. If the calculated date would be in the past then invoice will be due immediately. Can be overridden when creating an invoice.</p>
+                                        <p><strong>Deposit Percentage and/or Deposit Fixed Amount</strong><br/>The amount that will be offered to customers wishing to pay a deposit. Set both to 0 to disable deposits.</p>
+                                        <p><strong>Deposit Cut Off Date</strong><br/>If the journey is less than this number of days ahead then deposit will be disabled and full payment required.</p>
+                                        <p><strong>Price Rounding</strong><br/>Round prices to the nearest X amount. eg. round to 5 will turn a calculated price of $93 into $95.</p>
+                                        <p><strong>Distances</strong><br/>How far from a configured point will be considered a match for each of the different rules. Fixed routes affects point to point fixed prices under pricing rules. Calendar uplift affects location aware calendar rules under pricing rules. Regional uplift affects regional rules under pricing rules. Supplier pricing affects supplier provided pricing rules - Enterprise level only.</p>
+                                    </section>
                                     </div>
                                     <div class="tp_set_actions">
                                         <button type="button" class="tp_set_save" t-att-disabled="!state.ts.dirty || state.ts.saving" t-on-click="saveTransporterSettings">Save</button>
@@ -6499,12 +6510,13 @@ QR-AAA-112,Bob Jones,3C</div>
                                                             <td><a href="#" class="tp_set_user_link" t-on-click.prevent="() => this.editUser(u)"><t t-esc="u.name"/></a></td>
                                                             <td><t t-esc="u.login"/></td>
                                                             <td>
-                                                                <t t-foreach="u.tGroups" t-as="gn" t-key="gn_index"><span class="tp_set_lbl tp_set_lbl_primary"><t t-esc="gn"/></span><br/></t>
-                                                                <span t-if="!u.tGroups.length" class="tp_set_muted">—</span>
+                                                                <span t-if="u.roleLabel" class="tp_set_lbl tp_set_lbl_primary"><t t-esc="u.roleLabel"/></span>
+                                                                <span t-else="" class="tp_set_muted">—</span>
                                                             </td>
                                                             <td>
                                                                 <span t-if="u.isAdmin" class="tp_set_lbl tp_set_lbl_success">Grant Access: Full access</span>
                                                                 <span t-else="" class="tp_set_lbl tp_set_lbl_success">Grant Access: <t t-esc="u.groupCount"/> groups</span>
+                                                                <br/><span class="tp_set_lbl">Deny Access: 0</span>
                                                             </td>
                                                             <td class="tp_set_muted"><t t-esc="formatLastLogin(u.login_date)"/></td>
                                                             <td class="tp_set_dt_actions">
@@ -6533,7 +6545,6 @@ QR-AAA-112,Bob Jones,3C</div>
                                             <h2 class="tp_set_title">Roles</h2>
                                             <p class="tp_set_roles_sub">Roles and the permissions they grant.</p>
                                         </div>
-                                        <button type="button" class="tp_set_save" disabled="disabled" title="Role management is not set up yet">+ New role</button>
                                     </div>
                                     <section class="tp_set_card tp_set_users_card">
                                         <table class="tp_set_table tp_set_users_table">
@@ -6552,7 +6563,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 </t>
                                 <t t-elif="state.settingsSection === 'Security'">
                                     <h3 class="tp_sec_heading">Users — Security</h3>
-                                    <p class="tp_sec_sub">Each user's account details and the account security policy.</p>
+                                    <p class="tp_sec_sub">Cards are sorted by risk score (highest first) so the people who need attention float to the top.</p>
                                     <div class="tp_sec_page">
                                         <div class="tp_sec_cards">
                                             <t t-if="!state.settingsUsers.length"><div class="tp_sec_card"><span class="tp_sec_muted">No users found.</span></div></t>
@@ -6574,10 +6585,13 @@ QR-AAA-112,Bob Jones,3C</div>
                                                     </div>
                                                     <div class="tp_sec_meta">
                                                         <div class="tp_sec_row"><span>Last login</span><span><t t-esc="formatLastLogin(u.login_date)"/></span></div>
+                                                        <div class="tp_sec_row"><span>Last IP</span><span><t t-esc="u.lastIp"/></span></div>
+                                                        <div class="tp_sec_row"><span>UA</span><span><t t-esc="u.lastUa"/></span></div>
                                                         <div class="tp_sec_row"><span>Signed up</span><span><t t-esc="secDate(u.create_date)"/></span></div>
                                                         <div class="tp_sec_row"><span>Groups</span><span><t t-esc="u.groupCount"/></span></div>
                                                     </div>
                                                     <div class="tp_sec_actions">
+                                                        <button t-if="!u.has2fa" type="button" class="tp_sec_btn" t-on-click="() => this.enrol2fa(u)">Enrol 2FA</button>
                                                         <button type="button" class="tp_sec_btn" t-on-click="() => this.openUserEditFromSecurity(u)">Edit</button>
                                                     </div>
                                                 </div>
@@ -6673,6 +6687,117 @@ QR-AAA-112,Bob Jones,3C</div>
                                                     <button type="button" class="tp_set_dt_btn" t-att-disabled="state.custCatPage === 0" t-on-click="() => this.setCustCatPage(state.custCatPage - 1)">Previous</button>
                                                     <t t-foreach="custCatPageNumbers" t-as="pn" t-key="pn"><button type="button" t-attf-class="tp_set_dt_btn {{ pn === state.custCatPage ? 'tp_set_dt_on' : '' }}" t-on-click="() => this.setCustCatPage(pn)"><t t-esc="pn + 1"/></button></t>
                                                     <button type="button" class="tp_set_dt_btn" t-att-disabled="state.custCatPage >= custCatPageCount - 1" t-on-click="() => this.setCustCatPage(state.custCatPage + 1)">Next</button>
+                                                </span>
+                                            </div>
+                                        </section>
+                                    </t>
+                                </t>
+                                <t t-elif="state.settingsSection === 'Base Locations'">
+                                    <div class="tp_set_head_row tp_set_users_head">
+                                        <h2 class="tp_set_title">Base Locations</h2>
+                                        <button type="button" class="tp_set_save tp_set_add_user" t-on-click="() => this.addBaseCard()">Add New Base</button>
+                                    </div>
+                                    <div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start">
+                                    <div>
+                                    <section class="tp_set_card" t-foreach="state.baseCards" t-as="bc" t-key="bc.key">
+                                        <label class="tp_set_label">Base name <t t-esc="bc_index + 1"/></label>
+                                        <input type="text" class="tp_set_input" placeholder="Base name" t-att-value="bc.name" t-on-input="(ev) => this.setBaseField(bc_index, 'name', ev.target.value)"/>
+                                        <label class="tp_set_label">Address</label>
+                                        <div class="tp_set_base_lookup">
+                                            <input type="text" class="tp_set_input" placeholder="Lookup Location" t-att-value="bc.address" t-on-input="(ev) => this.setBaseField(bc_index, 'address', ev.target.value)"/>
+                                            <button type="button" class="tp_set_link_btn" t-on-click="() => this.findBase(bc_index)">Find</button>
+                                        </div>
+                                        <div t-attf-id="tp-base-map-{{ bc.key }}" class="tp_base_map" style="height:280px;width:100%;border-radius:6px;margin-top:8px;"></div>
+                                        <p t-if="bc.msg" class="tp_set_msg"><t t-esc="bc.msg"/></p>
+                                        <div class="tp_set_actions">
+                                            <button type="button" class="tp_set_save" t-on-click="() => this.saveBase(bc_index)">Submit</button>
+                                            <button type="button" class="tp_set_link_btn" t-on-click="() => this.deleteBase(bc_index)">Delete</button>
+                                        </div>
+                                    </section>
+                                    </div>
+                                    <section class="tp_set_card">
+                                        <h3 class="tp_set_title">Help</h3>
+                                        <p>Base Location is the location of your company or depot - use this if all jobs originate from the same location.</p>
+                                        <p>If disabled then an Orders distance and duration would be calculated as A &#8594; B.</p>
+                                        <p>With Base location set this Order would be considered as Base &#8594; A &#8594; B &#8594; Base.</p>
+                                    </section>
+                                    </div>
+                                </t>
+                                <t t-elif="isVehSection">
+                                    <t t-if="state.vehDraft">
+                                        <h2 class="tp_set_title"><t t-if="state.vehDraft.id">Edit <t t-esc="vehCfg.single"/></t><t t-else="">Add <t t-esc="vehCfg.single"/></t></h2>
+                                        <section class="tp_set_card tp_set_user_form">
+                                            <t t-foreach="vehCfg.fields" t-as="f" t-key="f.key">
+                                                <t t-if="!f.showIf or state.vehDraft.values[f.showIf.key] === f.showIf.value">
+                                                    <label class="tp_set_label"><t t-esc="f.label"/></label>
+                                                    <input t-if="f.type === 'text'" type="text" class="tp_set_input" t-att-value="state.vehDraft.values[f.key]" t-on-input="(ev) => this.setVehVal(f.key, ev.target.value)"/>
+                                                    <input t-elif="f.type === 'number'" type="number" step="any" class="tp_set_input" t-att-value="state.vehDraft.values[f.key]" t-on-input="(ev) => this.setVehVal(f.key, this.toNum(ev.target.value))"/>
+                                                    <input t-elif="f.type === 'bool'" type="checkbox" t-att-checked="state.vehDraft.values[f.key]" t-on-change="(ev) => this.setVehVal(f.key, ev.target.checked)"/>
+                                                    <select t-elif="f.type === 'select'" class="tp_set_input" t-on-change="(ev) => this.setVehVal(f.key, ev.target.value)">
+                                                        <t t-foreach="f.options" t-as="o" t-key="o[0]"><option t-att-value="o[0]" t-att-selected="state.vehDraft.values[f.key] === o[0]"><t t-esc="o[1]"/></option></t>
+                                                    </select>
+                                                    <select t-elif="f.type === 'm2o'" class="tp_set_input" t-on-change="(ev) => this.setVehVal(f.key, ev.target.value ? this.toInt(ev.target.value) : false)">
+                                                        <option value="" t-att-selected="!state.vehDraft.values[f.key]"><t t-esc="f.none"/></option>
+                                                        <t t-foreach="vehOptions(f.model)" t-as="o" t-key="o.id"><option t-att-value="o.id" t-att-selected="state.vehDraft.values[f.key] === o.id"><t t-esc="o.name"/></option></t>
+                                                    </select>
+                                                </t>
+                                            </t>
+                                            <p t-if="state.vehMsg" class="tp_set_msg"><t t-esc="state.vehMsg"/></p>
+                                            <div class="tp_set_actions">
+                                                <button type="button" class="tp_set_save" t-on-click="() => this.saveVehDraft()">Submit</button>
+                                                <button type="button" class="tp_set_link_btn" t-on-click="() => this.closeVehDraft()">Cancel</button>
+                                            </div>
+                                        </section>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="tp_set_head_row tp_set_users_head">
+                                            <h2 class="tp_set_title"><t t-esc="vehCfg.title"/></h2>
+                                            <button type="button" class="tp_set_save tp_set_add_user" t-on-click="() => this.openNewVeh()"><t t-esc="vehCfg.addLabel"/></button>
+                                        </div>
+                                        <p t-if="state.settingsSectionError" class="tp_set_msg"><t t-esc="state.settingsSectionError"/></p>
+                                        <section class="tp_set_card tp_set_users_card">
+                                            <div class="tp_set_dt_top">
+                                                <label class="tp_set_dt_show">Show
+                                                    <select class="tp_set_dt_select" t-on-change="(ev) => this.setVehSize(ev.target.value)">
+                                                        <option value="10" t-att-selected="state.vehSize === 10">10</option>
+                                                        <option value="25" t-att-selected="state.vehSize === 25">25</option>
+                                                        <option value="50" t-att-selected="state.vehSize === 50">50</option>
+                                                        <option value="100" t-att-selected="state.vehSize === 100">100</option>
+                                                    </select> entries
+                                                </label>
+                                                <label class="tp_set_dt_search">Search:
+                                                    <input type="text" class="tp_set_dt_input" placeholder="Search" t-att-value="state.vehQuery" t-on-input="(ev) => this.setVehQuery(ev.target.value)"/>
+                                                </label>
+                                            </div>
+                                            <table class="tp_set_table tp_set_users_table">
+                                                <thead><tr>
+                                                    <t t-foreach="vehCfg.colLabels" t-as="cl" t-key="cl"><th><t t-esc="cl"/></th></t>
+                                                    <th></th>
+                                                </tr></thead>
+                                                <tbody>
+                                                    <t t-if="!vehPageRows.length"><tr><td t-att-colspan="vehCfg.colLabels.length + 1" class="tp_set_muted tp_set_dt_empty">No records found.</td></tr></t>
+                                                    <t t-foreach="vehPageRows" t-as="r" t-key="r.id">
+                                                        <tr>
+                                                            <t t-foreach="vehCfg.cols" t-as="c" t-key="c">
+                                                                <td>
+                                                                    <a t-if="c === vehCfg.cols[0]" href="#" class="tp_set_user_link" t-on-click.prevent="() => this.editVeh(r)"><t t-esc="vehCell(r, c)"/></a>
+                                                                    <t t-else=""><span t-attf-class="{{ c === 'create_date' ? 'tp_set_muted' : '' }}"><t t-esc="vehCell(r, c)"/></span></t>
+                                                                </td>
+                                                            </t>
+                                                            <td class="tp_set_dt_actions">
+                                                                <button type="button" class="tp_set_dt_btn" t-on-click="() => this.editVeh(r)">Edit</button>
+                                                                <button type="button" class="tp_set_dt_btn" t-on-click="() => this.deleteVeh(r)">Delete</button>
+                                                            </td>
+                                                        </tr>
+                                                    </t>
+                                                </tbody>
+                                            </table>
+                                            <div class="tp_set_dt_foot">
+                                                <span><t t-esc="vehInfo"/></span>
+                                                <span class="tp_set_dt_pages">
+                                                    <button type="button" class="tp_set_dt_btn" t-att-disabled="state.vehPage === 0" t-on-click="() => this.setVehPage(state.vehPage - 1)">Previous</button>
+                                                    <t t-foreach="vehPageNumbers" t-as="pn" t-key="pn"><button type="button" t-attf-class="tp_set_dt_btn {{ pn === state.vehPage ? 'tp_set_dt_on' : '' }}" t-on-click="() => this.setVehPage(pn)"><t t-esc="pn + 1"/></button></t>
+                                                    <button type="button" class="tp_set_dt_btn" t-att-disabled="state.vehPage >= vehPageCount - 1" t-on-click="() => this.setVehPage(state.vehPage + 1)">Next</button>
                                                 </span>
                                             </div>
                                         </section>
