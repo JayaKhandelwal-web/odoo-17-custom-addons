@@ -36,6 +36,7 @@ class ZkDevice(models.Model):
     # Network configuration
     server_url = fields.Char('Server URL', compute='_compute_server_url', store=False)
     server_port = fields.Integer('Server Port', compute='_compute_server_port', store=False)
+    server_port_text = fields.Char('Server Port', compute='_compute_server_port_text')
     
     # Device info
     firmware_version = fields.Char('Firmware Version', readonly=True)
@@ -73,6 +74,13 @@ class ZkDevice(models.Model):
             else:
                 device.server_url = base_url.replace('http://', '').replace('https://', '')
     
+    @api.depends('serial_number')
+    def _compute_server_port_text(self):
+        # plain text so the port is never shown with a thousands separator (8,070)
+        self._compute_server_port()
+        for device in self:
+            device.server_port_text = str(device.server_port or '')
+
     @api.depends('serial_number')
     def _compute_server_port(self):
         """Compute the server port for device configuration"""

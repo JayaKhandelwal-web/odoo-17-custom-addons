@@ -16380,8 +16380,9 @@ export class KredilyDashboard extends Component {
     openAttCCDevice(id) {
         // Opens the full device form (configuration, employee sync, commands) as a popup over the dashboard.
         this.action.doAction({
-            type: 'ir.actions.act_window', res_model: 'zk.device', res_id: id,
+            type: 'ir.actions.act_window', name: 'Biometric Device', res_model: 'zk.device', res_id: id,
             views: [[false, 'form']], target: 'new',
+            context: { dialog_size: 'extra-large' },
         }, { onClose: () => { this.state.attCCDevices.loaded = false; this.loadAttCCDevices(); } });
     }
 
