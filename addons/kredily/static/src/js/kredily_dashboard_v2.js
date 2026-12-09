@@ -10649,9 +10649,7 @@ export class KredilyDashboard extends Component {
         this.state.dashboardSearchDropdownResults = [];
         this.state.dashboardSearchDropdownOpen = false;
         this.state.cmdPaletteOpen = false;
-        this.action.doAction('kredily.action_kredily_directory', {
-            additionalContext: { employee_id: empId },
-        });
+        this.openEmployeeProfileV2(empId);
     }
 
     searchEmployees() {
