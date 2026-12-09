@@ -3,6 +3,7 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
 import logging
+from markupsafe import escape
 import requests
 from datetime import datetime, timedelta
 
@@ -131,28 +132,29 @@ class ZkDevice(models.Model):
             'context': {'default_zk_device_id': self.id}
         }
     
-    def action_show_configuration(self):
-        """Show device configuration guide"""
-        self.ensure_one()
-        
-        message = f"""
+    config_guide = fields.Html('Configuration Guide', compute='_compute_config_guide', sanitize=False)
+
+    @api.depends('name', 'serial_number', 'server_url', 'server_port')
+    def _compute_config_guide(self):
+        for rec in self:
+            rec.config_guide = f"""
         <div class="container">
             <h3>Device Configuration Guide</h3>
-            <p>Configure your {self.name} with these settings:</p>
+            <p>Configure your {escape(rec.name or '')} with these settings:</p>
             
             <h4>On Device: Menu → Comm → Cloud Server (or ADMS)</h4>
             <table class="table">
                 <tr>
                     <td><b>Serial Number:</b></td>
-                    <td><code>{self.serial_number}</code></td>
+                    <td><code>{escape(rec.serial_number or '')}</code></td>
                 </tr>
                 <tr>
                     <td><b>Server Address:</b></td>
-                    <td><code>{self.server_url}</code></td>
+                    <td><code>{escape(rec.server_url or '')}</code></td>
                 </tr>
                 <tr>
                     <td><b>Server Port:</b></td>
-                    <td><code>{self.server_port}</code></td>
+                    <td><code>{rec.server_port}</code></td>
                 </tr>
                 <tr>
                     <td><b>Communication Mode:</b></td>
@@ -179,24 +181,26 @@ class ZkDevice(models.Model):
                 <ul>
                     <li>Ensure device WiFi is connected</li>
                     <li>Verify Serial Number matches exactly</li>
-                    <li>Check firewall allows port {self.server_port}</li>
+                    <li>Check firewall allows port {rec.server_port}</li>
                     <li>Device should be in "Push" or "Auto" mode</li>
                 </ul>
             </div>
         </div>
         """
-        
+
+    def action_show_configuration(self):
+        """Show the device configuration guide in a readable popup"""
+        self.ensure_one()
         return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Device Configuration'),
-                'message': message,
-                'type': 'info',
-                'sticky': True,
-            }
+            'type': 'ir.actions.act_window',
+            'name': _('Device Configuration'),
+            'res_model': 'zk.device',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'views': [(self.env.ref('zk_iclock_attendance.view_zk_device_config_guide').id, 'form')],
+            'target': 'new',
         }
-    
+
     def action_sync_employees(self):
         """Sync employees to device (push all employees)"""
         self.ensure_one()

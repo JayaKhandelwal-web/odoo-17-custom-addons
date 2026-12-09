@@ -56,4 +56,17 @@
         <field name="res_model">zk.device</field>
         <field name="view_mode">tree,form</field>
     </record>
+    <record id="view_zk_device_config_guide" model="ir.ui.view">
+        <field name="name">zk.device.config.guide</field>
+        <field name="model">zk.device</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <form string="Device Configuration" create="0" edit="0" delete="0">
+                <field name="config_guide" readonly="1" nolabel="1"/>
+                <footer>
+                    <button string="Close" class="btn-primary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
 </odoo>
