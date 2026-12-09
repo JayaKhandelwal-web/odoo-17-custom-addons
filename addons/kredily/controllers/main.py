@@ -847,7 +847,7 @@ class KredilyController(http.Controller):
         missing_bank = data.get('missing_bank_count') or 0
         cfg = env['kredily.payroll.settings'].get_settings()
         n = lambda model: env[model].search_count([]) if model in env else 0
-        devices, depts, desigs, locs = n('kredily.biometric.device'), n('hr.department'), n('hr.job'), n('hr.work.location')
+        devices, depts, desigs, locs = n('zk.device') + n('kredily.biometric.device'), n('hr.department'), n('hr.job'), n('hr.work.location')
         rules, hols, leaves = n('kredily.attendance.rule'), n('kredily.holiday'), n('kredily.leave.rule.type')
         pay_ok = bool(cfg.get('has_pf') and cfg.get('has_esi') and cfg.get('has_pt'))
         return [
@@ -2084,32 +2084,70 @@ class KredilyController(http.Controller):
             'month_label': today.strftime('%B %Y'),
         }
 
+    # Biometric devices: the real ZKTeco devices (zk.device) that feed attendance are shown here,
+    # so Kredily no longer keeps its own empty device list.
+    @staticmethod
+    def _zk_device_dict(d):
+        label = dict(d._fields['state'].selection).get(d.state, d.state)
+        raw = d.state if d.state in ('draft', 'connected', 'disconnected') else 'disconnected'
+        last = fields.Datetime.context_timestamp(d, d.last_connection) if d.last_connection else False
+        return {
+            'id': d.id, 'name': d.name, 'serial_number': d.serial_number or '',
+            'location': d.location or '', 'status': label, 'raw_status': raw,
+            'last_connection': last.strftime('%d %b %Y, %I:%M %p') if last else '',
+            'records': d.total_records_received or 0,
+        }
+
     @http.route('/kredily/attendance/devices/list', type='json', auth='user')
     def attendance_devices_list(self):
-        devices = request.env['kredily.biometric.device'].search([], order='name')
-        return {'devices': [d._to_dict() for d in devices]}
+        devices = request.env['zk.device'].search([], order='name')
+        return {'devices': [self._zk_device_dict(d) for d in devices]}
 
     @http.route('/kredily/attendance/devices/add', type='json', auth='user')
     def attendance_devices_add(self, name, serial_number, location=''):
         if not (name or '').strip() or not (serial_number or '').strip():
             return {'success': False, 'error': 'Device name and serial number are required.'}
-        device = request.env['kredily.biometric.device'].sudo().create({
+        Device = request.env['zk.device'].sudo()
+        if Device.with_context(active_test=False).search_count([('serial_number', '=', serial_number.strip())]):
+            return {'success': False, 'error': 'A device with this serial number already exists.'}
+        device = Device.create({
             'name': name.strip(), 'serial_number': serial_number.strip(), 'location': (location or '').strip(),
         })
-        return {'success': True, 'device': device._to_dict()}
+        return {'success': True, 'device': self._zk_device_dict(device)}
 
     @http.route('/kredily/attendance/devices/delete', type='json', auth='user')
     def attendance_devices_delete(self, device_id):
-        device = request.env['kredily.biometric.device'].sudo().browse(int(device_id))
+        # Archive, never delete: attendance records and the device's command history point at it.
+        device = request.env['zk.device'].sudo().browse(int(device_id))
         if device.exists():
-            device.unlink()
+            device.active = False
         return {'success': True}
 
     @http.route('/kredily/attendance/biometric_logs', type='json', auth='user')
     def attendance_biometric_logs(self, date=None):
-        day = fields.Date.from_string(date) if date else fields.Date.context_today(request.env.user)
-        logs = request.env['kredily.biometric.audit.log'].search([('log_date', '=', day)], order='attempt_time desc')
-        return {'rows': [l._to_dict() for l in logs], 'date_label': day.strftime('%d-%b-%Y')}
+        env = request.env
+        day = fields.Date.from_string(date) if date else fields.Date.context_today(env.user)
+        rows = [l._to_dict() for l in env['kredily.biometric.audit.log'].search(
+            [('log_date', '=', day)], order='attempt_time desc')]
+        # One line per real device: punches it delivered that day and when it last connected.
+        start = fields.Datetime.to_datetime(day)
+        end = start + datetime.timedelta(days=1)
+        Att = env['hr.attendance'].sudo()
+        for d in env['zk.device'].search([]):
+            n_in = Att.search_count([('zk_device_id', '=', d.id), ('check_in', '>=', start), ('check_in', '<', end)])
+            n_out = Att.search_count([('zk_device_id', '=', d.id), ('check_out', '>=', start), ('check_out', '<', end)])
+            if not (n_in or n_out):
+                continue
+            last = fields.Datetime.context_timestamp(d, d.last_connection) if d.last_connection else False
+            rows.append({
+                'id': -d.id, 'serial_number': d.serial_number or '',
+                'log_date': day.strftime('%d-%b-%Y'), 'log_date_iso': day.isoformat(),
+                'attempt_time': last.strftime('%I:%M %p') if last else '',
+                'attempt_iso': last.isoformat() if last else '',
+                'fetch_time': last.strftime('%I:%M %p') if last else '',
+                'total_punches': n_in + n_out, 'status': 'Success', 'raw_status': 'success', 'failure_reason': '',
+            })
+        return {'rows': rows, 'date_label': day.strftime('%d-%b-%Y')}
 
     @http.route('/kredily/attendance/my_hub_summary', type='json', auth='user')
     def attendance_my_hub_summary(self):

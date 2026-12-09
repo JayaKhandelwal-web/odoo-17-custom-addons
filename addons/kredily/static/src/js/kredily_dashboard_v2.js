@@ -14500,7 +14500,7 @@ export class KredilyDashboard extends Component {
                 this.orm.searchCount('kredily.attendance.rule', []).catch(() => 0),
                 this.orm.searchCount('kredily.leave.rule.type', []).catch(() => 0),
                 this.orm.searchCount('kredily.holiday', []).catch(() => 0),
-                this.orm.searchCount('kredily.biometric.device', []).catch(() => 0),
+                this.orm.searchCount('zk.device', []).catch(() => 0),
                 this.orm.searchCount('ir.mail_server', []).catch(() => 0),
             ]);
             this.state.onbDesignations = designationRows;
