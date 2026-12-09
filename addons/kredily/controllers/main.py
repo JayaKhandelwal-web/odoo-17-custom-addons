@@ -848,7 +848,7 @@ class KredilyController(http.Controller):
         cfg = env['kredily.payroll.settings'].get_settings()
         n = lambda model: env[model].search_count([]) if model in env else 0
         devices, depts, desigs, locs = n('kredily.biometric.device'), n('hr.department'), n('hr.job'), n('hr.work.location')
-        rules, hols, leaves = n('kredily.attendance.rule'), n('kredily.holiday'), n('hr.leave.type')
+        rules, hols, leaves = n('kredily.attendance.rule'), n('kredily.holiday'), n('kredily.leave.rule.type')
         pay_ok = bool(cfg.get('has_pf') and cfg.get('has_esi') and cfg.get('has_pt'))
         return [
             ('Connect biometric devices', devices > 0, 'KredSync is off' if not devices else '%d device(s) connected' % devices, 'attendance'),

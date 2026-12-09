@@ -14498,7 +14498,7 @@ export class KredilyDashboard extends Component {
                 this.orm.searchRead('hr.job', [], ['id', 'name']).catch(() => []),
                 this.orm.searchRead('hr.work.location', [], ['id', 'name']).catch(() => []),
                 this.orm.searchCount('kredily.attendance.rule', []).catch(() => 0),
-                this.orm.searchCount('hr.leave.type', []).catch(() => 0),
+                this.orm.searchCount('kredily.leave.rule.type', []).catch(() => 0),
                 this.orm.searchCount('kredily.holiday', []).catch(() => 0),
                 this.orm.searchCount('kredily.biometric.device', []).catch(() => 0),
                 this.orm.searchCount('ir.mail_server', []).catch(() => 0),

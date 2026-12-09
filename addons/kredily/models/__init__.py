@@ -26,7 +26,6 @@ from . import kredily_attendance
 from . import kredily_attendance_rule
 from . import kredily_roster
 from . import kredily_leave_rule
-from . import kredily_leave_type_ext
 from . import kredily_leave_application
 from . import kredily_pay_register
 from . import kredily_salary_revision
