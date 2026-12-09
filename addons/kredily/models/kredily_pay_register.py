@@ -181,7 +181,7 @@ class KredilyPayRegister(models.Model):
           ESI wage)"""
         if not candidates:
             return []
-        Rule = self.env['hr.salary.rule']
+        Rule = self.env['kredily.salary.rule']
         approved = bool(emp) and bool(self.env['kredily.declaration'].sudo().search_count([
             ('employee_id', '=', emp.id), ('financial_year', '=', self._fy_label(period_start)),
             ('status', '=', 'approved')]))

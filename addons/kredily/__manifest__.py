@@ -1,13 +1,14 @@
 {
     'name': 'Kredily',
-    'version': '17.0.1.0.8',
+    'version': '17.0.1.0.9',
     'category': 'Human Resources/Payroll',
     'summary': 'Kredily-style Payroll Dashboard',
     'description': 'A replica of the Kredily payroll dashboard interface.',
     'author': 'Kredily',
-    'depends': ['base', 'hr', 'web', 'hr_payroll_community', 'hr_attendance'],
+    'depends': ['base', 'hr', 'web', 'hr_contract', 'hr_holidays', 'hr_attendance'],
     'data': [
         'security/ir.model.access.csv',
+        'data/kredily_payroll_data.xml',
         'data/kredily_sequence.xml',
         'data/kredily_departments.xml',
         'data/kredily_designations.xml',

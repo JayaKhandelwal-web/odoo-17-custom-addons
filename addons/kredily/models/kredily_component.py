@@ -2,7 +2,7 @@ from odoo import fields, models
 
 
 class HrSalaryRuleKredily(models.Model):
-    _inherit = 'hr.salary.rule'
+    _inherit = 'kredily.salary.rule'
 
     kredily_type = fields.Selection([
         ('allowance', 'Allowance'),
@@ -57,9 +57,9 @@ class HrSalaryRuleKredily(models.Model):
         if 'code' not in vals or not vals.get('code'):
             vals['code'] = 'KADH_{}'.format(self.search_count([]) + 1)
         if 'category_id' not in vals:
-            cat = self.env['hr.salary.rule.category'].search([('code', '=', 'ALW')], limit=1)
+            cat = self.env['kredily.salary.rule.category'].search([('code', '=', 'ALW')], limit=1)
             if not cat:
-                cat = self.env['hr.salary.rule.category'].search([], limit=1)
+                cat = self.env['kredily.salary.rule.category'].search([], limit=1)
             if cat:
                 vals['category_id'] = cat.id
         rule = self.create(vals)
@@ -110,9 +110,9 @@ class HrSalaryRuleKredily(models.Model):
             existing = self.search_count([])
             vals['code'] = 'KVAR_{}'.format(existing + 1)
         if 'category_id' not in vals:
-            cat = self.env['hr.salary.rule.category'].search([('code', '=', 'ALW')], limit=1)
+            cat = self.env['kredily.salary.rule.category'].search([('code', '=', 'ALW')], limit=1)
             if not cat:
-                cat = self.env['hr.salary.rule.category'].search([], limit=1)
+                cat = self.env['kredily.salary.rule.category'].search([], limit=1)
             if cat:
                 vals['category_id'] = cat.id
         rule = self.create(vals)
@@ -154,7 +154,7 @@ class HrSalaryRuleKredily(models.Model):
                 'taxable': r.taxable,
                 'annual_limit': r.annual_limit or '0',
                 'amount': r.amount_fix if r.amount_select == 'fix' else 0.0,
-                'structure_ids': self.env['hr.payroll.structure'].search([('rule_ids', 'in', r.id)]).ids,
+                'structure_ids': self.env['kredily.payroll.structure'].search([('rule_ids', 'in', r.id)]).ids,
                 'individual_override': r.individual_override,
                 'proof_required': r.proof_required,
                 'esi_applicable': r.esi_applicable,
@@ -168,7 +168,7 @@ class HrSalaryRuleKredily(models.Model):
     def _count_applied(self, rule_id):
         try:
             rule = self.browse(rule_id)
-            structures = self.env['hr.payroll.structure'].search([('rule_ids', 'in', [rule_id])])
+            structures = self.env['kredily.payroll.structure'].search([('rule_ids', 'in', [rule_id])])
             if not structures:
                 return 0
             contracts = self.env['hr.contract'].search([
@@ -203,7 +203,7 @@ class HrSalaryRuleKredily(models.Model):
     def _sync_structures(self, rule, structure_ids):
         """Put the component on exactly the chosen salary structures."""
         wanted = {int(i) for i in structure_ids or []}
-        for struct in self.env['hr.payroll.structure'].search([]):
+        for struct in self.env['kredily.payroll.structure'].search([]):
             if struct.id in wanted:
                 struct.write({'rule_ids': [(4, rule.id)]})
             else:
@@ -218,9 +218,9 @@ class HrSalaryRuleKredily(models.Model):
             existing = self.search_count([])
             vals['code'] = 'KRED_{}'.format(existing + 1)
         if 'category_id' not in vals:
-            cat = self.env['hr.salary.rule.category'].search([('code', '=', 'ALW')], limit=1)
+            cat = self.env['kredily.salary.rule.category'].search([('code', '=', 'ALW')], limit=1)
             if not cat:
-                cat = self.env['hr.salary.rule.category'].search([], limit=1)
+                cat = self.env['kredily.salary.rule.category'].search([], limit=1)
             if cat:
                 vals['category_id'] = cat.id
         rule = self.create(vals)

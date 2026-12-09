@@ -18,6 +18,7 @@ from . import kredily_employee_document
 from . import kredily_employee_file
 from . import kredily_payroll
 from . import kredily_payroll_settings
+from . import kredily_payroll_core
 from . import kredily_payroll_structure
 from . import kredily_component
 from . import kredily_adhoc
