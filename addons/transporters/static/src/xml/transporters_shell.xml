@@ -1574,73 +1574,54 @@
                                     </div>
                                 </div>
                             </div>
+                            <p class="tp_ts_help">Only the enquiry source is recorded on orders, so UTM and referrer groupings show as "Not recorded" until that data is captured.</p>
 
                             <div class="tp_ts_tiles">
                                 <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Enquiries</span><svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#a8c2e6" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1.2" fill="#a8c2e6"/><circle cx="4" cy="12" r="1.2" fill="#a8c2e6"/><circle cx="4" cy="18" r="1.2" fill="#a8c2e6"/></svg>
+                                    <span class="tp_ts_tl">Enquiries</span>
                                     <span class="tp_ts_tv"><t t-esc="tTotals.enquiries"/></span>
                                     <span class="tp_ts_tsub">leads in window</span>
                                 </div>
                                 <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Bookings</span><svg class="tp_ts_ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#b5dcb8"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                    <span class="tp_ts_tv tp_ts_tv_g"><t t-esc="tTotals.bookings"/></span>
+                                    <span class="tp_ts_tl">Bookings</span>
+                                    <span class="tp_ts_tv"><t t-esc="tTotals.bookings"/></span>
                                     <span class="tp_ts_tsub"><t t-esc="tTotals.conv.toFixed(0)"/>% conversion</span>
                                 </div>
                                 <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Revenue</span><svg class="tp_ts_ico" viewBox="0 0 24 24" fill="#d6e4f6" stroke="#a8c2e6" stroke-width="1.8"><rect x="2" y="6" width="20" height="12" rx="1.5"/><circle cx="12" cy="12" r="3" fill="none"/></svg>
+                                    <span class="tp_ts_tl">Revenue</span>
                                     <span class="tp_ts_tv">₹<t t-esc="tTotals.revenue.toFixed(2)"/></span>
                                     <span class="tp_ts_tsub">₹<t t-esc="tTotals.cost.toFixed(2)"/> supplier cost</span>
                                 </div>
                                 <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Margin</span><svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#b5dcb8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="5" y1="7" x2="19" y2="7"/><path d="M5 7l-3 6h6z"/><path d="M19 7l-3 6h6z"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
-                                    <span class="tp_ts_tv tp_ts_tv_g">₹<t t-esc="tTotals.margin.toFixed(2)"/></span>
+                                    <span class="tp_ts_tl">Margin</span>
+                                    <span class="tp_ts_tv">₹<t t-esc="tTotals.margin.toFixed(2)"/></span>
                                     <span class="tp_ts_tsub"><t t-esc="tTotals.marginPct.toFixed(0)"/>% margin</span>
                                 </div>
                             </div>
 
                             <div class="tp_ts_card">
-                                <div class="tp_ts_cardh"><span class="tp_ts_cardt"><svg class="tp_ts_chic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="20"/><rect x="6" y="11" width="3" height="7"/><rect x="11" y="7" width="3" height="11"/><rect x="16" y="4" width="3" height="14"/></svg>Revenue &amp; Margin by Source<span class="tp_ts_by"> · by <t t-esc="tGroupLabel"/></span></span><span class="tp_ts_sub">top <b>12</b> by revenue</span></div>
+                                <div class="tp_ts_cardh"><span>Revenue &amp; Margin by Source</span><span class="tp_ts_sub">top 12 by revenue</span></div>
                                 <t t-if="tBars.length">
-                                    <div class="tp_ts_legend">
-                                        <span class="tp_ts_leg_rev"><i style="background:#5b8def"></i>Revenue</span>
-                                        <span class="tp_ts_leg_mar"><i style="background:#10b981"></i>Margin %</span>
-                                        <span class="tp_ts_leg_conv"><i style="background:#f59e0b"></i>Conversion %</span>
-                                    </div>
-                                    <svg t-att-viewBox="'0 0 ' + tChartW + ' 290'" t-attf-style="width:100%;" class="tp_ts_svg" preserveAspectRatio="xMidYMid meet">
-                                        <text x="14" y="140" transform="rotate(-90 14 140)" text-anchor="middle" class="tp_ts_axt tp_ts_lax">Revenue</text>
-                                        <text t-att-x="tChartW - 22" y="134" class="tp_ts_pct tp_ts_rax">%</text>
-                                        <t t-foreach="tYTicks" t-as="tk" t-key="tk.y">
-                                            <line x1="60" t-att-y1="tk.y" t-att-x2="tChartW - 40" t-att-y2="tk.y" stroke="#e5e7eb" stroke-width="1" t-att-stroke-dasharray="tk.y === 250 ? null : '3 3'"/>
-                                            <text x="54" t-att-y="tk.y + 4" text-anchor="end" class="tp_ts_axis tp_ts_lax"><t t-esc="tk.l"/></text>
-                                            <text t-att-x="tChartW - 34" t-att-y="tk.y + 4" text-anchor="end" class="tp_ts_axis tp_ts_rax"><t t-esc="tk.r"/></text>
-                                        </t>
+                                    <svg t-att-viewBox="'0 0 ' + tChartW + ' 230'" class="tp_ts_svg" preserveAspectRatio="xMidYMid meet">
+                                        <line x1="30" y1="190" t-att-x2="tChartW - 10" y2="190" stroke="#d6dbe3" stroke-width="1"/>
                                         <t t-foreach="tBars" t-as="b" t-key="b.label">
-                                            <rect t-att-x="b.x" t-att-y="250 - b.h" width="44" t-att-height="b.h" rx="4" fill="#5b8def"/>
-                                            <text t-att-x="b.x + 22" y="262" text-anchor="end" t-att-transform="'rotate(-35 ' + (b.x + 22) + ' 262)'" class="tp_ts_axis"><t t-esc="b.label"/></text>
-                                            <g class="tp_ts_hov">
-                                                <rect t-att-x="b.x - 12" y="0" width="68" height="250" fill="transparent"/>
-                                                <g class="tp_ts_tip" t-attf-transform="translate({{ b.x + 60 > tChartW - 190 ? b.x - 186 : b.x + 60 }},20)">
-                                                    <rect width="170" height="122" rx="6" fill="#fff" stroke="#e5e7eb"/>
-                                                    <text x="12" y="22" class="tp_ts_tiph"><t t-esc="b.label"/></text>
-                                                    <line x1="0" y1="32" x2="170" y2="32" stroke="#e5e7eb"/>
-                                                    <circle cx="16" cy="52" r="5" fill="#5b8def"/>
-                                                    <text x="28" y="56" class="tp_ts_tipt">Revenue: <tspan class="tp_ts_tipb">₹<t t-esc="b.rev.toFixed(2)"/></tspan></text>
-                                                    <circle cx="16" cy="80" r="5" fill="#10b981"/>
-                                                    <text x="28" y="84" class="tp_ts_tipt">Margin %: <tspan class="tp_ts_tipb"><t t-esc="b.marPct.toFixed(1)"/>%</tspan></text>
-                                                    <circle cx="16" cy="108" r="5" fill="#f59e0b"/>
-                                                    <text x="28" y="112" class="tp_ts_tipt">Conversion %: <tspan class="tp_ts_tipb"><t t-esc="b.conv.toFixed(1)"/>%</tspan></text>
-                                                </g>
-                                            </g>
+                                            <rect t-att-x="b.x" t-att-y="190 - b.h" width="44" t-att-height="b.h" rx="4" fill="#5b8def"/>
+                                            <text t-att-x="b.x + 22" y="208" text-anchor="middle" class="tp_ts_axis"><t t-esc="b.label"/></text>
                                         </t>
                                         <polyline t-att-points="tMarPoints" fill="none" stroke="#10b981" stroke-width="2"/>
                                         <polyline t-att-points="tConvPoints" fill="none" stroke="#f59e0b" stroke-width="2"/>
                                     </svg>
+                                    <div class="tp_ts_legend">
+                                        <span><i style="background:#5b8def"></i>Revenue</span>
+                                        <span><i style="background:#10b981"></i>Margin %</span>
+                                        <span><i style="background:#f59e0b"></i>Conversion %</span>
+                                    </div>
                                 </t>
                                 <t t-else=""><p class="tp_ts_empty">No enquiries in this date range.</p></t>
                             </div>
 
                             <div class="tp_ts_card">
-                                <div class="tp_ts_cardh"><span class="tp_ts_cardt"><svg class="tp_ts_chic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="14" x2="21" y2="14"/><line x1="9" y1="9" x2="9" y2="20"/></svg>Sources</span><span class="tp_ts_sub">enquiries → bookings → margin</span></div>
+                                <div class="tp_ts_cardh"><span>Sources</span><span class="tp_ts_sub">enquiries → bookings → margin</span></div>
                                 <div class="tp_ts_tools">
                                     <label class="tp_ts_lbl">Show
                                         <select class="tp_conv_select tp_ts_entries" t-on-change="(ev) => this.setTEntries(ev)">
@@ -1651,10 +1632,13 @@
                                         </select>
                                         entries
                                     </label>
+                                    <label class="tp_ts_lbl">Search:
+                                        <input type="text" class="tp_conv_select tp_ts_search" t-att-value="state.tFilter.search" t-on-input="(ev) => this.setTSearch(ev)"/>
+                                    </label>
                                 </div>
                                 <table class="tp_ts_table">
                                     <thead>
-                                        <tr><th>Source<svg class="tp_ts_sort" viewBox="0 0 10 14"><path d="M5 1l4 5H1z" fill="#c4c9d2"/><path d="M5 13l4-5H1z" fill="#c4c9d2"/></svg></th><th>Enquiries<svg class="tp_ts_sort" viewBox="0 0 10 14"><path d="M5 1l4 5H1z" fill="#c4c9d2"/><path d="M5 13l4-5H1z" fill="#c4c9d2"/></svg></th><th>Bookings<svg class="tp_ts_sort" viewBox="0 0 10 14"><path d="M5 1l4 5H1z" fill="#c4c9d2"/><path d="M5 13l4-5H1z" fill="#c4c9d2"/></svg></th><th>Conv %<svg class="tp_ts_sort" viewBox="0 0 10 14"><path d="M5 1l4 5H1z" fill="#c4c9d2"/><path d="M5 13l4-5H1z" fill="#c4c9d2"/></svg></th><th>Revenue<svg class="tp_ts_sort" viewBox="0 0 10 14"><path d="M5 1l4 5H1z" fill="#c4c9d2"/><path d="M5 13l4-5H1z" fill="#f59e0b"/></svg></th><th>Cost<svg class="tp_ts_sort" viewBox="0 0 10 14"><path d="M5 1l4 5H1z" fill="#c4c9d2"/><path d="M5 13l4-5H1z" fill="#c4c9d2"/></svg></th><th>Margin<svg class="tp_ts_sort" viewBox="0 0 10 14"><path d="M5 1l4 5H1z" fill="#c4c9d2"/><path d="M5 13l4-5H1z" fill="#c4c9d2"/></svg></th><th>Margin %<svg class="tp_ts_sort" viewBox="0 0 10 14"><path d="M5 1l4 5H1z" fill="#c4c9d2"/><path d="M5 13l4-5H1z" fill="#c4c9d2"/></svg></th></tr>
+                                        <tr><th>Source</th><th>Enquiries</th><th>Bookings</th><th>Conv %</th><th>Revenue</th><th>Cost</th><th>Margin</th><th>Margin %</th></tr>
                                     </thead>
                                     <tbody>
                                         <t t-foreach="tPage.rows" t-as="r" t-key="r.label">
@@ -1665,7 +1649,7 @@
                                                 <td><t t-esc="r.conv.toFixed(1)"/>%</td>
                                                 <td>₹<t t-esc="r.revenue.toFixed(2)"/></td>
                                                 <td>₹<t t-esc="r.cost.toFixed(2)"/></td>
-                                                <td class="tp_ts_mg">₹<t t-esc="r.margin.toFixed(2)"/></td>
+                                                <td>₹<t t-esc="r.margin.toFixed(2)"/></td>
                                                 <td><t t-esc="r.revenue ? '100.0' : '0.0'"/>%</td>
                                             </tr>
                                         </t>
@@ -1673,560 +1657,11 @@
                                     </tbody>
                                 </table>
                                 <div class="tp_ts_foot">
-                                    <span class="tp_ts_info">Showing <t t-esc="tPage.from"/> to <t t-esc="tPage.to"/> of <t t-esc="tPage.total"/> entries</span>
-                                    <label class="tp_ts_lbl">Search:
-                                        <input type="text" class="tp_conv_select tp_ts_search" t-att-value="state.tFilter.search" t-on-input="(ev) => this.setTSearch(ev)"/>
-                                    </label>
-                                </div>
-                                <div class="tp_ts_pagerrow">
+                                    <span>Showing <t t-esc="tPage.from"/> to <t t-esc="tPage.to"/> of <t t-esc="tPage.total"/> entries</span>
                                     <div class="tp_ts_pager">
                                         <button type="button" class="tp_ts_pg" t-att-disabled="tPage.page &lt;= 1" t-on-click="() => this.setTFilter('page', tPage.page - 1)">Previous</button>
-                                        <span class="tp_ts_pgn"><t t-esc="tPage.page"/></span>
+                                        <span class="tp_ts_pgn"><t t-esc="tPage.page"/> / <t t-esc="tPage.pages"/></span>
                                         <button type="button" class="tp_ts_pg" t-att-disabled="tPage.page &gt;= tPage.pages" t-on-click="() => this.setTFilter('page', tPage.page + 1)">Next</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </t>
-
-                    <t t-if="state.activePage === 'report_scorecard' and state.scFilter">
-                        <div class="tp_g_page tp_dsc_page" t-on-click="() => this.closeScMulti()">
-                            <div class="tp_g_head">
-                                <h2 class="tp_g_title"><span class="tp_g_ico"><svg viewBox="0 0 24 24" fill="#f59e0b" stroke="#d97706" stroke-width="1.5" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg></span>Driver Scorecard<span class="tp_dsc_pro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.7-4.9 4.5 1.4 6.6L12 17.2l-5.9 3.2 1.4-6.6-4.9-4.5 6.6-.7z"/></svg>PRO</span></h2>
-                                <p class="tp_g_desc">Allocation health, confirm performance, cost behaviour and quote competitiveness — for the active filter window.</p>
-                                <div class="tp_rg_exports">
-                                    <button type="button" class="tp_rg_btn" disabled="disabled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>CSV</button>
-                                    <button type="button" class="tp_rg_btn" disabled="disabled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>XLSX</button>
-                                    <button type="button" class="tp_rg_btn" disabled="disabled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>PDF</button>
-                                    <button type="button" class="tp_rg_btn" disabled="disabled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Schedule</button>
-                                </div>
-                            </div>
-                            <div class="tp_ts_card tp_dsc_filters">
-                                <div class="tp_conv_field tp_dsc_field">
-                                    <label>Date Range</label>
-                                    <button type="button" class="tp_conv_static tp_dsc_range" t-on-click="() => this.toggleSCPicker()"><span class="tp_conv_cal">▦</span><t t-esc="scRangeText"/><span class="tp_conv_caret">▾</span></button>
-                                    <div t-if="state.scPicker" class="tp_conv_picker">
-                                        <div class="tp_conv_presets">
-                                            <t t-foreach="tPresets" t-as="pr" t-key="pr.key">
-                                                <button type="button" t-attf-class="tp_conv_preset {{ state.scPicker.preset === pr.key ? 'tp_conv_preset_on' : '' }}" t-on-click="() => this.pickSCPreset(pr.key)"><t t-esc="pr.label"/></button>
-                                            </t>
-                                        </div>
-                                        <div class="tp_conv_pick_main">
-                                            <div class="tp_conv_pick_inputs">
-                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="scPickerText.start"/></div>
-                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="scPickerText.end"/></div>
-                                            </div>
-                                            <div class="tp_conv_cals">
-                                                <t t-foreach="scCalendars" t-as="cal" t-key="cal.title">
-                                                    <div class="tp_conv_cal_box">
-                                                        <div class="tp_conv_cal_head">
-                                                            <button t-if="cal.showPrev" type="button" class="tp_conv_nav" t-on-click="() => this.shiftSCView(-1)">‹</button>
-                                                            <span class="tp_conv_cal_title"><t t-esc="cal.title"/></span>
-                                                            <button t-if="cal.showNext" type="button" class="tp_conv_nav" t-on-click="() => this.shiftSCView(1)">›</button>
-                                                        </div>
-                                                        <div class="tp_conv_cal_dows"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
-                                                        <t t-foreach="cal.weeks" t-as="wk" t-key="wk[0].key">
-                                                            <div class="tp_conv_cal_row"><t t-foreach="wk" t-as="c" t-key="c.key"><button type="button" t-attf-class="{{c.cls}}" t-on-click="() => this.pickSCDay(c.date)"><t t-esc="c.label"/></button></t></div>
-                                                        </t>
-                                                    </div>
-                                                </t>
-                                            </div>
-                                            <div class="tp_conv_pick_foot">
-                                                <button type="button" class="tp_conv_apply" t-on-click="() => this.applySCPicker()">Apply</button>
-                                                <button type="button" class="tp_conv_cancel" t-on-click="() => this.closeSCPicker()">Cancel</button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <t t-foreach="scMultiFields" t-as="mf" t-key="mf.key">
-                                    <div t-attf-class="tp_conv_field tp_dsc_field tp_dsc_{{ mf.key }}">
-                                        <label><t t-esc="mf.label"/></label>
-                                        <div t-attf-class="tp_dms{{ state.scOpen === mf.key ? ' tp_dms_open' : '' }}" t-on-click.stop="() => this.toggleScMulti(mf.key)">
-                                            <t t-if="!mf.sel.length"><span class="tp_dms_ph">All</span></t>
-                                            <t t-foreach="mf.sel" t-as="s" t-key="s">
-                                                <span class="tp_dms_chip"><span class="tp_dms_x" t-on-click.stop="() => this.scToggleItem(mf.key, s)">×</span><t t-esc="s"/></span>
-                                            </t>
-                                            <input t-if="state.scOpen === mf.key" type="text" class="tp_dms_in" t-att-value="state.scQuery" t-on-click.stop="() => {}" t-on-input="(ev) => this.setScQuery(ev)"/>
-                                            <span t-if="mf.sel.length" class="tp_dms_clear" t-on-click.stop="() => this.scClearField(mf.key)">×</span>
-                                        </div>
-                                        <div t-if="state.scOpen === mf.key" class="tp_dms_list">
-                                            <t t-foreach="mf.items" t-as="it" t-key="it">
-                                                <div t-attf-class="tp_dms_opt{{ mf.sel.includes(it) ? ' tp_dms_opt_on' : '' }}" t-on-click.stop="() => this.scToggleItem(mf.key, it)"><t t-esc="it"/></div>
-                                            </t>
-                                        </div>
-                                    </div>
-                                </t>
-                                <div class="tp_conv_field tp_dsc_pickup">
-                                    <label>Pickup Location</label>
-                                    <input type="text" class="tp_conv_select" placeholder="Town, county, postcode or address" t-att-value="state.scFilter.pickup" t-on-change="(ev) => this.setScFilter('pickup', ev.target.value)"/>
-                                </div>
-                                <div class="tp_conv_field tp_dsc_small">
-                                    <label>Booked</label>
-                                    <select class="tp_conv_select" t-on-change="(ev) => this.setScFilter('booked', ev.target.value)">
-                                        <option value="any" t-att-selected="state.scFilter.booked === 'any'">Any</option>
-                                        <option value="booked" t-att-selected="state.scFilter.booked === 'booked'">Booked only</option>
-                                        <option value="not" t-att-selected="state.scFilter.booked === 'not'">Not booked</option>
-                                    </select>
-                                </div>
-                                <div class="tp_conv_field tp_dsc_small">
-                                    <label>Priced</label>
-                                    <select class="tp_conv_select" t-on-change="(ev) => this.setScFilter('priced', ev.target.value)">
-                                        <option value="any" t-att-selected="state.scFilter.priced === 'any'">Any</option>
-                                        <option value="priced" t-att-selected="state.scFilter.priced === 'priced'">Priced only</option>
-                                        <option value="not" t-att-selected="state.scFilter.priced === 'not'">Not priced</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="tp_ts_tiles">
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Active Drivers</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#a8c2e6" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.6.2 5 2.3 5 5.3"/></svg>
-                                    <span class="tp_ts_tv"><t t-esc="scTotals.drivers"/></span>
-                                    <span class="tp_ts_tsub"><t t-esc="scTotals.allocations"/> allocations</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Total Spend</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24" fill="#d6e4f6" stroke="#a8c2e6" stroke-width="1.8"><rect x="2" y="6" width="20" height="12" rx="1.5"/><circle cx="12" cy="12" r="3" fill="none"/></svg>
-                                    <span class="tp_ts_tv">₹<t t-esc="scTotals.spend.toFixed(0)"/></span>
-                                    <span class="tp_ts_tsub">avg ₹<t t-esc="scTotals.avgAlloc.toFixed(2)"/> per allocation</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Avg Confirm Rate</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#b5dcb8"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                    <span class="tp_ts_tv tp_dsc_red"><t t-esc="scTotals.confirm.toFixed(1)"/>%</span>
-                                    <span class="tp_ts_tsub">cancel <t t-esc="scTotals.cancel.toFixed(1)"/>%</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Avg Confirm Lag</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#f0b35a" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                                    <span class="tp_ts_tv">—</span>
-                                    <span class="tp_ts_tsub">change-req <t t-esc="scTotals.changeReq.toFixed(1)"/>%</span>
-                                </div>
-                            </div>
-
-                            <div class="tp_dsc_two">
-                                <div class="tp_ts_card">
-                                    <div class="tp_ts_cardh"><span class="tp_ts_cardt"><svg class="tp_ts_chic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="20"/><rect x="6" y="11" width="3" height="7"/><rect x="11" y="7" width="3" height="11"/><rect x="16" y="4" width="3" height="14"/></svg>Spend by Driver</span><span class="tp_ts_sub">click a bar to expand its row</span></div>
-                                    <div class="tp_dsc_empty"><svg viewBox="0 0 48 48" width="48" height="48"><path d="M4 44h40" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round"/><rect x="10" y="28" width="6" height="12" fill="#9ca3af"/><rect x="20" y="20" width="6" height="20" fill="#9ca3af"/><rect x="30" y="12" width="6" height="28" fill="#9ca3af"/></svg><span>No spend in this period.</span></div>
-                                </div>
-                                <div class="tp_ts_card">
-                                    <div class="tp_ts_cardh"><span class="tp_ts_cardt"><svg class="tp_ts_chic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg>Performance Map</span><span class="tp_ts_sub">confirm % vs. spend</span></div>
-                                    <div class="tp_dsc_empty"><svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="#9ca3af" stroke-width="2.5"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="12"/><circle cx="24" cy="24" r="4" fill="#9ca3af" stroke="none"/></svg><span>No data to plot.</span></div>
-                                </div>
-                            </div>
-
-                            <div class="tp_ts_tiles">
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl tp_dsc_qt">Quotes Invited</span><svg class="tp_ts_ico" viewBox="0 0 24 24" fill="#c4b5fd" stroke="none"><path d="M22 2L2 9.5l7.5 3L12 20z"/><path d="M9.5 12.5L22 2" fill="none" stroke="#fff" stroke-width="1"/></svg>
-                                    <span class="tp_ts_tv"><t t-esc="scTotals.quotes"/></span>
-                                    <span class="tp_ts_tsub">replied <t t-esc="scTotals.replied"/></span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl tp_dsc_qt">Reply Rate</span><svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg>
-                                    <span class="tp_ts_tv tp_dsc_red"><t t-esc="scTotals.replyRate.toFixed(1)"/>%</span>
-                                    <span class="tp_ts_tsub">across all drivers</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl tp_dsc_qt">Win Rate</span><svg class="tp_ts_ico" viewBox="0 0 24 24" fill="#c4b5fd" stroke="#c4b5fd" stroke-width="1.5" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" fill="none"/></svg>
-                                    <span class="tp_ts_tv tp_dsc_red"><t t-esc="scTotals.winRate.toFixed(1)"/>%</span>
-                                    <span class="tp_ts_tsub"><t t-esc="scTotals.wins"/> wins</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl tp_dsc_qt">Avg Δ vs Winning Price</span><svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="5" y1="7" x2="19" y2="7"/><path d="M5 7l-3 6h6z"/><path d="M19 7l-3 6h6z"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
-                                    <span class="tp_ts_tv">—</span>
-                                    <span class="tp_ts_tsub">positive = quoted high</span>
-                                </div>
-                            </div>
-
-                            <div class="tp_ts_card">
-                                <div class="tp_ts_cardh"><span class="tp_ts_cardt tp_dsc_qtitle"><svg class="tp_ts_chic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.7-4.9 4.5 1.4 6.6L12 17.2l-5.9 3.2 1.4-6.6-4.9-4.5 6.6-.7z"/></svg>Quote Performance Map <span class="tp_dsc_pro">PRO</span></span><span class="tp_ts_sub">x = reply rate · y = win rate · size = invitations · colour = price gap (green = cheaper than winners)</span></div>
-                                <div class="tp_dsc_empty"><svg viewBox="0 0 24 24" width="48" height="48" fill="#9ca3af"><path d="M22 2L2 9.5l7.5 3L12 20z"/></svg><span>No quotes invited in this period.</span></div>
-                            </div>
-
-                            <div class="tp_ts_card">
-                                <div class="tp_ts_cardh"><span class="tp_ts_cardt"><svg class="tp_ts_chic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="currentColor"/><path d="M3 9.5h18M3 14.5h18M9 9.5v10.5" fill="none" stroke="#fff" stroke-width="1.6"/></svg>Driver Scorecard</span><span class="tp_ts_sub">click any row for breakdown · sort any column</span></div>
-                                <div class="tp_ts_tools">
-                                    <label class="tp_ts_lbl">Show
-                                        <select class="tp_conv_select tp_ts_entries" t-on-change="(ev) => this.setScEntries(ev)">
-                                            <option value="10" t-att-selected="state.scFilter.entries === 10">10</option>
-                                            <option value="25" t-att-selected="state.scFilter.entries === 25">25</option>
-                                            <option value="50" t-att-selected="state.scFilter.entries === 50">50</option>
-                                            <option value="100" t-att-selected="state.scFilter.entries === 100">100</option>
-                                        </select>
-                                        entries
-                                    </label>
-                                </div>
-                                <div class="tp_dsc_scroll"><table class="tp_ts_table tp_dsc_table">
-                                    <thead>
-                                        <tr><th>Driver</th><th>Score</th><th>Allocations</th><th>Spend</th><th>Avg/Alloc</th><th>Confirm %</th><th>Lag Hrs</th><th>Cancel %</th><th>Change-Req %</th><th>Quotes</th><th>Reply %</th><th>Win %</th><th>Δ%</th></tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr><td colspan="13" class="tp_ts_empty">No allocations in this period.</td></tr>
-                                    </tbody>
-                                </table></div>
-                                <div class="tp_ts_foot">
-                                    <span class="tp_ts_info">Showing 0 to 0 of 0 entries</span>
-                                    <label class="tp_ts_lbl">Search:
-                                        <input type="text" class="tp_conv_select tp_ts_search" t-att-value="state.scFilter.search" t-on-input="(ev) => this.setScSearch(ev)"/>
-                                    </label>
-                                </div>
-                                <div class="tp_ts_pagerrow">
-                                    <div class="tp_ts_pager">
-                                        <button type="button" class="tp_ts_pg" disabled="disabled">Previous</button>
-                                        <span class="tp_ts_pgn">1</span>
-                                        <button type="button" class="tp_ts_pg" disabled="disabled">Next</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </t>
-
-                    <t t-if="state.activePage === 'report_allocation' and state.alFilter">
-                        <div class="tp_g_page tp_dsc_page" t-on-click="() => this.closeAlMulti()">
-                            <div class="tp_g_head tp_cv_head">
-                                <h2 class="tp_g_title"><span class="tp_g_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#5d9cec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v4M16 4v4"/></svg></span>Driver Allocation Report</h2>
-                                <p class="tp_g_desc">All driver allocations in the window — filterable by date type, confirmation, vehicle and order status.</p>
-                            </div>
-                            <div class="tp_ts_card tp_dsc_filters tp_al_filters">
-                                <div class="tp_conv_field tp_dsc_field tp_dsc_range_wrap">
-                                    <label>Date Range</label>
-                                    <button type="button" class="tp_conv_static tp_dsc_range" t-on-click.stop="() => this.toggleAlPicker()"><span class="tp_conv_cal">▦</span><t t-esc="alRangeText"/><span class="tp_conv_caret">▾</span></button>
-                                    <div t-if="state.alPicker" class="tp_conv_picker" t-on-click.stop="() => {}">
-                                        <div class="tp_conv_presets">
-                                            <t t-foreach="tPresets" t-as="pr" t-key="pr.key">
-                                                <button type="button" t-attf-class="tp_conv_preset {{ state.alPicker.preset === pr.key ? 'tp_conv_preset_on' : '' }}" t-on-click="() => this.pickAlPreset(pr.key)"><t t-esc="pr.label"/></button>
-                                            </t>
-                                        </div>
-                                        <div class="tp_conv_pick_main">
-                                            <div class="tp_conv_pick_inputs">
-                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="alPickerText.start"/></div>
-                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="alPickerText.end"/></div>
-                                            </div>
-                                            <div class="tp_conv_cals">
-                                                <t t-foreach="alCalendars" t-as="cal" t-key="cal.title">
-                                                    <div class="tp_conv_cal_box">
-                                                        <div class="tp_conv_cal_head">
-                                                            <button t-if="cal.showPrev" type="button" class="tp_conv_nav" t-on-click="() => this.shiftAlView(-1)">‹</button>
-                                                            <span class="tp_conv_cal_title"><t t-esc="cal.title"/></span>
-                                                            <button t-if="cal.showNext" type="button" class="tp_conv_nav" t-on-click="() => this.shiftAlView(1)">›</button>
-                                                        </div>
-                                                        <div class="tp_conv_cal_dows"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
-                                                        <t t-foreach="cal.weeks" t-as="wk" t-key="wk[0].key">
-                                                            <div class="tp_conv_cal_row"><t t-foreach="wk" t-as="c" t-key="c.key"><button type="button" t-attf-class="{{c.cls}}" t-on-click="() => this.pickAlDay(c.date)"><t t-esc="c.label"/></button></t></div>
-                                                        </t>
-                                                    </div>
-                                                </t>
-                                            </div>
-                                            <div class="tp_conv_pick_foot">
-                                                <button type="button" class="tp_conv_apply" t-on-click="() => this.applyAlPicker()">Apply</button>
-                                                <button type="button" class="tp_conv_cancel" t-on-click="() => this.closeAlPicker()">Cancel</button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="tp_conv_field tp_dsc_field tp_dsc_small">
-                                    <label>Date Type</label>
-                                    <select class="tp_conv_select" t-on-change="(ev) => this.setAlFilter('dateType', ev.target.value)">
-                                        <option value="allocation" t-att-selected="state.alFilter.dateType === 'allocation'">Allocated</option>
-                                        <option value="confirmed" t-att-selected="state.alFilter.dateType === 'confirmed'">Confirmed</option>
-                                        <option value="transport" t-att-selected="state.alFilter.dateType === 'transport'">Transport date</option>
-                                    </select>
-                                </div>
-                                <div class="tp_conv_field tp_dsc_field tp_dsc_small">
-                                    <label>Confirmed</label>
-                                    <select class="tp_conv_select" t-on-change="(ev) => this.setAlFilter('confirmed', ev.target.value)">
-                                        <option value="all" t-att-selected="state.alFilter.confirmed === 'all'">All</option>
-                                        <option value="yes" t-att-selected="state.alFilter.confirmed === 'yes'">Confirmed only</option>
-                                        <option value="no" t-att-selected="state.alFilter.confirmed === 'no'">Pending only</option>
-                                    </select>
-                                </div>
-                                <t t-foreach="[{key: 'vehicles', label: 'Vehicle Types', ph: 'All'}, {key: 'statuses', label: 'Order Status', ph: 'All'}]" t-as="mf" t-key="mf.key">
-                                    <div t-attf-class="tp_conv_field tp_dsc_field tp_al_multi">
-                                        <label><t t-esc="mf.label"/></label>
-                                        <div t-attf-class="tp_dms{{ state.alOpen === mf.key ? ' tp_dms_open' : '' }}" t-on-click.stop="() => this.toggleAlMulti(mf.key)">
-                                            <t t-if="!state.alFilter[mf.key].length"><span class="tp_dms_ph"><t t-esc="mf.ph"/></span></t>
-                                            <t t-foreach="state.alFilter[mf.key]" t-as="s" t-key="s">
-                                                <span class="tp_dms_chip"><span class="tp_dms_x" t-on-click.stop="() => this.alToggle(mf.key, s)">×</span><t t-esc="s"/></span>
-                                            </t>
-                                            <input t-if="state.alOpen === mf.key" type="text" class="tp_dms_in" t-att-value="state.alQuery" t-on-click.stop="() => {}" t-on-input="(ev) => this.setAlQuery(ev)"/>
-                                            <span t-if="state.alFilter[mf.key].length" class="tp_dms_clear" t-on-click.stop="() => this.alClear(mf.key)">×</span>
-                                        </div>
-                                        <div t-if="state.alOpen === mf.key" class="tp_dms_list">
-                                            <t t-foreach="alMultiItems(mf.key)" t-as="it" t-key="it">
-                                                <div t-attf-class="tp_dms_opt{{ state.alFilter[mf.key].includes(it) ? ' tp_dms_opt_on' : '' }}" t-on-click.stop="() => this.alToggle(mf.key, it)"><t t-esc="it"/></div>
-                                            </t>
-                                        </div>
-                                    </div>
-                                </t>
-                            </div>
-
-                            <div class="tp_ts_tiles tp_al_tiles">
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Allocations</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#a8c2e6" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-                                    <span class="tp_ts_tv"><t t-esc="alTotals.allocs"/></span>
-                                    <span class="tp_ts_tsub"><t t-esc="alTotals.topSuppliers"/> top suppliers shown</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Order Revenue</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#a8c2e6" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
-                                    <span class="tp_ts_tv">₹<t t-esc="alTotals.revenue.toFixed(2)"/></span>
-                                    <span class="tp_ts_tsub">on allocated orders</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Pay</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24" fill="#f5b5b2"><rect x="1" y="6" width="13" height="10" rx="1"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="2" fill="#fff"/><circle cx="17" cy="17.5" r="2" fill="#fff"/></svg>
-                                    <span class="tp_ts_tv tp_dsc_red">₹<t t-esc="alTotals.pay.toFixed(2)"/></span>
-                                    <span class="tp_ts_tsub">driver cost</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Margin</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#b5dcb8" stroke-width="2"><path d="M12 3v18M4 7h16M6 7l-3 7h6zM18 7l-3 7h6z"/></svg>
-                                    <span class="tp_ts_tv tp_dsc_green">₹<t t-esc="alTotals.margin.toFixed(2)"/></span>
-                                    <span class="tp_ts_tsub">revenue − pay</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Margin %</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#b5dcb8" stroke-width="2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
-                                    <span class="tp_ts_tv tp_dsc_red"><t t-esc="alTotals.marginPct.toFixed(1)"/>%</span>
-                                    <span class="tp_ts_tsub">overall</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Confirmed</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#b5dcb8" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>
-                                    <span class="tp_ts_tv"><t t-esc="alTotals.confirmed"/> / <t t-esc="alTotals.total"/></span>
-                                    <span class="tp_ts_tsub tp_dsc_red"><t t-esc="alTotals.confirmPct.toFixed(1)"/>% confirmed</span>
-                                </div>
-                            </div>
-
-                            <div class="tp_dsc_two tp_al_two">
-                                <div class="tp_ts_card">
-                                    <div class="tp_ts_cardh"><span class="tp_ts_cardt"><svg class="tp_ts_chic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M5 4H3v2a3 3 0 0 0 3 3M19 4h2v2a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="14" width="4" height="4"/><rect x="7" y="18" width="10" height="2"/></svg>Top Drivers by Pay</span><span class="tp_ts_sub">top 5</span></div>
-                                    <div class="tp_dsc_empty"><svg viewBox="0 0 24 24" width="48" height="48" fill="#9ca3af"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><rect x="10" y="14" width="4" height="4"/><rect x="7" y="18" width="10" height="2"/></svg><span>No allocations.</span></div>
-                                </div>
-                                <div class="tp_ts_card">
-                                    <div class="tp_ts_cardh"><span class="tp_ts_cardt"><svg class="tp_ts_chic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 3v9h9a9 9 0 1 1-9-9z"/></svg>Confirm Status</span><span class="tp_ts_sub">share confirmed</span></div>
-                                    <div class="tp_dsc_empty"><svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="#9ca3af" stroke-width="2.5"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="12"/><circle cx="24" cy="24" r="4" fill="#9ca3af" stroke="none"/></svg><span>No allocations to show.</span></div>
-                                </div>
-                            </div>
-
-                            <div class="tp_ts_card">
-                                <div class="tp_ts_cardh"><span class="tp_ts_cardt"><svg class="tp_ts_chic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 12.5h10M7 16h10"/></svg>Allocations</span><span class="tp_ts_sub">sort any column · click an order # to open</span></div>
-                                <div class="tp_ts_tools">
-                                    <label class="tp_ts_lbl">Show
-                                        <select class="tp_conv_select tp_ts_entries" t-on-change="(ev) => this.setAlEntries(ev)">
-                                            <option value="10" t-att-selected="state.alFilter.entries === 10">10</option>
-                                            <option value="25" t-att-selected="state.alFilter.entries === 25">25</option>
-                                            <option value="50" t-att-selected="state.alFilter.entries === 50">50</option>
-                                            <option value="100" t-att-selected="state.alFilter.entries === 100">100</option>
-                                        </select>
-                                        entries
-                                    </label>
-                                </div>
-                                <div class="tp_dsc_scroll"><table class="tp_ts_table tp_dsc_table">
-                                    <thead>
-                                        <tr><th>Order</th><th>Driver</th><th>Order Status</th><th>Order Value</th><th>Pay</th><th>Margin</th><th>GM %</th><th>Confirm</th><th>Confirmed</th><th>Transport</th></tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr><td colspan="10" class="tp_ts_empty">No allocations match these filters.</td></tr>
-                                    </tbody>
-                                </table></div>
-                                <div class="tp_ts_foot">
-                                    <span class="tp_ts_info">Showing 0 to 0 of 0 entries</span>
-                                    <label class="tp_ts_lbl">Search:
-                                        <input type="text" class="tp_conv_select tp_ts_search" t-att-value="state.alFilter.search" t-on-input="(ev) => this.setAlSearch(ev)"/>
-                                    </label>
-                                </div>
-                                <div class="tp_ts_pagerrow">
-                                    <div class="tp_ts_pager">
-                                        <button type="button" class="tp_ts_pg" disabled="disabled">Previous</button>
-                                        <span class="tp_ts_pgn">1</span>
-                                        <button type="button" class="tp_ts_pg" disabled="disabled">Next</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </t>
-
-                    <t t-if="state.activePage === 'report_coverage' and state.cvFilter">
-                        <div class="tp_g_page tp_dsc_page" t-on-click="() => this.closeCvMulti()">
-                            <div class="tp_g_head tp_cv_head">
-                                <h2 class="tp_g_title"><span class="tp_g_ico"><svg viewBox="0 0 24 24" fill="none" stroke="#5b8def" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3L3 5.5v15L9 18l6 2.5 6-2.5v-15L15 5.5z"/><path d="M9 3v15M15 5.5v15"/></svg></span>Driver Coverage<span class="tp_dsc_pro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.7-4.9 4.5 1.4 6.6L12 17.2l-5.9 3.2 1.4-6.6-4.9-4.5 6.6-.7z"/></svg>PRO</span></h2>
-                                <p class="tp_g_desc">Available drivers per area and vehicle type — supply, not demand. Areas with none are shown as holes, and each cell carries the Scorecard's credibility for the drivers in it.</p>
-                            </div>
-                            <div class="tp_cv_exports">
-                                    <button type="button" class="tp_rg_btn" t-on-click.stop="() => this.exportCoverage('csv')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>CSV</button>
-                                    <button type="button" class="tp_rg_btn" t-on-click.stop="() => this.exportCoverage('xlsx')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>XLSX</button>
-                                    <button type="button" class="tp_rg_btn" t-on-click.stop="() => this.exportCoverage('pdf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>PDF</button>
-                                </div>
-                            <div class="tp_cv_note tp_cv_warn tp_cv_gap">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                                <span><b>No regions drawn.</b> The report is grouping drivers by grid cell around wherever they are based, which can show a missing vehicle type inside a cell but <em>cannot</em> show an area with no drivers at all. <span class="tp_cv_link">Draw your regions in Reports → Regional</span> and this page will use them.</span>
-                            </div>
-                            <div class="tp_ts_card tp_dsc_filters tp_cv_filters">
-                                <div class="tp_conv_field tp_dsc_field tp_dsc_range_wrap">
-                                    <label>Credibility Window</label>
-                                    <button type="button" class="tp_conv_static tp_dsc_range" t-on-click.stop="() => this.toggleCvPicker()"><span class="tp_conv_cal">▦</span><t t-esc="cvRangeText"/><span class="tp_conv_caret">▾</span></button>
-                                    <div t-if="state.cvPicker" class="tp_conv_picker" t-on-click.stop="() => {}">
-                                        <div class="tp_conv_presets">
-                                            <t t-foreach="tPresets" t-as="pr" t-key="pr.key">
-                                                <button type="button" t-attf-class="tp_conv_preset {{ state.cvPicker.preset === pr.key ? 'tp_conv_preset_on' : '' }}" t-on-click="() => this.pickCvPreset(pr.key)"><t t-esc="pr.label"/></button>
-                                            </t>
-                                        </div>
-                                        <div class="tp_conv_pick_main">
-                                            <div class="tp_conv_pick_inputs">
-                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="cvPickerText.start"/></div>
-                                                <div class="tp_conv_pick_in"><span class="tp_conv_cal">▦</span><t t-esc="cvPickerText.end"/></div>
-                                            </div>
-                                            <div class="tp_conv_cals">
-                                                <t t-foreach="cvCalendars" t-as="cal" t-key="cal.title">
-                                                    <div class="tp_conv_cal_box">
-                                                        <div class="tp_conv_cal_head">
-                                                            <button t-if="cal.showPrev" type="button" class="tp_conv_nav" t-on-click="() => this.shiftCvView(-1)">‹</button>
-                                                            <span class="tp_conv_cal_title"><t t-esc="cal.title"/></span>
-                                                            <button t-if="cal.showNext" type="button" class="tp_conv_nav" t-on-click="() => this.shiftCvView(1)">›</button>
-                                                        </div>
-                                                        <div class="tp_conv_cal_dows"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
-                                                        <t t-foreach="cal.weeks" t-as="wk" t-key="wk[0].key">
-                                                            <div class="tp_conv_cal_row"><t t-foreach="wk" t-as="c" t-key="c.key"><button type="button" t-attf-class="{{c.cls}}" t-on-click="() => this.pickCvDay(c.date)"><t t-esc="c.label"/></button></t></div>
-                                                        </t>
-                                                    </div>
-                                                </t>
-                                            </div>
-                                            <div class="tp_conv_pick_foot">
-                                                <button type="button" class="tp_conv_apply" t-on-click="() => this.applyCvPicker()">Apply</button>
-                                                <button type="button" class="tp_conv_cancel" t-on-click="() => this.closeCvPicker()">Cancel</button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="tp_conv_field tp_dsc_field tp_dsc_vehicle">
-                                    <label>Vehicle Type</label>
-                                    <div t-attf-class="tp_dms{{ state.cvOpen === 'vehicle' ? ' tp_dms_open' : '' }}" t-on-click.stop="() => this.toggleCvVehicle()">
-                                        <t t-if="!state.cvFilter.vehicles.length"><span class="tp_dms_ph">All</span></t>
-                                        <t t-foreach="state.cvFilter.vehicles" t-as="s" t-key="s">
-                                            <span class="tp_dms_chip"><span class="tp_dms_x" t-on-click.stop="() => this.cvToggleVehicle(s)">×</span><t t-esc="s"/></span>
-                                        </t>
-                                        <input t-if="state.cvOpen === 'vehicle'" type="text" class="tp_dms_in" t-att-value="state.cvQuery" t-on-click.stop="() => {}" t-on-input="(ev) => this.setCvQuery(ev)"/>
-                                        <span t-if="state.cvFilter.vehicles.length" class="tp_dms_clear" t-on-click.stop="() => this.cvClearVehicles()">×</span>
-                                    </div>
-                                    <div t-if="state.cvOpen === 'vehicle'" class="tp_dms_list">
-                                        <t t-foreach="cvVehicleItems" t-as="it" t-key="it">
-                                            <div t-attf-class="tp_dms_opt{{ state.cvFilter.vehicles.includes(it) ? ' tp_dms_opt_on' : '' }}" t-on-click.stop="() => this.cvToggleVehicle(it)"><t t-esc="it"/></div>
-                                        </t>
-                                    </div>
-                                </div>
-                                <div class="tp_conv_field tp_dsc_small">
-                                    <label>Thin Below</label>
-                                    <select class="tp_conv_select" t-on-change="(ev) => this.setCvFilter('thin', ev.target.value)">
-                                        <option value="1" t-att-selected="state.cvFilter.thin === '1'">1 driver</option>
-                                        <option value="2" t-att-selected="state.cvFilter.thin === '2'">2 drivers</option>
-                                        <option value="3" t-att-selected="state.cvFilter.thin === '3'">3 drivers</option>
-                                        <option value="5" t-att-selected="state.cvFilter.thin === '5'">5 drivers</option>
-                                        <option value="10" t-att-selected="state.cvFilter.thin === '10'">10 drivers</option>
-                                    </select>
-                                </div>
-                                <div class="tp_conv_field tp_dsc_wide">
-                                    <label>Credibility</label>
-                                    <select class="tp_conv_select" t-on-change="(ev) => this.setCvFilter('cred', ev.target.value)">
-                                        <option value="alloc" t-att-selected="state.cvFilter.cred === 'alloc'">From allocations in window</option>
-                                        <option value="off" t-att-selected="state.cvFilter.cred === 'off'">Off (counts only)</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="tp_ts_tiles">
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Holes</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#fbd5d5"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
-                                    <span class="tp_ts_tv tp_dsc_red"><t t-esc="cvTotals.holes"/></span>
-                                    <span class="tp_ts_tsub">area × vehicle type with no driver</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Thin</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#f0b35a" stroke-width="2" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" fill="#fde9c4"/></svg>
-                                    <span class="tp_ts_tv"><t t-esc="cvTotals.thin"/></span>
-                                    <span class="tp_ts_tsub">fewer than 2 drivers</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Areas × Types</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24" fill="none" stroke="#a8c2e6" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
-                                    <span class="tp_ts_tv"><t t-esc="cvTotals.cells"/></span>
-                                    <span class="tp_ts_tsub"><t t-esc="cvTotals.cells"/> grid cells × <t t-esc="cvTotals.types"/> vehicle types</span>
-                                </div>
-                                <div class="tp_ts_tile">
-                                    <span class="tp_ts_tl">Available Drivers</span>
-                                    <svg class="tp_ts_ico" viewBox="0 0 24 24" fill="#b5dcb8" stroke="#b5dcb8" stroke-width="1.2" stroke-linejoin="round"><rect x="1" y="6" width="13" height="10" rx="1"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="2" fill="#fff"/><circle cx="17" cy="17.5" r="2" fill="#fff"/></svg>
-                                    <span class="tp_ts_tv tp_dsc_green"><t t-esc="cvTotals.available"/></span>
-                                    <span class="tp_ts_tsub"><t t-esc="cvTotals.available"/> with allocations in window</span>
-                                </div>
-                            </div>
-
-                            <div class="tp_cv_note tp_cv_warn tp_cv_dk">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                                <span>No regions are drawn, so areas are 0.5° grid cells (about 56 km) around where suppliers are based. A cell only exists where at least one available supplier is, so an area with NO suppliers at all cannot appear as a hole in this mode — only a missing vehicle type inside a cell can. <span class="tp_cv_link">Draw regions in Reports → Regional</span> to see true holes.</span>
-                            </div>
-                            <div class="tp_cv_note tp_cv_info">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                                <span>Supplier service radius is not recorded anywhere in the system. A supplier counts for an area when their base location lies inside it. Whether they would travel to a job at the far edge of that area, or into a neighbouring one, cannot be told from this report.</span>
-                            </div>
-                            <div class="tp_cv_note tp_cv_info">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                                <span>A supplier counts for a vehicle type when their fleet count for it is above zero or they have the "All types" tick; a stored count of 0 is treated as NOT available. Suppliers last saved through the enterprise portal lose the "All types" tick and count only for types with an explicit number. Fewer than 2 suppliers is "thin".</span>
-                            </div>
-                            <div class="tp_cv_note tp_cv_info">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                                <span>Credibility uses allocations created in the credibility window (<t t-esc="cvRangeText"/>): "proven" is how many of an area's suppliers had at least one allocation in that window; confirm rate and lag are pooled across them; reply and win rates come from quotation invitations in the same window. No allocations in the window shows as "—", which means unproven, not bad.</span>
-                            </div>
-
-                            <div class="tp_ts_card">
-                                <div class="tp_ts_cardh"><span class="tp_ts_cardt"><svg class="tp_ts_chic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Available drivers by area and vehicle type</span><span class="tp_ts_sub">click a cell to list the drivers behind it</span></div>
-                                <div class="tp_dsc_scroll">
-                                    <table class="tp_cv_heat">
-                                        <thead>
-                                            <tr><th>Area</th><t t-foreach="cvTypes" t-as="vt" t-key="vt"><th><t t-esc="vt"/></th></t></tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr><td t-att-colspan="cvTypes.length + 1" class="tp_cv_empty"><svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="#9ca3af" stroke-width="2.5"><rect x="6" y="6" width="36" height="36" rx="3"/><path d="M6 18h36M6 30h36M18 6v36M30 6v36"/></svg><span>No available drivers with a location — nothing to place on a grid.</span></td></tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                                <div class="tp_cv_legend"><span><i class="tp_cv_sw tp_cv_sw_hole"></i>hole — none</span><span><i class="tp_cv_sw tp_cv_sw_thin"></i>thin — fewer than the "thin below" setting</span><span><i class="tp_cv_sw tp_cv_sw_ok"></i>ok</span><span class="tp_cv_small">small text = proven drivers in window / pooled confirm rate</span></div>
-                            </div>
-
-                            <div class="tp_ts_card">
-                                <div class="tp_ts_cardh"><span class="tp_ts_cardt"><svg class="tp_ts_chic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.5h18M9 9.5v10.5"/></svg>All cells</span><span class="tp_ts_sub">sort any column</span></div>
-                                <div class="tp_ts_tools">
-                                    <label class="tp_ts_lbl">Show
-                                        <select class="tp_conv_select tp_ts_entries" t-on-change="(ev) => this.setCvEntries(ev)">
-                                            <option value="10" t-att-selected="state.cvFilter.entries === 10">10</option>
-                                            <option value="25" t-att-selected="state.cvFilter.entries === 25">25</option>
-                                            <option value="50" t-att-selected="state.cvFilter.entries === 50">50</option>
-                                            <option value="100" t-att-selected="state.cvFilter.entries === 100">100</option>
-                                        </select>
-                                        entries
-                                    </label>
-                                </div>
-                                <div class="tp_dsc_scroll"><table class="tp_ts_table tp_dsc_table">
-                                    <thead>
-                                        <tr><th>Area</th><th>Vehicle Type</th><th>Status</th><th>Drivers</th><th>Vehicles</th><th>Proven</th><th>Allocations</th><th>Confirm %</th><th>Lag Hrs</th><th>Reply %</th><th>Win %</th></tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr><td colspan="11" class="tp_ts_empty">Nothing to show.</td></tr>
-                                    </tbody>
-                                </table></div>
-                                <div class="tp_ts_foot">
-                                    <span class="tp_ts_info">Showing 0 to 0 of 0 entries</span>
-                                    <label class="tp_ts_lbl">Search:
-                                        <input type="text" class="tp_conv_select tp_ts_search" t-att-value="state.cvFilter.search" t-on-input="(ev) => this.setCvSearch(ev)"/>
-                                    </label>
-                                </div>
-                                <div class="tp_ts_pagerrow">
-                                    <div class="tp_ts_pager">
-                                        <button type="button" class="tp_ts_pg" disabled="disabled">Previous</button>
-                                        <span class="tp_ts_pgn">1</span>
-                                        <button type="button" class="tp_ts_pg" disabled="disabled">Next</button>
                                     </div>
                                 </div>
                             </div>
@@ -5932,7 +5367,7 @@ QR-AAA-112,Bob Jones,3C</div>
 
                                         <!-- ═══════════ SCHEDULER (Transport) ═══════════ -->
                     <t t-if="state.activePage === 'scheduler'">
-                        <div class="tp_dsc_page">
+                        <div class="tp_sc_page">
                             <div class="tp_sc_main">
                                 <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
                                 <div class="tp_sc_toolbar">
@@ -6362,10 +5797,1023 @@ QR-AAA-112,Bob Jones,3C</div>
 
                     <!-- ═══════════ SETTINGS ═══════════ -->
                     <t t-if="state.activePage === 'settings'">
-                        <div class="tp_list_header"><h2>Settings</h2></div>
-                        <div class="tp_placeholder_card">
-                            <p>Transporters-specific settings are coming soon.</p>
-                            <button type="button" class="tp_primary_btn" t-on-click="openSettings">Open Odoo Settings</button>
+                        <div class="tp_set_wrap">
+                            <aside class="tp_set_nav">
+                                <div class="tp_set_mode">
+                                    <div class="tp_set_nav_title">Settings</div>
+                                    <button type="button" class="tp_set_back" t-on-click="() => this.setPage('dashboard')"><span class="tp_set_gi" t-out="settingsIcon('arrow-left')"/> Return to main menu</button>
+                                </div>
+                                <t t-foreach="settingsNav" t-as="g" t-key="g.name">
+                                    <div class="tp_set_group">
+                                        <div t-attf-class="tp_set_group_head {{ (g.link ? state.settingsActiveKey === g.linkKey : g.open) ? 'tp_set_group_open' : '' }} {{ g.link ? 'tp_set_group_is_link' : '' }}" t-on-click="() => this.clickSettingsGroup(g)"><span class="tp_set_gi" t-out="g.icon"/><t t-esc="g.name"/></div>
+                                        <t t-if="g.open and !g.link">
+                                          <div class="tp_set_group_items">
+                                            <t t-foreach="g.entries" t-as="e" t-key="e.key">
+                                                <t t-if="e.isSub">
+                                                    <div t-attf-class="tp_set_sub_head {{ e.open ? 'tp_set_sub_open' : '' }}" t-on-click="() => this.toggleSettingsGroup(e.key)"><t t-esc="e.label"/></div>
+                                                    <div t-if="e.open" class="tp_set_sub_list">
+                                                        <t t-foreach="e.subs" t-as="s" t-key="s.key">
+                                                            <button type="button" t-attf-class="tp_set_item tp_set_item_sub {{ state.settingsActiveKey === s.key ? 'tp_set_item_active' : '' }}" t-on-click="() => this.setSettingsSection(s.label, s.group)"><t t-esc="s.label"/></button>
+                                                        </t>
+                                                    </div>
+                                                </t>
+                                                <t t-else="">
+                                                    <button type="button" t-attf-class="tp_set_item {{ state.settingsActiveKey === e.key ? 'tp_set_item_active' : '' }}" t-on-click="() => this.setSettingsSection(e.label, e.group)"><t t-esc="e.label"/></button>
+                                                </t>
+                                            </t>
+                                          </div>
+                                        </t>
+                                    </div>
+                                </t>
+                            </aside>
+                            <main class="tp_set_main">
+                                <t t-if="state.settingsSection === 'Company Details'">
+                                    <h2 class="tp_set_title">Company Details</h2>
+                                    <div class="tp_set_cd">
+                                        <div class="tp_set_cd_cols">
+                                            <div class="tp_set_cd_left">
+                                                <div class="tp_set_cd_row">
+                                                    <section class="tp_set_cd_box">
+                                                        <div class="tp_set_cd_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg><span>Company details</span></div>
+                                                        <div class="tp_set_cd_body">
+                                                            <div class="tp_set_fg">
+                                                                <label class="tp_set_label">Company name</label>
+                                                                <input type="text" class="tp_set_input" t-att-value="state.company.name" t-on-input="(ev) => this.onCompanyNameInput(ev)"/>
+                                                            </div>
+                                                            <div class="tp_set_fg">
+                                                                <label class="tp_set_label">Trading name <small class="tp_set_opt">(optional)</small></label>
+                                                                <input type="text" class="tp_set_input" t-att-value="state.ts.trading_name || ''" t-on-input="(ev) => this.setTs('trading_name', ev.target.value)"/>
+                                                                <p class="tp_set_small">The name customers know you by, used for [PROFILE_NAME] in emails and texts when an order has no company profile. Invoices keep the company name above.</p>
+                                                            </div>
+                                                            <div class="tp_set_fg">
+                                                                <label class="tp_set_label">Country</label>
+                                                                <select class="tp_set_input" t-on-change="(ev) => this.onCompanyCountryChange(ev)">
+                                                                    <option value="" t-att-selected="!state.company.country_id">Select a country</option>
+                                                                    <t t-foreach="tsLists.countries" t-as="c" t-key="c.id">
+                                                                        <option t-att-value="c.id" t-att-selected="state.company.country_id === c.id"><t t-esc="c.name"/></option>
+                                                                    </t>
+                                                                </select>
+                                                            </div>
+                                                            <div class="tp_set_fg" title="Please note - language currently only affects public facing pages">
+                                                                <label class="tp_set_label">Language <a class="tp_set_link" href="https://transporters.io/multilingual/" target="_blank">Your language not showing?</a></label>
+                                                                <select class="tp_set_input" t-on-change="(ev) => this.setTs('language_code', ev.target.value)">
+                                                                    <t t-foreach="tsLists.languages" t-as="l" t-key="l[0]">
+                                                                        <option t-att-value="l[0]" t-att-selected="state.ts.language_code === l[0]"><t t-esc="l[1]"/></option>
+                                                                    </t>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                    </section>
+                                                    <section class="tp_set_cd_box">
+                                                        <div class="tp_set_cd_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span>Branding</span></div>
+                                                        <div class="tp_set_cd_body">
+                                                            <div class="tp_set_fg">
+                                                                <label class="tp_set_label">Company logo</label>
+                                                                <img t-if="state.company.logo" class="tp_set_logo" t-att-src="'data:image/png;base64,' + state.company.logo" alt="Company logo"/>
+                                                                <label class="tp_set_browse">Browse …
+                                                                    <input type="file" accept="image/*" class="tp_set_file" t-on-change="(ev) => this.onCompanyLogoChange(ev)"/>
+                                                                </label>
+                                                            </div>
+                                                        </div>
+                                                    </section>
+                                                </div>
+                                                <section class="tp_set_cd_box">
+                                                    <div class="tp_set_cd_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Contact</span></div>
+                                                    <div class="tp_set_cd_body">
+                                                        <div class="tp_set_fg">
+                                                            <label class="tp_set_label">Postal address</label>
+                                                            <textarea class="tp_set_input tp_set_textarea" t-on-change="(ev) => this.setTs('company_address', ev.target.value)"><t t-esc="state.ts.company_address || ''"/></textarea>
+                                                        </div>
+                                                        <div class="tp_set_row">
+                                                            <div class="tp_set_fg">
+                                                                <label class="tp_set_label">Telephone</label>
+                                                                <input type="text" class="tp_set_input" t-att-value="state.ts.company_telephone || ''" t-on-input="(ev) => this.setTs('company_telephone', ev.target.value)"/>
+                                                            </div>
+                                                            <div class="tp_set_fg">
+                                                                <label class="tp_set_label">Email</label>
+                                                                <input type="email" class="tp_set_input" t-att-value="state.ts.company_email || ''" t-on-input="(ev) => this.setTs('company_email', ev.target.value)"/>
+                                                            </div>
+                                                        </div>
+                                                        <div class="tp_set_fg">
+                                                            <label class="tp_set_label">Website</label>
+                                                            <input type="text" class="tp_set_input" t-att-value="state.ts.company_website || ''" t-on-input="(ev) => this.setTs('company_website', ev.target.value)"/>
+                                                        </div>
+                                                    </div>
+                                                </section>
+                                                <section class="tp_set_cd_box">
+                                                    <div class="tp_set_cd_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span>Email senders</span></div>
+                                                    <div class="tp_set_cd_body">
+                                                        <div class="tp_set_row">
+                                                            <div class="tp_set_fg">
+                                                                <label class="tp_set_label">Sender name</label>
+                                                                <input type="text" class="tp_set_input" t-att-value="state.ts.sender_name || ''" t-on-input="(ev) => this.setTs('sender_name', ev.target.value)"/>
+                                                            </div>
+                                                            <div class="tp_set_fg">
+                                                                <label class="tp_set_label">Sender email address</label>
+                                                                <input type="email" class="tp_set_input" t-att-value="state.ts.sender_address || ''" t-on-input="(ev) => this.setTs('sender_address', ev.target.value)"/>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </section>
+                                                <div class="tp_set_actions">
+                                                    <button type="button" class="tp_set_save" t-att-disabled="!detailsDirty || state.company.saving || state.ts.saving" t-on-click="() => this.saveCompanyDetails()">Save changes</button>
+                                                    <span class="tp_set_msg"><t t-esc="state.company.message || state.ts.message"/></span>
+                                                </div>
+                                            </div>
+                                            <div class="tp_set_cd_right">
+                                                <section class="tp_set_cd_box tp_set_cd_help">
+                                                    <div class="tp_set_cd_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/><line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/><line x1="14.83" y1="9.17" x2="19.07" y2="4.93"/><line x1="4.93" y1="19.07" x2="9.17" y2="14.83"/></svg><span>Help</span></div>
+                                                    <div class="tp_set_cd_body">
+                                                        <h4>Company Logo</h4><p>Upload a JPG, PNG or GIF image that will appear on your public order pages and invoices..</p>
+                                                        <h4>Country</h4><p>The primary country that you operate in.</p>
+                                                        <h4>Language</h4><p>The primary language that your customers use. This only affects the public facing parts of the system</p>
+                                                        <h4>Company Name</h4><p>Your company name or trading name.</p>
+                                                        <h4>Company Address</h4><p>Your companies registered address, used for invoices.</p>
+                                                        <h4>Company Telephone</h4><p>Your companies phone number, used for invoices.</p>
+                                                        <h4>Company Email</h4><p>Your companies primary email address.</p>
+                                                        <h4>Sender Name</h4><p>The default name shown as the sender on outbound emails.</p>
+                                                        <h4>Sender email address</h4><p>The default email address to send from.</p>
+                                                    </div>
+                                                </section>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                                <t t-elif="state.settingsSection === 'Units and measurements'">
+                                    <h2 class="tp_set_title">Units and measurements</h2>
+                                    <div class="tp_set_grid">
+                                        <section class="tp_set_card">
+                                            <label class="tp_set_label">Currency</label>
+                                            <select class="tp_set_input" t-on-change="(ev) => this.setTs('currency_code', ev.target.value)">
+                                                <t t-foreach="tsLists.currencies" t-as="cur" t-key="cur[0]">
+                                                    <option t-att-value="cur[0]" t-att-selected="state.ts.currency_code === cur[0]"><t t-esc="cur[1]"/></option>
+                                                </t>
+                                            </select>
+                                            <label class="tp_set_label">Timezone</label>
+                                            <select class="tp_set_input" t-on-change="(ev) => this.setTs('timezone', ev.target.value)">
+                                                <t t-foreach="tsLists.timezones" t-as="tz" t-key="tz[0]">
+                                                    <option t-att-value="tz[0]" t-att-selected="state.ts.timezone === tz[0]"><t t-esc="tz[1]"/></option>
+                                                </t>
+                                            </select>
+                                            <label class="tp_set_label">Unit of distance</label>
+                                            <select class="tp_set_input" t-on-change="(ev) => this.setTs('unit_of_distance', ev.target.value)">
+                                                <option value="km" t-att-selected="state.ts.unit_of_distance === 'km'">Kilometre</option>
+                                                <option value="mile" t-att-selected="state.ts.unit_of_distance === 'mile'">Mile</option>
+                                                <option value="nmi" t-att-selected="state.ts.unit_of_distance === 'nmi'">Nautical mile</option>
+                                            </select>
+                                            <label class="tp_set_label">Price rounding</label>
+                                            <input type="number" step="0.01" class="tp_set_input" t-att-value="state.ts.price_rounding" t-on-input="(ev) => this.setTs('price_rounding', this.toNum(ev.target.value) || 0)"/>
+                                            <label class="tp_set_label">Fixed route distance</label>
+                                            <input type="number" step="0.1" class="tp_set_input" t-att-value="state.ts.fixed_route_distance" t-on-input="(ev) => this.setTs('fixed_route_distance', this.toNum(ev.target.value) || 0)"/>
+                                            <label class="tp_set_label">Calendar uplift max range distance</label>
+                                            <input type="number" step="0.1" class="tp_set_input" t-att-value="state.ts.calendar_uplift_max_range" t-on-input="(ev) => this.setTs('calendar_uplift_max_range', this.toNum(ev.target.value) || 0)"/>
+                                            <label class="tp_set_label">Regional uplift max range distance</label>
+                                            <input type="number" step="0.1" class="tp_set_input" t-att-value="state.ts.regional_uplift_max_range" t-on-input="(ev) => this.setTs('regional_uplift_max_range', this.toNum(ev.target.value) || 0)"/>
+                                        </section>
+                                        <section class="tp_set_card">
+                                            <label class="tp_set_label">Due date of deposit invoice</label>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="radio" name="deposit_basis" t-att-checked="state.ts.deposit_due_basis === 'after_raised'" t-on-change="() => this.setTs('deposit_due_basis', 'after_raised')"/> Days after raised</label>
+                                                <label class="tp_set_check"><input type="radio" name="deposit_basis" t-att-checked="state.ts.deposit_due_basis === 'before_travel'" t-on-change="() => this.setTs('deposit_due_basis', 'before_travel')"/> Days before travel</label>
+                                            </div>
+                                            <input type="number" class="tp_set_input" t-att-value="state.ts.deposit_due_days" t-on-input="(ev) => this.setTs('deposit_due_days', this.toInt(ev.target.value) || 0)"/>
+                                            <label class="tp_set_label">Due date of other invoice</label>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="radio" name="other_basis" t-att-checked="state.ts.other_due_basis === 'after_raised'" t-on-change="() => this.setTs('other_due_basis', 'after_raised')"/> Days after raised</label>
+                                                <label class="tp_set_check"><input type="radio" name="other_basis" t-att-checked="state.ts.other_due_basis === 'before_travel'" t-on-change="() => this.setTs('other_due_basis', 'before_travel')"/> Days before travel</label>
+                                                <label class="tp_set_check"><input type="radio" name="other_basis" t-att-checked="state.ts.other_due_basis === 'after_travel'" t-on-change="() => this.setTs('other_due_basis', 'after_travel')"/> Days after travel</label>
+                                            </div>
+                                            <input type="number" class="tp_set_input" t-att-value="state.ts.other_due_days" t-on-input="(ev) => this.setTs('other_due_days', this.toInt(ev.target.value) || 0)"/>
+                                            <label class="tp_set_label">Deposit percentage</label>
+                                            <input type="number" step="0.01" class="tp_set_input" t-att-value="state.ts.deposit_percentage" t-on-input="(ev) => this.setTs('deposit_percentage', this.toNum(ev.target.value) || 0)"/>
+                                            <label class="tp_set_label">Deposit fixed amount</label>
+                                            <input type="number" step="0.01" class="tp_set_input" t-att-value="state.ts.deposit_fixed" t-on-input="(ev) => this.setTs('deposit_fixed', this.toNum(ev.target.value) || 0)"/>
+                                            <label class="tp_set_label">Deposit cut off date</label>
+                                            <input type="number" class="tp_set_input" t-att-value="state.ts.deposit_cutoff_days" t-on-input="(ev) => this.setTs('deposit_cutoff_days', this.toInt(ev.target.value) || 0)"/>
+                                        </section>
+                                    </div>
+                                    <div class="tp_set_actions">
+                                        <button type="button" class="tp_set_save" t-att-disabled="!state.ts.dirty || state.ts.saving" t-on-click="saveTransporterSettings">Save</button>
+                                        <span class="tp_set_msg"><t t-esc="state.ts.message"/></span>
+                                    </div>
+                                </t>
+                                <t t-elif="state.settingsSection === 'Cancelled Reasons'">
+                                    <div class="tp_set_head_row">
+                                        <div>
+                                            <h2 class="tp_set_title">Cancelled Reasons</h2>
+                                            <p class="tp_set_muted">Drag to reorder. Stats reflect cancelled-status orders only — soft-deleted orders are excluded.</p>
+                                            <p t-if="state.settingsSectionError" class="tp_set_msg"><t t-esc="state.settingsSectionError"/></p>
+                                        </div>
+                                        <button type="button" class="tp_set_save" t-on-click="() => this.addSettingsListItem('transporters.cancel.reason', {name: 'New reason'})">Add reason</button>
+                                    </div>
+                                    <t t-if="!state.cancelReasons.length"><section class="tp_set_card"><p class="tp_set_muted">No cancelled reasons defined yet. <span class="tp_set_link">Add your first reason</span></p></section></t>
+                                    <t t-foreach="state.cancelReasons" t-as="r" t-key="r.id">
+                                        <section class="tp_set_card tp_set_list_row" draggable="true" t-on-dragstart="(ev) => this.dragSettingsStart('transporters.cancel.reason', r.id, ev)" t-on-dragover="(ev) => this.dragSettingsOver('transporters.cancel.reason', ev)" t-on-drop="(ev) => this.dragSettingsDrop('transporters.cancel.reason', r.id, ev)">
+                                            <span class="tp_set_handle" title="Drag to reorder">⋮⋮</span>
+                                            <input type="text" class="tp_set_input" t-att-value="r.name" t-on-change="(ev) => this.updateSettingsListItem('transporters.cancel.reason', r.id, 'name', ev.target.value)"/>
+                                            <button type="button" class="tp_set_del" t-on-click="() => this.deleteSettingsListItem('transporters.cancel.reason', r.id)">Delete</button>
+                                        </section>
+                                    </t>
+                                </t>
+                                <t t-elif="state.settingsSection === 'Company Profiles'">
+                                    <div class="tp_set_grid">
+                                        <section class="tp_set_card">
+                                            <div class="tp_set_head_row">
+                                                <h3 class="tp_set_card_head">Company Profiles</h3>
+                                                <button type="button" class="tp_set_save" t-on-click="() => this.addSettingsListItem('transporters.company.profile', {name: 'New profile'})">Add Profile</button>
+                                            </div>
+                                            <table class="tp_set_table">
+                                                <thead><tr><th>ID</th><th>Profile Name</th><th>Action</th></tr></thead>
+                                                <tbody>
+                                                    <t t-if="!state.companyProfiles.length"><tr><td colspan="3" class="tp_set_muted">No profiles yet.</td></tr></t>
+                                                    <t t-foreach="state.companyProfiles" t-as="p" t-key="p.id">
+                                                        <tr>
+                                                            <td><t t-esc="p.id"/></td>
+                                                            <td><t t-esc="p.name"/></td>
+                                                            <td>
+                                                                <button type="button" class="tp_set_link_btn" t-on-click="() => this.toggleSettingsEdit(p.id)">Edit</button>
+                                                                <button type="button" class="tp_set_del" t-on-click="() => this.deleteSettingsListItem('transporters.company.profile', p.id)">Delete</button>
+                                                            </td>
+                                                        </tr>
+                                                        <tr t-if="state.settingsEditId === p.id">
+                                                            <td colspan="3">
+                                                                <label class="tp_set_label">Profile name</label>
+                                                                <input type="text" class="tp_set_input" t-att-value="p.name" t-on-change="(ev) => this.updateSettingsListItem('transporters.company.profile', p.id, 'name', ev.target.value)"/>
+                                                                <label class="tp_set_label">Email</label>
+                                                                <input type="email" class="tp_set_input" t-att-value="p.email || ''" t-on-change="(ev) => this.updateSettingsListItem('transporters.company.profile', p.id, 'email', ev.target.value)"/>
+                                                                <label class="tp_set_label">Telephone</label>
+                                                                <input type="text" class="tp_set_input" t-att-value="p.phone || ''" t-on-change="(ev) => this.updateSettingsListItem('transporters.company.profile', p.id, 'phone', ev.target.value)"/>
+                                                                <label class="tp_set_label">Address</label>
+                                                                <textarea class="tp_set_input" t-on-change="(ev) => this.updateSettingsListItem('transporters.company.profile', p.id, 'address', ev.target.value)"><t t-esc="p.address || ''"/></textarea>
+                                                            </td>
+                                                        </tr>
+                                                    </t>
+                                                </tbody>
+                                            </table>
+                                        </section>
+                                        <section class="tp_set_card tp_set_help">
+                                            <h3 class="tp_set_card_head">Help</h3>
+                                            <div class="tp_set_help_item"><div class="tp_set_help_h">What are company profiles?</div><p>Company profiles enable you to use and promote different companies or brands from inside a single Transporters.io system.</p><p>Each website or Quote form that you promote can be linked to a profile and all jobs that arrive via that source will have the profile set.</p><p>If details such as the company name, address or logo are set inside the profile then this will be displayed on links and emails, replacing the system default.</p></div>
+                                        </section>
+                                    </div>
+                                </t>
+                                <t t-elif="state.settingsSection === 'Display options'">
+                                    <h2 class="tp_set_title">Display options</h2>
+                                    <div class="tp_set_grid">
+                                        <section class="tp_set_card">
+                                            <h3 class="tp_set_card_head">Transport view statuses</h3>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.status_unopened" t-on-change="(ev) => this.setTs('status_unopened', ev.target.checked)"/> Unopened</label>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.status_quote" t-on-change="(ev) => this.setTs('status_quote', ev.target.checked)"/> Quote</label>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.status_reserved" t-on-change="(ev) => this.setTs('status_reserved', ev.target.checked)"/> Reserved</label>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.status_confirmed" t-on-change="(ev) => this.setTs('status_confirmed', ev.target.checked)"/> Confirmed</label>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.status_completed" t-on-change="(ev) => this.setTs('status_completed', ev.target.checked)"/> Completed</label>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.status_cancelled" t-on-change="(ev) => this.setTs('status_cancelled', ev.target.checked)"/> Cancelled</label>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.combine_prices" t-on-change="(ev) => this.setTs('combine_prices', ev.target.checked)"/> Combine prices</label>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.disable_order_pdf" t-on-change="(ev) => this.setTs('disable_order_pdf', ev.target.checked)"/> Disable PDF attachments on order emails</label>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.disable_invoice_pdf" t-on-change="(ev) => this.setTs('disable_invoice_pdf', ev.target.checked)"/> Disable PDF attachments on invoice emails</label>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.instant_price_to_invoice" t-on-change="(ev) => this.setTs('instant_price_to_invoice', ev.target.checked)"/> Instant Prices invoice immediately</label>
+                                        </section>
+                                        <section class="tp_set_card">
+                                            <label class="tp_set_label">Assign supplier primary action</label>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="radio" name="assign_supplier" t-att-checked="state.ts.assign_supplier_action === 'email'" t-on-change="() => this.setTs('assign_supplier_action', 'email')"/> Email</label>
+                                                <label class="tp_set_check"><input type="radio" name="assign_supplier" t-att-checked="state.ts.assign_supplier_action === 'download'" t-on-change="() => this.setTs('assign_supplier_action', 'download')"/> Download</label>
+                                                <label class="tp_set_check"><input type="radio" name="assign_supplier" t-att-checked="state.ts.assign_supplier_action === 'print'" t-on-change="() => this.setTs('assign_supplier_action', 'print')"/> Print</label>
+                                                <label class="tp_set_check"><input type="radio" name="assign_supplier" t-att-checked="state.ts.assign_supplier_action === 'send_later'" t-on-change="() => this.setTs('assign_supplier_action', 'send_later')"/> Email Later</label>
+                                            </div>
+                                            <label class="tp_set_label">Booking details box</label>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="radio" name="booking_box" t-att-checked="state.ts.booking_details_box === 'on'" t-on-change="() => this.setTs('booking_details_box', 'on')"/> On</label>
+                                                <label class="tp_set_check"><input type="radio" name="booking_box" t-att-checked="state.ts.booking_details_box === 'off'" t-on-change="() => this.setTs('booking_details_box', 'off')"/> Off</label>
+                                                <label class="tp_set_check"><input type="radio" name="booking_box" t-att-checked="state.ts.booking_details_box === 'internal'" t-on-change="() => this.setTs('booking_details_box', 'internal')"/> Internal</label>
+                                                <label class="tp_set_check"><input type="radio" name="booking_box" t-att-checked="state.ts.booking_details_box === 'internal_drivers'" t-on-change="() => this.setTs('booking_details_box', 'internal_drivers')"/> Internal + Drivers</label>
+                                            </div>
+                                            <label class="tp_set_label">Booking details box - Description</label>
+                                            <textarea class="tp_set_input" t-on-change="(ev) => this.setTs('booking_details_description', ev.target.value)"><t t-esc="state.ts.booking_details_description || ''"/></textarea>
+                                            <label class="tp_set_label">Collect Flight Details</label>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="radio" name="flight_mode" t-att-checked="state.ts.flight_details_mode === 'off'" t-on-change="() => this.setTs('flight_details_mode', 'off')"/> Off</label>
+                                                <label class="tp_set_check"><input type="radio" name="flight_mode" t-att-checked="state.ts.flight_details_mode === 'optional'" t-on-change="() => this.setTs('flight_details_mode', 'optional')"/> Optional</label>
+                                                <label class="tp_set_check"><input type="radio" name="flight_mode" t-att-checked="state.ts.flight_details_mode === 'always'" t-on-change="() => this.setTs('flight_details_mode', 'always')"/> Always</label>
+                                            </div>
+                                        </section>
+                                        <section class="tp_set_card">
+                                            <label class="tp_set_label">Quote Form Tabs</label>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.quote_form_oneway" t-on-change="(ev) => this.setTs('quote_form_oneway', ev.target.checked)"/> One Way</label>
+                                                <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.quote_form_return" t-on-change="(ev) => this.setTs('quote_form_return', ev.target.checked)"/> Return</label>
+                                                <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.quote_form_charter" t-on-change="(ev) => this.setTs('quote_form_charter', ev.target.checked)"/> Charter</label>
+                                            </div>
+                                            <label class="tp_set_label">Quote Form Mode</label>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="radio" name="quote_mode" t-att-checked="state.ts.quote_form_mode === 'standard'" t-on-change="() => this.setTs('quote_form_mode', 'standard')"/> Standard 2 Step Form</label>
+                                                <label class="tp_set_check"><input type="radio" name="quote_mode" t-att-checked="state.ts.quote_form_mode === 'multi_3step'" t-on-change="() => this.setTs('quote_form_mode', 'multi_3step')"/> 3 Step Multi Quote Form</label>
+                                            </div>
+                                            <label class="tp_set_label">Max Results</label>
+                                            <input type="number" class="tp_set_input" t-att-value="state.ts.quote_form_multi_max" t-on-input="(ev) => this.setTs('quote_form_multi_max', this.toInt(ev.target.value) || 0)"/>
+                                            <label class="tp_set_label">Default location</label>
+                                            <input type="text" class="tp_set_input" t-att-value="state.ts.default_location_searchbox || ''" t-on-input="(ev) => this.setTs('default_location_searchbox', ev.target.value)"/>
+                                        </section>
+                                        <section class="tp_set_card">
+                                            <label class="tp_set_label">Colours</label>
+                                            <label class="tp_set_label">Background</label>
+                                            <input type="color" class="tp_set_input" t-att-value="state.ts.public_colour_background" t-on-change="(ev) => this.setTs('public_colour_background', ev.target.value)"/>
+                                            <label class="tp_set_label">Text colour</label>
+                                            <input type="color" class="tp_set_input" t-att-value="state.ts.public_colour_text" t-on-change="(ev) => this.setTs('public_colour_text', ev.target.value)"/>
+                                            <label class="tp_set_label">Titles</label>
+                                            <input type="color" class="tp_set_input" t-att-value="state.ts.public_colour_titles" t-on-change="(ev) => this.setTs('public_colour_titles', ev.target.value)"/>
+                                            <label class="tp_set_label">Borders</label>
+                                            <input type="color" class="tp_set_input" t-att-value="state.ts.public_colour_borders" t-on-change="(ev) => this.setTs('public_colour_borders', ev.target.value)"/>
+                                            <label class="tp_set_label">Buttons</label>
+                                            <input type="color" class="tp_set_input" t-att-value="state.ts.public_colour_buttons" t-on-change="(ev) => this.setTs('public_colour_buttons', ev.target.value)"/>
+                                        </section>
+                                        <section class="tp_set_card" t-if="state.displayAdvanced">
+                                            <label class="tp_set_label">Custom CSS box</label>
+                                            <textarea class="tp_set_input" t-on-change="(ev) => this.setTs('public_custom_css', ev.target.value)"><t t-esc="state.ts.public_custom_css || ''"/></textarea>
+                                            <label class="tp_set_label">Custom CSS box (PDF)</label>
+                                            <textarea class="tp_set_input" t-on-change="(ev) => this.setTs('public_custom_css_pdf', ev.target.value)"><t t-esc="state.ts.public_custom_css_pdf || ''"/></textarea>
+                                            <label class="tp_set_label">Custom Javascript box</label>
+                                            <textarea class="tp_set_input" t-on-change="(ev) => this.setTs('public_custom_js', ev.target.value)"><t t-esc="state.ts.public_custom_js || ''"/></textarea>
+                                        </section>
+                                    </div>
+                                    <div class="tp_set_actions">
+                                        <button type="button" class="tp_set_save" t-att-disabled="!state.ts.dirty || state.ts.saving" t-on-click="saveTransporterSettings">Save</button>
+                                        <button type="button" class="tp_set_link_btn" t-on-click="toggleDisplayAdvanced"><t t-esc="state.displayAdvanced ? 'Hide advanced' : 'Show advanced'"/></button>
+                                        <button type="button" class="tp_set_link_btn" t-on-click="showDisplayPreview">Preview</button>
+                                        <button type="button" class="tp_set_link_btn" t-on-click="resetPublicColours">Reseting Colours</button>
+                                        <span class="tp_set_msg"><t t-esc="state.ts.message"/></span>
+                                    </div>
+                                    <p t-if="state.displayPreviewMsg" class="tp_set_muted"><t t-esc="state.displayPreviewMsg"/></p>
+                                </t>
+                                <t t-elif="state.settingsSection === 'Email Senders'">
+                                    <h2 class="tp_set_title">Email Senders</h2>
+                                    <div class="tp_set_grid">
+                                        <section class="tp_set_card">
+                                            <h3 class="tp_set_card_head">Help</h3>
+                                            <p class="tp_set_muted">Set the default email sender, for each section of the system. Each section can be configured individually and changed at all times if needed. Simply select your option and click "Save" to update your system with the new settings.</p>
+                                            <p class="tp_set_muted"><b>Logged in staff:</b> Sets the email sender to the logged in staff so the emails are sent from that person.</p>
+                                            <p class="tp_set_muted"><b>Company default:</b> Sets the email sender to the Company Email set in Company Details.</p>
+                                            <p class="tp_set_muted"><b>Custom:</b> Sets the email sender to your custom selected email address.</p>
+                                        </section>
+                                        <t t-foreach="[['customer', 'Emails to customer'], ['supplier', 'Emails to supplier'], ['invoice', 'Emails for invoices/payments'], ['other', 'Other']]" t-as="grp" t-key="grp[0]">
+                                            <section class="tp_set_card">
+                                                <h3 class="tp_set_card_head"><t t-esc="grp[1]"/></h3>
+                                                <div class="tp_set_radios">
+                                                    <label class="tp_set_check"><input type="radio" t-att-name="'mode_' + grp[0]" t-att-checked="state.ts['email_' + grp[0] + '_mode'] === 'logged_in'" t-on-change="() => this.setTs('email_' + grp[0] + '_mode', 'logged_in')"/> Logged in staff</label>
+                                                    <label class="tp_set_check"><input type="radio" t-att-name="'mode_' + grp[0]" t-att-checked="state.ts['email_' + grp[0] + '_mode'] === 'company_default'" t-on-change="() => this.setTs('email_' + grp[0] + '_mode', 'company_default')"/> Company default</label>
+                                                    <label class="tp_set_check"><input type="radio" t-att-name="'mode_' + grp[0]" t-att-checked="state.ts['email_' + grp[0] + '_mode'] === 'custom'" t-on-change="() => this.setTs('email_' + grp[0] + '_mode', 'custom')"/> Custom</label>
+                                                </div>
+                                                <t t-if="state.ts['email_' + grp[0] + '_mode'] === 'custom'">
+                                                    <label class="tp_set_label">Name</label>
+                                                    <input type="text" class="tp_set_input" t-att-value="state.ts['email_' + grp[0] + '_name'] || ''" t-on-input="(ev) => this.setTs('email_' + grp[0] + '_name', ev.target.value)"/>
+                                                    <label class="tp_set_label">Email</label>
+                                                    <input type="email" class="tp_set_input" t-att-value="state.ts['email_' + grp[0] + '_address'] || ''" t-on-input="(ev) => this.setTs('email_' + grp[0] + '_address', ev.target.value)"/>
+                                                </t>
+                                            </section>
+                                        </t>
+                                        <section class="tp_set_card">
+                                            <h3 class="tp_set_card_head">Custom email provider</h3>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.smtp_enabled" t-on-change="(ev) => this.setTs('smtp_enabled', ev.target.checked)"/> Send this system's email through a custom provider</label>
+                                            <t t-if="!state.ts.smtp_enabled">
+                                                <label class="tp_set_label">Safe sending domain</label>
+                                                <div class="tp_set_radios">
+                                                    <label class="tp_set_check"><input type="radio" name="safe_domain" t-att-checked="state.ts.safe_sending_domain === 'off'" t-on-change="() => this.setTs('safe_sending_domain', 'off')"/> Off</label>
+                                                    <label class="tp_set_check"><input type="radio" name="safe_domain" t-att-checked="state.ts.safe_sending_domain === 'default'" t-on-change="() => this.setTs('safe_sending_domain', 'default')"/> Default</label>
+                                                    <label class="tp_set_check"><input type="radio" name="safe_domain" t-att-checked="state.ts.safe_sending_domain === 'all'" t-on-change="() => this.setTs('safe_sending_domain', 'all')"/> All</label>
+                                                </div>
+                                            </t>
+                                            <t t-if="state.ts.smtp_enabled">
+                                                <label class="tp_set_label">Provider</label>
+                                                <select class="tp_set_input" t-on-change="(ev) => this.setTs('mail_provider', ev.target.value)">
+                                                    <option value="smtp" t-att-selected="state.ts.mail_provider === 'smtp'">SMTP</option>
+                                                    <option value="sendgrid" t-att-selected="state.ts.mail_provider === 'sendgrid'">SendGrid (API)</option>
+                                                    <option value="mailgun" t-att-selected="state.ts.mail_provider === 'mailgun'">Mailgun (API)</option>
+                                                    <option value="postmark" t-att-selected="state.ts.mail_provider === 'postmark'">Postmark (API)</option>
+                                                </select>
+                                                <t t-if="state.ts.mail_provider === 'smtp'">
+                                                    <label class="tp_set_label">Host</label>
+                                                    <input type="text" class="tp_set_input" t-att-value="state.ts.smtp_host || ''" t-on-input="(ev) => this.setTs('smtp_host', ev.target.value)"/>
+                                                    <label class="tp_set_label">Port</label>
+                                                    <input type="number" class="tp_set_input" t-att-value="state.ts.smtp_port" t-on-input="(ev) => this.setTs('smtp_port', this.toInt(ev.target.value) || 0)"/>
+                                                    <label class="tp_set_label">Encryption</label>
+                                                    <select class="tp_set_input" t-on-change="(ev) => this.setTs('smtp_encryption', ev.target.value)">
+                                                        <option value="tls" t-att-selected="state.ts.smtp_encryption === 'tls'">TLS</option>
+                                                        <option value="ssl" t-att-selected="state.ts.smtp_encryption === 'ssl'">SSL</option>
+                                                        <option value="none" t-att-selected="state.ts.smtp_encryption === 'none'">None</option>
+                                                    </select>
+                                                    <label class="tp_set_label">Username</label>
+                                                    <input type="text" class="tp_set_input" t-att-value="state.ts.smtp_username || ''" t-on-input="(ev) => this.setTs('smtp_username', ev.target.value)"/>
+                                                    <label class="tp_set_label">Password</label>
+                                                    <input type="password" class="tp_set_input" t-att-value="state.ts.smtp_password || ''" t-on-input="(ev) => this.setTs('smtp_password', ev.target.value)"/>
+                                                </t>
+                                                <t t-if="state.ts.mail_provider === 'sendgrid'">
+                                                    <label class="tp_set_label">SendGrid API key</label>
+                                                    <input type="password" class="tp_set_input" t-att-value="state.ts.sendgrid_key || ''" t-on-input="(ev) => this.setTs('sendgrid_key', ev.target.value)"/>
+                                                </t>
+                                                <t t-if="state.ts.mail_provider === 'mailgun'">
+                                                    <label class="tp_set_label">Domain</label>
+                                                    <input type="text" class="tp_set_input" t-att-value="state.ts.mailgun_domain || ''" t-on-input="(ev) => this.setTs('mailgun_domain', ev.target.value)"/>
+                                                    <label class="tp_set_label">Region</label>
+                                                    <select class="tp_set_input" t-on-change="(ev) => this.setTs('mailgun_region', ev.target.value)">
+                                                        <option value="us" t-att-selected="state.ts.mailgun_region === 'us'">US</option>
+                                                        <option value="eu" t-att-selected="state.ts.mailgun_region === 'eu'">EU</option>
+                                                    </select>
+                                                    <label class="tp_set_label">Mailgun API key</label>
+                                                    <input type="password" class="tp_set_input" t-att-value="state.ts.mailgun_key || ''" t-on-input="(ev) => this.setTs('mailgun_key', ev.target.value)"/>
+                                                </t>
+                                                <t t-if="state.ts.mail_provider === 'postmark'">
+                                                    <label class="tp_set_label">Postmark server token</label>
+                                                    <input type="password" class="tp_set_input" t-att-value="state.ts.postmark_token || ''" t-on-input="(ev) => this.setTs('postmark_token', ev.target.value)"/>
+                                                </t>
+                                                <label class="tp_set_label">Send test to</label>
+                                                <input type="email" class="tp_set_input" t-att-value="state.ts.test_recipient || ''" t-on-input="(ev) => this.setTs('test_recipient', ev.target.value)"/>
+                                            </t>
+                                        </section>
+                                    </div>
+                                    <div class="tp_set_actions">
+                                        <button type="button" class="tp_set_save" t-att-disabled="!state.ts.dirty || state.ts.saving" t-on-click="saveTransporterSettings">Save Email Settings</button>
+                                        <button type="button" class="tp_set_link_btn" t-on-click="sendTestEmail">Send test email</button>
+                                        <span class="tp_set_msg"><t t-esc="state.ts.message"/></span>
+                                    </div>
+                                </t>
+                                <t t-elif="state.settingsSection === 'Followup Stages'">
+                                    <t t-if="!state.stageDraft">
+                                        <div class="tp_set_head_row">
+                                            <div>
+                                                <h2 class="tp_set_title">Followup Stages</h2>
+                                                <p class="tp_set_muted">Drag to reorder. Stages appear in this order in the Followups page filter.</p>
+                                            </div>
+                                            <button type="button" class="tp_set_save" t-on-click="() => this.openStageEditor(null)">Add stage</button>
+                                        </div>
+                                        <p t-if="state.settingsSectionError" class="tp_set_msg"><t t-esc="state.settingsSectionError"/></p>
+                                        <t t-if="!state.followupStages.length"><section class="tp_set_card"><p class="tp_set_muted">No stages yet.</p></section></t>
+                                        <t t-foreach="state.followupStages" t-as="s" t-key="s.id">
+                                            <section class="tp_set_card tp_set_list_row tp_set_stage_card" draggable="true" t-on-dragstart="(ev) => this.dragSettingsStart('transporters.followup.stage', s.id, ev)" t-on-dragover="(ev) => this.dragSettingsOver('transporters.followup.stage', ev)" t-on-drop="(ev) => this.dragSettingsDrop('transporters.followup.stage', s.id, ev)">
+                                                <span class="tp_set_handle" title="Drag to reorder">⋮⋮</span>
+                                                <div class="tp_set_stage_main">
+                                                    <div class="tp_set_stage_title"><t t-esc="s.name"/><t t-if="!s.active"> <span class="tp_set_badge">Inactive</span></t></div>
+                                                    <div class="tp_set_pills">
+                                                        <t t-foreach="stagePills(s)" t-as="pill" t-key="pill_index"><span class="tp_set_pill"><t t-esc="pill"/></span></t>
+                                                    </div>
+                                                </div>
+                                                <button type="button" class="tp_set_link_btn" title="Edit" t-on-click="() => this.openStageEditor(s)">Edit</button>
+                                            </section>
+                                        </t>
+                                    </t>
+                                    <t t-else="">
+                                        <h2 class="tp_set_title"><t t-if="state.stageDraft.id">Edit Followup Stage</t><t t-else="">Add Followup Stage</t></h2>
+                                        <p class="tp_set_muted">Define which orders fall into this stage</p>
+                                        <section class="tp_set_card">
+                                            <label class="tp_set_label">Stage name</label>
+                                            <input type="text" class="tp_set_input" t-att-value="state.stageDraft.name" t-on-input="(ev) => this.setStageDraft('name', ev.target.value)"/>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.stageDraft.active" t-on-change="(ev) => this.setStageDraft('active', ev.target.checked)"/> Active (show in the Followups stage dropdown)</label>
+
+                                            <h3 class="tp_set_card_head">Order status</h3>
+                                            <div class="tp_set_radios">
+                                                <t t-foreach="fu.status" t-as="st" t-key="st[0]">
+                                                    <label class="tp_set_check"><input type="checkbox" t-att-checked="state.stageDraft[st[0]]" t-on-change="(ev) => this.setStageDraft(st[0], ev.target.checked)"/> <t t-esc="st[1]"/></label>
+                                                </t>
+                                            </div>
+
+                                            <h3 class="tp_set_card_head">Lead stage</h3>
+                                            <div class="tp_set_radios">
+                                                <t t-foreach="fu.lead" t-as="ld" t-key="ld[0]">
+                                                    <label class="tp_set_check"><input type="checkbox" t-att-checked="(state.stageDraft.lead_stages || '').split(',').includes(ld[0])" t-on-change="(ev) => this.toggleStageLead(ld[0], ev.target.checked)"/> <t t-esc="ld[1]"/></label>
+                                                </t>
+                                            </div>
+                                            <p class="tp_set_small tp_set_muted">Set automatically from the quote, the customer's views and replies, payments and status. Leave all unticked for any stage.</p>
+
+                                            <h3 class="tp_set_card_head">Has tags</h3>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="radio" name="tag_mode" t-att-checked="state.stageDraft.tag_mode !== 'all'" t-on-change="() => this.setStageDraft('tag_mode', 'any')"/> Any of these</label>
+                                                <label class="tp_set_check"><input type="radio" name="tag_mode" t-att-checked="state.stageDraft.tag_mode === 'all'" t-on-change="() => this.setStageDraft('tag_mode', 'all')"/> All of these</label>
+                                            </div>
+                                            <input type="text" class="tp_set_input" placeholder="Tags, separated by commas" t-att-value="state.stageDraft.tag_names || ''" t-on-input="(ev) => this.setStageDraft('tag_names', ev.target.value)"/>
+
+                                            <h3 class="tp_set_card_head">Price &amp; balance</h3>
+                                            <label class="tp_set_label">Price</label>
+                                            <select class="tp_set_input" t-on-change="(ev) => this.setStageDraft('price_filter', ev.target.value)">
+                                                <t t-foreach="fu.price" t-as="o" t-key="o[0]"><option t-att-value="o[0]" t-att-selected="state.stageDraft.price_filter === o[0]"><t t-esc="o[1]"/></option></t>
+                                            </select>
+                                            <label class="tp_set_label">Price amount</label>
+                                            <div class="tp_set_row">
+                                                <select class="tp_set_input" t-on-change="(ev) => this.setStageDraft('price_op', ev.target.value || false)">
+                                                    <option value="" t-att-selected="!state.stageDraft.price_op">Any</option>
+                                                    <t t-foreach="fu.priceOp" t-as="o" t-key="o[0]"><option t-att-value="o[0]" t-att-selected="state.stageDraft.price_op === o[0]"><t t-esc="o[1]"/></option></t>
+                                                </select>
+                                                <input type="number" step="0.01" class="tp_set_input" t-att-value="state.stageDraft.price_value" t-on-input="(ev) => this.setStageDraft('price_value', this.toNum(ev.target.value) || 0)"/>
+                                            </div>
+                                            <label class="tp_set_label">Balance</label>
+                                            <select class="tp_set_input" t-on-change="(ev) => this.setStageDraft('balance_filter', ev.target.value)">
+                                                <t t-foreach="fu.balance" t-as="o" t-key="o[0]"><option t-att-value="o[0]" t-att-selected="state.stageDraft.balance_filter === o[0]"><t t-esc="o[1]"/></option></t>
+                                            </select>
+
+                                            <h3 class="tp_set_card_head">Driver</h3>
+                                            <label class="tp_set_label">Driver</label>
+                                            <select class="tp_set_input" t-on-change="(ev) => this.setStageDraft('driver_filter', ev.target.value)">
+                                                <t t-foreach="fu.driver" t-as="o" t-key="o[0]"><option t-att-value="o[0]" t-att-selected="state.stageDraft.driver_filter === o[0]"><t t-esc="o[1]"/></option></t>
+                                            </select>
+                                            <label class="tp_set_label">Driver details sent</label>
+                                            <select class="tp_set_input" t-on-change="(ev) => this.setStageDraft('driver_sent_filter', ev.target.value)">
+                                                <t t-foreach="fu.sent" t-as="o" t-key="o[0]"><option t-att-value="o[0]" t-att-selected="state.stageDraft.driver_sent_filter === o[0]"><t t-esc="o[1]"/></option></t>
+                                            </select>
+
+                                            <h3 class="tp_set_card_head">Received</h3>
+                                            <select class="tp_set_input" t-on-change="(ev) => this.setStageDraft('received_op', ev.target.value || false)">
+                                                <t t-foreach="fu.dayOps" t-as="o" t-key="o[0]"><option t-att-value="o[0]" t-att-selected="(state.stageDraft.received_op || '') === o[0]"><t t-esc="o[1]"/></option></t>
+                                            </select>
+                                            <div class="tp_set_row" t-if="needsDayValue(state.stageDraft.received_op)">
+                                                <input type="number" class="tp_set_input" t-att-value="state.stageDraft.received_value" t-on-input="(ev) => this.setStageDraft('received_value', this.toInt(ev.target.value) || 0)"/>
+                                                <input type="number" class="tp_set_input" t-if="needsDayValueTo(state.stageDraft.received_op)" t-att-value="state.stageDraft.received_value_to" t-on-input="(ev) => this.setStageDraft('received_value_to', this.toInt(ev.target.value) || 0)"/>
+                                            </div>
+
+                                            <h3 class="tp_set_card_head">Priced</h3>
+                                            <select class="tp_set_input" t-on-change="(ev) => this.setStageDraft('priced_op', ev.target.value || false)">
+                                                <t t-foreach="fu.dayOps" t-as="o" t-key="o[0]"><option t-att-value="o[0]" t-att-selected="(state.stageDraft.priced_op || '') === o[0]"><t t-esc="o[1]"/></option></t>
+                                            </select>
+                                            <div class="tp_set_row" t-if="needsDayValue(state.stageDraft.priced_op)">
+                                                <input type="number" class="tp_set_input" t-att-value="state.stageDraft.priced_value" t-on-input="(ev) => this.setStageDraft('priced_value', this.toInt(ev.target.value) || 0)"/>
+                                                <input type="number" class="tp_set_input" t-if="needsDayValueTo(state.stageDraft.priced_op)" t-att-value="state.stageDraft.priced_value_to" t-on-input="(ev) => this.setStageDraft('priced_value_to', this.toInt(ev.target.value) || 0)"/>
+                                            </div>
+
+                                            <h3 class="tp_set_card_head">Travel</h3>
+                                            <select class="tp_set_input" t-on-change="(ev) => this.setStageDraft('travel_op', ev.target.value || false)">
+                                                <t t-foreach="fu.travelOps" t-as="o" t-key="o[0]"><option t-att-value="o[0]" t-att-selected="(state.stageDraft.travel_op || '') === o[0]"><t t-esc="o[1]"/></option></t>
+                                            </select>
+                                            <div class="tp_set_row" t-if="needsDayValue(state.stageDraft.travel_op)">
+                                                <input type="number" class="tp_set_input" t-att-value="state.stageDraft.travel_value" t-on-input="(ev) => this.setStageDraft('travel_value', this.toInt(ev.target.value) || 0)"/>
+                                                <input type="number" class="tp_set_input" t-if="needsDayValueTo(state.stageDraft.travel_op)" t-att-value="state.stageDraft.travel_value_to" t-on-input="(ev) => this.setStageDraft('travel_value_to', this.toInt(ev.target.value) || 0)"/>
+                                            </div>
+
+                                            <p class="tp_set_small tp_set_muted">Leave a condition on "Any" or blank to skip it. An order must match every condition that is set.</p>
+                                            <p t-if="state.stageDraft.message" class="tp_set_msg"><t t-esc="state.stageDraft.message"/></p>
+                                        </section>
+                                        <div class="tp_set_actions">
+                                            <button type="button" class="tp_set_save" t-on-click="() => this.saveStageDraft()">Save</button>
+                                            <button type="button" class="tp_set_link_btn" t-on-click="() => this.closeStageEditor()">Cancel</button>
+                                            <button type="button" class="tp_set_del" t-if="state.stageDraft.id" t-on-click="() => this.deleteStageFromEditor()">Delete</button>
+                                        </div>
+                                    </t>
+                                </t>
+                                <t t-elif="state.settingsSection === 'Quote Confirmation &amp; Expiry'">
+                                    <h2 class="tp_set_title">Quote Confirmation &amp; Expiry</h2>
+                                    <div class="tp_set_grid">
+                                        <section class="tp_set_card">
+                                            <h3 class="tp_set_card_head">Help</h3>
+                                            <p class="tp_set_muted"><b>Quote Confirmation:</b> This is best used alongside instant pricing and allows customers to get a price instantly, but restrict booking until staff have checked and confirmed availability. If active you must change status of new quotes from "Unopened" to "Quote" to allow the customer to book.</p>
+                                            <p class="tp_set_muted"><b>Confirmation Message:</b> Message shown on the public order page while pending confirmation.</p>
+                                            <p class="tp_set_muted"><b>Quote expiry:</b> These options allow you to expire quotes automatically to prevent customers booking after a certain duration.</p>
+                                            <p class="tp_set_muted"><b>Off:</b> Disables quote expiry.</p>
+                                            <p class="tp_set_muted"><b>Days after priced:</b> Expire the quote X days after the price was first saved to the order.</p>
+                                            <p class="tp_set_muted"><b>Days before travel:</b> Expire the quote X days before the first travel date.</p>
+                                            <p class="tp_set_muted"><b>Expiry Message:</b> Message shown on the public order page once the quote has expired.</p>
+                                        </section>
+                                        <section class="tp_set_card">
+                                            <label class="tp_set_label">Do all quotes require manual confirmation before the customer can book?</label>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="radio" name="quote_require_confirmation" t-att-checked="!state.ts.quote_require_confirmation" t-on-change="() => this.setTs('quote_require_confirmation', false)"/> No</label>
+                                                <label class="tp_set_check"><input type="radio" name="quote_require_confirmation" t-att-checked="!!state.ts.quote_require_confirmation" t-on-change="() => this.setTs('quote_require_confirmation', true)"/> Yes</label>
+                                            </div>
+                                            <label class="tp_set_label">Allow customers to cancel their quotes if they no longer wish to travel</label>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="radio" name="customer_can_cancel_quote" t-att-checked="!state.ts.customer_can_cancel_quote" t-on-change="() => this.setTs('customer_can_cancel_quote', false)"/> No</label>
+                                                <label class="tp_set_check"><input type="radio" name="customer_can_cancel_quote" t-att-checked="!!state.ts.customer_can_cancel_quote" t-on-change="() => this.setTs('customer_can_cancel_quote', true)"/> Yes</label>
+                                            </div>
+                                            <label class="tp_set_label">Confirmation message</label>
+                                            <textarea class="tp_set_input" rows="3" t-att-value="state.ts.quote_confirmation_message || ''" t-on-change="(ev) => this.setTs('quote_confirmation_message', ev.target.value)"></textarea>
+                                            <label class="tp_set_label">Quote expiry</label>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="radio" name="quote_expiry_mode" t-att-checked="state.ts.quote_expiry_mode === 'off'" t-on-change="() => this.setTs('quote_expiry_mode', 'off')"/> Off</label>
+                                                <label class="tp_set_check"><input type="radio" name="quote_expiry_mode" t-att-checked="state.ts.quote_expiry_mode === 'days_after_priced'" t-on-change="() => this.setTs('quote_expiry_mode', 'days_after_priced')"/> Days after priced</label>
+                                                <label class="tp_set_check"><input type="radio" name="quote_expiry_mode" t-att-checked="state.ts.quote_expiry_mode === 'days_before_travel'" t-on-change="() => this.setTs('quote_expiry_mode', 'days_before_travel')"/> Days before travel</label>
+                                            </div>
+                                            <input type="number" step="0.01" class="tp_set_input" t-att-value="state.ts.quote_expiry_days" t-on-change="(ev) => this.setTs('quote_expiry_days', this.toNum(ev.target.value) || 0)"/>
+                                            <label class="tp_set_label">Expiry message</label>
+                                            <textarea class="tp_set_input" rows="3" t-att-value="state.ts.quote_expiry_message || ''" t-on-change="(ev) => this.setTs('quote_expiry_message', ev.target.value)"></textarea>
+                                        </section>
+                                    </div>
+                                    <div class="tp_set_actions">
+                                        <button type="button" class="tp_set_save" t-att-disabled="!state.ts.dirty || state.ts.saving" t-on-click="saveTransporterSettings">Save</button>
+                                        <span class="tp_set_msg"><t t-esc="state.ts.message"/></span>
+                                    </div>
+                                </t>
+                                <t t-elif="state.settingsSection === 'A/B Tests'">
+                                    <div class="tp_set_head_row">
+                                        <div>
+                                            <h2 class="tp_set_title">A/B Tests</h2>
+                                            <p class="tp_set_muted">Compare versions of your pages, quote form or adverts all the way through to bookings and revenue.</p>
+                                        </div>
+                                        <button type="button" class="tp_set_save" t-on-click="() => this.addSettingsListItem('transporters.ab.test', {name: 'New test'})">Add test</button>
+                                    </div>
+                                    <section class="tp_set_card">
+                                        <table class="tp_set_table">
+                                            <thead><tr><th>ID</th><th>Name</th><th>Status</th><th>Action</th></tr></thead>
+                                            <tbody>
+                                                <t t-if="!state.abTests.length"><tr><td colspan="4" class="tp_set_muted">No tests yet. <span class="tp_set_link">Add your first test</span></td></tr></t>
+                                                <t t-foreach="state.abTests" t-as="t" t-key="t.id">
+                                                    <tr>
+                                                        <td><t t-esc="t.id"/></td>
+                                                        <td><t t-esc="t.name"/></td>
+                                                        <td><span t-attf-class="tp_set_badge {{ t.active ? 'tp_set_badge_on' : '' }}"><t t-if="t.active">Active</t><t t-else="">Inactive</t></span></td>
+                                                        <td>
+                                                            <button type="button" class="tp_set_link_btn" t-on-click="() => this.toggleSettingsEdit(t.id)">Edit</button>
+                                                            <button type="button" class="tp_set_del" t-on-click="() => this.deleteSettingsListItem('transporters.ab.test', t.id)">Delete test</button>
+                                                        </td>
+                                                    </tr>
+                                                    <tr t-if="state.settingsEditId === t.id">
+                                                        <td colspan="4">
+                                                            <label class="tp_set_label">Test name</label>
+                                                            <input type="text" class="tp_set_input" t-att-value="t.name" t-on-change="(ev) => this.updateSettingsListItem('transporters.ab.test', t.id, 'name', ev.target.value)"/>
+                                                            <label class="tp_set_label">Description</label>
+                                                            <textarea class="tp_set_input" t-on-change="(ev) => this.updateSettingsListItem('transporters.ab.test', t.id, 'description', ev.target.value)"><t t-esc="t.description || ''"/></textarea>
+                                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="t.active" t-on-change="(ev) => this.updateSettingsListItem('transporters.ab.test', t.id, 'active', ev.target.checked)"/> Active</label>
+                                                        </td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                    </section>
+                                </t>
+                                <t t-elif="state.settingsSection === 'View Users'">
+                                    <t t-if="state.userDraft">
+                                        <h2 class="tp_set_title tp_set_user_title"><t t-if="state.userDraft.id">Edit User</t><t t-else="">Add a new User</t></h2>
+                                        <section class="tp_set_card tp_set_user_form">
+                                            <label class="tp_set_label">First name</label>
+                                            <input type="text" class="tp_set_input" t-att-value="state.userDraft.first" t-on-input="(ev) => this.setUserDraft('first', ev.target.value)"/>
+                                            <label class="tp_set_label">Last name</label>
+                                            <input type="text" class="tp_set_input" t-att-value="state.userDraft.last" t-on-input="(ev) => this.setUserDraft('last', ev.target.value)"/>
+                                            <label class="tp_set_label">Email address</label>
+                                            <input type="email" class="tp_set_input" t-att-value="state.userDraft.email" t-on-input="(ev) => this.setUserDraft('email', ev.target.value)"/>
+                                            <label class="tp_set_label">Password</label>
+                                            <input type="password" class="tp_set_input" t-att-placeholder="state.userDraft.id ? 'Leave blank to keep the current password' : ''" t-att-value="state.userDraft.password" t-on-input="(ev) => this.setUserDraft('password', ev.target.value)"/>
+                                            <label class="tp_set_label">Password Confirmation</label>
+                                            <input type="password" class="tp_set_input" t-att-value="state.userDraft.password2" t-on-input="(ev) => this.setUserDraft('password2', ev.target.value)"/>
+                                            <label class="tp_set_label">Group Assignment</label>
+                                            <select class="tp_set_input" t-on-change="(ev) => this.setUserDraft('group', this.toInt(ev.target.value) || 0)">
+                                                <option value="0" t-att-selected="!state.userDraft.group">No default</option>
+                                                <t t-foreach="state.userGroups" t-as="g" t-key="g.id"><option t-att-value="g.id" t-att-selected="state.userDraft.group === g.id"><t t-esc="g.name"/></option></t>
+                                            </select>
+                                            <p t-if="state.userMsg" class="tp_set_msg"><t t-esc="state.userMsg"/></p>
+                                            <div class="tp_set_actions">
+                                                <button type="button" class="tp_set_save" t-on-click="() => this.saveUserDraft()">Save</button>
+                                                <button type="button" class="tp_set_link_btn" t-on-click="() => this.closeUserDraft()">Cancel</button>
+                                            </div>
+                                        </section>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="tp_set_head_row tp_set_users_head">
+                                            <h2 class="tp_set_title tp_set_user_title">
+                                                <svg class="tp_set_users_icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                                List of Users
+                                            </h2>
+                                            <button type="button" class="tp_set_save tp_set_add_user" t-on-click="() => this.openNewUser()">Add new User</button>
+                                        </div>
+                                        <p t-if="state.settingsSectionError" class="tp_set_msg"><t t-esc="state.settingsSectionError"/></p>
+                                        <section class="tp_set_card tp_set_users_card">
+                                            <div class="tp_set_dt_top">
+                                                <label class="tp_set_dt_show">Show
+                                                    <select class="tp_set_dt_select" t-on-change="(ev) => this.setUsersPageSize(ev.target.value)">
+                                                        <option value="10" t-att-selected="state.usersPageSize === 10">10</option>
+                                                        <option value="25" t-att-selected="state.usersPageSize === 25">25</option>
+                                                        <option value="50" t-att-selected="state.usersPageSize === 50">50</option>
+                                                        <option value="100" t-att-selected="state.usersPageSize === 100">100</option>
+                                                    </select> entries
+                                                </label>
+                                                <label class="tp_set_dt_search">Search:
+                                                    <input type="text" class="tp_set_dt_input" placeholder="Search" t-att-value="state.settingsUsersQuery" t-on-input="(ev) => this.setUsersQuery(ev.target.value)"/>
+                                                </label>
+                                            </div>
+                                            <table class="tp_set_table tp_set_users_table">
+                                                <thead><tr>
+                                                    <th class="tp_set_sortable" t-on-click="() => this.sortUsers('name')">Name <span class="tp_set_sort_ind"><t t-esc="state.usersSort.key === 'name' ? (state.usersSort.dir > 0 ? '▲' : '▼') : '⇅'"/></span></th>
+                                                    <th class="tp_set_sortable" t-on-click="() => this.sortUsers('login')">Email <span class="tp_set_sort_ind"><t t-esc="state.usersSort.key === 'login' ? (state.usersSort.dir > 0 ? '▲' : '▼') : '⇅'"/></span></th>
+                                                    <th>Group</th>
+                                                    <th>Permissions</th>
+                                                    <th class="tp_set_sortable" t-on-click="() => this.sortUsers('login_date')">Last Login <span class="tp_set_sort_ind"><t t-esc="state.usersSort.key === 'login_date' ? (state.usersSort.dir > 0 ? '▲' : '▼') : '⇅'"/></span></th>
+                                                    <th></th>
+                                                </tr></thead>
+                                                <tbody>
+                                                    <t t-if="!usersPageRows.length"><tr><td colspan="6" class="tp_set_muted tp_set_dt_empty">No users found.</td></tr></t>
+                                                    <t t-foreach="usersPageRows" t-as="u" t-key="u.id">
+                                                        <tr>
+                                                            <td><a href="#" class="tp_set_user_link" t-on-click.prevent="() => this.editUser(u)"><t t-esc="u.name"/></a></td>
+                                                            <td><t t-esc="u.login"/></td>
+                                                            <td>
+                                                                <t t-foreach="u.tGroups" t-as="gn" t-key="gn_index"><span class="tp_set_lbl tp_set_lbl_primary"><t t-esc="gn"/></span><br/></t>
+                                                                <span t-if="!u.tGroups.length" class="tp_set_muted">—</span>
+                                                            </td>
+                                                            <td>
+                                                                <span t-if="u.isAdmin" class="tp_set_lbl tp_set_lbl_success">Grant Access: Full access</span>
+                                                                <span t-else="" class="tp_set_lbl tp_set_lbl_success">Grant Access: <t t-esc="u.groupCount"/> groups</span>
+                                                            </td>
+                                                            <td class="tp_set_muted"><t t-esc="formatLastLogin(u.login_date)"/></td>
+                                                            <td class="tp_set_dt_actions">
+                                                                <button type="button" class="tp_set_icon_btn tp_set_act_view" title="View" disabled="disabled"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 9h4M14 13h4M6 16c0-1.5 1.5-2.5 3-2.5s3 1 3 2.5"/></svg></button>
+                                                                <button type="button" class="tp_set_icon_btn tp_set_act_edit" title="Edit" t-on-click="() => this.editUser(u)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+                                                                <button type="button" class="tp_set_icon_btn tp_set_act_del" title="Delete" t-on-click="() => this.deleteUser(u)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+                                                            </td>
+                                                        </tr>
+                                                    </t>
+                                                </tbody>
+                                            </table>
+                                            <div class="tp_set_dt_foot">
+                                                <span><t t-esc="usersInfo"/></span>
+                                                <span class="tp_set_dt_pages">
+                                                    <button type="button" class="tp_set_dt_btn" t-att-disabled="state.usersPage === 0" t-on-click="() => this.setUsersPage(state.usersPage - 1)">Previous</button>
+                                                    <t t-foreach="usersPageNumbers" t-as="pn" t-key="pn"><button type="button" t-attf-class="tp_set_dt_btn {{ pn === state.usersPage ? 'tp_set_dt_on' : '' }}" t-on-click="() => this.setUsersPage(pn)"><t t-esc="pn + 1"/></button></t>
+                                                    <button type="button" class="tp_set_dt_btn" t-att-disabled="state.usersPage >= usersPageCount - 1" t-on-click="() => this.setUsersPage(state.usersPage + 1)">Next</button>
+                                                </span>
+                                            </div>
+                                        </section>
+                                    </t>
+                                </t>
+                                <t t-elif="state.settingsSection === 'View Roles'">
+                                    <div class="tp_set_head_row">
+                                        <div>
+                                            <h2 class="tp_set_title">Roles</h2>
+                                            <p class="tp_set_roles_sub">Roles and the permissions they grant.</p>
+                                        </div>
+                                        <button type="button" class="tp_set_save" disabled="disabled" title="Role management is not set up yet">+ New role</button>
+                                    </div>
+                                    <section class="tp_set_card tp_set_users_card">
+                                        <table class="tp_set_table tp_set_users_table">
+                                            <thead><tr><th>Name</th><th>Permissions</th><th></th></tr></thead>
+                                            <tbody>
+                                                <t t-foreach="settingsRoles" t-as="r" t-key="r.name">
+                                                    <tr>
+                                                        <td><span class="tp_set_role_name"><t t-esc="r.name"/></span><span t-if="r.system" class="tp_set_tag tp_set_tag_sys">SYSTEM</span></td>
+                                                        <td><span t-attf-class="tp_set_tag {{ r.full ? 'tp_set_tag_full' : 'tp_set_tag_perm' }}"><t t-esc="r.perms"/></span></td>
+                                                        <td class="tp_set_dt_actions"><button type="button" class="tp_set_icon_btn tp_set_icon_edit" title="Edit" disabled="disabled">✎</button><button type="button" class="tp_set_icon_btn tp_set_icon_del" title="Delete" disabled="disabled">✕</button></td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                    </section>
+                                </t>
+                                <t t-elif="state.settingsSection === 'Security'">
+                                    <h3 class="tp_sec_heading">Users — Security</h3>
+                                    <p class="tp_sec_sub">Each user's account details and the account security policy.</p>
+                                    <div class="tp_sec_page">
+                                        <div class="tp_sec_cards">
+                                            <t t-if="!state.settingsUsers.length"><div class="tp_sec_card"><span class="tp_sec_muted">No users found.</span></div></t>
+                                            <t t-foreach="securityCards" t-as="u" t-key="u.id">
+                                                <div t-attf-class="tp_sec_card {{ u.flags.length and u.flags[0].cls === 'critical' ? 'tp_sec_danger' : (u.flags.length ? 'tp_sec_warning' : '') }}">
+                                                    <div class="tp_sec_head">
+                                                        <div>
+                                                            <div class="tp_sec_name"><t t-esc="u.name"/></div>
+                                                            <div class="tp_sec_email"><t t-esc="u.login"/></div>
+                                                            <div class="tp_sec_roles"><t t-esc="secRoles(u)"/></div>
+                                                        </div>
+                                                        <div class="tp_sec_groups">Risk <strong><t t-esc="u.risk"/></strong><br/><t t-if="!u.has2fa">no 2FA</t><t t-else="">2FA on</t></div>
+                                                    </div>
+                                                    <div class="tp_sec_flags">
+                                                        <t t-foreach="u.flags" t-as="f" t-key="f_index"><span t-attf-class="tp_sec_flag tp_sec_flag_{{ f.cls }}"><t t-esc="f.label"/></span></t>
+                                                    </div>
+                                                    <div class="tp_sec_stats">
+                                                        <div><strong><t t-esc="u.logins"/></strong> logins/60d</div>
+                                                    </div>
+                                                    <div class="tp_sec_meta">
+                                                        <div class="tp_sec_row"><span>Last login</span><span><t t-esc="formatLastLogin(u.login_date)"/></span></div>
+                                                        <div class="tp_sec_row"><span>Signed up</span><span><t t-esc="secDate(u.create_date)"/></span></div>
+                                                        <div class="tp_sec_row"><span>Groups</span><span><t t-esc="u.groupCount"/></span></div>
+                                                    </div>
+                                                    <div class="tp_sec_actions">
+                                                        <button type="button" class="tp_sec_btn" t-on-click="() => this.openUserEditFromSecurity(u)">Edit</button>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </div>
+                                        <div class="tp_sec_side">
+                                            <div class="tp_sec_panel">
+                                                <h2>Policy</h2>
+                                                <label class="tp_sec_label">Require 2FA for…</label>
+                                                <select class="tp_sec_input" t-on-change="(ev) => this.setSecurityPolicy('require2fa', ev.target.value)">
+                                                    <option value="none" t-att-selected="state.securityPolicy.require2fa === 'none'">Off</option>
+                                                    <option value="admin" t-att-selected="state.securityPolicy.require2fa === 'admin'">Super-admins only</option>
+                                                    <option value="all" t-att-selected="state.securityPolicy.require2fa === 'all'">All users</option>
+                                                </select>
+                                                <label class="tp_sec_check"><input type="checkbox" t-att-checked="state.securityPolicy.strongPassword" t-on-change="(ev) => this.setSecurityPolicy('strongPassword', ev.target.checked)"/> Strong passwords</label>
+                                                <label class="tp_sec_label">Min password length</label>
+                                                <input type="number" min="8" max="64" class="tp_sec_input" t-att-value="state.securityPolicy.minPwd" t-on-input="(ev) => this.setSecurityPolicy('minPwd', this.toInt(ev.target.value) || 8)"/>
+                                                <button type="button" class="tp_sec_btn tp_sec_primary" t-on-click="() => this.saveSecurityPolicy()">Save policy</button>
+                                                <div t-if="state.securityMsg" class="tp_sec_muted tp_sec_msg"><t t-esc="state.securityMsg"/></div>
+                                            </div>
+                                            <div class="tp_sec_panel">
+                                                <h2>Recent failed logins (<t t-esc="state.securityFailed.length"/>)</h2>
+                                                <p t-if="!state.securityFailed.length" class="tp_sec_muted">No failed logins recorded.</p>
+                                                <div class="tp_sec_failed_list">
+                                                    <t t-foreach="state.securityFailed" t-as="f" t-key="f.id">
+                                                        <div class="tp_sec_failed_item">
+                                                            <div class="tp_sec_failed_when"><t t-esc="formatLastLogin(f.create_date)"/></div>
+                                                            <div class="tp_sec_failed_email"><t t-esc="f.login"/></div>
+                                                            <div class="tp_sec_failed_meta"><t t-esc="f.ip || '—'"/> · <span class="tp_sec_failed_reason"><t t-esc="failedReason(f.reason)"/></span></div>
+                                                        </div>
+                                                    </t>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                                <t t-elif="state.settingsSection === 'Customer Categories'">
+                                    <t t-if="state.custCatDraft">
+                                        <h2 class="tp_set_title"><t t-if="state.custCatDraft.id">Edit Customer Category</t><t t-else="">Add Customer Category</t></h2>
+                                        <section class="tp_set_card tp_set_user_form">
+                                            <label class="tp_set_label">Category name</label>
+                                            <input type="text" class="tp_set_input" t-att-value="state.custCatDraft.name" t-on-input="(ev) => this.setCustCatName(ev.target.value)"/>
+                                            <p t-if="state.custCatMsg" class="tp_set_msg"><t t-esc="state.custCatMsg"/></p>
+                                            <div class="tp_set_actions">
+                                                <button type="button" class="tp_set_save" t-on-click="() => this.saveCustCatDraft()">Submit</button>
+                                                <button type="button" class="tp_set_link_btn" t-on-click="() => this.closeCustCatDraft()">Cancel</button>
+                                            </div>
+                                        </section>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="tp_set_head_row tp_set_users_head">
+                                            <h2 class="tp_set_title">Customer Categories</h2>
+                                            <button type="button" class="tp_set_save tp_set_add_user" t-on-click="() => this.openNewCustCat()">Add Customer Category</button>
+                                        </div>
+                                        <p t-if="state.settingsSectionError" class="tp_set_msg"><t t-esc="state.settingsSectionError"/></p>
+                                        <section class="tp_set_card tp_set_users_card">
+                                            <div class="tp_set_dt_top">
+                                                <label class="tp_set_dt_show">Show
+                                                    <select class="tp_set_dt_select" t-on-change="(ev) => this.setCustCatSize(ev.target.value)">
+                                                        <option value="10" t-att-selected="state.custCatSize === 10">10</option>
+                                                        <option value="25" t-att-selected="state.custCatSize === 25">25</option>
+                                                        <option value="50" t-att-selected="state.custCatSize === 50">50</option>
+                                                        <option value="100" t-att-selected="state.custCatSize === 100">100</option>
+                                                    </select> entries
+                                                </label>
+                                                <label class="tp_set_dt_search">Search:
+                                                    <input type="text" class="tp_set_dt_input" placeholder="Search" t-att-value="state.custCatQuery" t-on-input="(ev) => this.setCustCatQuery(ev.target.value)"/>
+                                                </label>
+                                            </div>
+                                            <table class="tp_set_table tp_set_users_table">
+                                                <thead><tr>
+                                                    <th class="tp_set_sortable" t-on-click="() => this.sortCustCats('name')">Category Name <span class="tp_set_sort_ind"><t t-esc="state.custCatSort.key === 'name' ? (state.custCatSort.dir > 0 ? '▲' : '▼') : '⇅'"/></span></th>
+                                                    <th class="tp_set_sortable" t-on-click="() => this.sortCustCats('create_date')">Created At <span class="tp_set_sort_ind"><t t-esc="state.custCatSort.key === 'create_date' ? (state.custCatSort.dir > 0 ? '▲' : '▼') : '⇅'"/></span></th>
+                                                    <th></th>
+                                                </tr></thead>
+                                                <tbody>
+                                                    <t t-if="!custCatRows.length"><tr><td colspan="3" class="tp_set_muted tp_set_dt_empty">No customer categories found.</td></tr></t>
+                                                    <t t-foreach="custCatRows" t-as="c" t-key="c.id">
+                                                        <tr>
+                                                            <td><a href="#" class="tp_set_user_link" t-on-click.prevent="() => this.editCustCat(c)"><t t-esc="c.name"/></a></td>
+                                                            <td class="tp_set_muted"><t t-esc="secDate(c.create_date)"/></td>
+                                                            <td class="tp_set_dt_actions">
+                                                                <button type="button" class="tp_set_icon_btn tp_set_act_edit" title="Edit" t-on-click="() => this.editCustCat(c)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+                                                                <button type="button" class="tp_set_icon_btn tp_set_act_del" title="Delete" t-on-click="() => this.deleteCustCat(c)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+                                                            </td>
+                                                        </tr>
+                                                    </t>
+                                                </tbody>
+                                            </table>
+                                            <div class="tp_set_dt_foot">
+                                                <span><t t-esc="custCatInfo"/></span>
+                                                <span class="tp_set_dt_pages">
+                                                    <button type="button" class="tp_set_dt_btn" t-att-disabled="state.custCatPage === 0" t-on-click="() => this.setCustCatPage(state.custCatPage - 1)">Previous</button>
+                                                    <t t-foreach="custCatPageNumbers" t-as="pn" t-key="pn"><button type="button" t-attf-class="tp_set_dt_btn {{ pn === state.custCatPage ? 'tp_set_dt_on' : '' }}" t-on-click="() => this.setCustCatPage(pn)"><t t-esc="pn + 1"/></button></t>
+                                                    <button type="button" class="tp_set_dt_btn" t-att-disabled="state.custCatPage >= custCatPageCount - 1" t-on-click="() => this.setCustCatPage(state.custCatPage + 1)">Next</button>
+                                                </span>
+                                            </div>
+                                        </section>
+                                    </t>
+                                </t>
+                                <t t-elif="state.settingsSection === 'Driver Categories'">
+                                    <t t-if="state.driverCatDraft">
+                                        <h2 class="tp_set_title"><t t-if="state.driverCatDraft.id">Edit Driver Category</t><t t-else="">Add Driver Category</t></h2>
+                                        <section class="tp_set_card tp_set_user_form">
+                                            <label class="tp_set_label">Category name</label>
+                                            <input type="text" class="tp_set_input" t-att-value="state.driverCatDraft.name" t-on-input="(ev) => this.setDriverCatName(ev.target.value)"/>
+                                            <label class="tp_set_label">Category icon</label>
+                                            <div t-if="state.driverCatDraft.icon" class="tp_set_small tp_set_muted">
+                                                <img alt="" t-attf-src="data:image/png;base64,{{ state.driverCatDraft.icon }}" style="max-height:48px;max-width:48px;display:block;margin-bottom:6px;"/>
+                                            </div>
+                                            <input type="file" accept="image/*" t-on-change="(ev) => this.onDriverCatIconChange(ev)"/>
+                                            <p t-if="state.driverCatMsg" class="tp_set_msg"><t t-esc="state.driverCatMsg"/></p>
+                                            <div class="tp_set_actions">
+                                                <button type="button" class="tp_set_save" t-on-click="() => this.saveDriverCatDraft()">Submit</button>
+                                                <button type="button" class="tp_set_link_btn" t-on-click="() => this.closeDriverCatDraft()">Cancel</button>
+                                            </div>
+                                        </section>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="tp_set_head_row tp_set_users_head">
+                                            <h2 class="tp_set_title">Driver Categories</h2>
+                                            <button type="button" class="tp_set_save tp_set_add_user" t-on-click="() => this.openNewDriverCat()">Add Driver Category</button>
+                                        </div>
+                                        <p t-if="state.settingsSectionError" class="tp_set_msg"><t t-esc="state.settingsSectionError"/></p>
+                                        <section class="tp_set_card tp_set_users_card">
+                                            <div class="tp_set_dt_top">
+                                                <label class="tp_set_dt_show">Show
+                                                    <select class="tp_set_dt_select" t-on-change="(ev) => this.setDriverCatSize(ev.target.value)">
+                                                        <option value="10" t-att-selected="state.driverCatSize === 10">10</option>
+                                                        <option value="25" t-att-selected="state.driverCatSize === 25">25</option>
+                                                        <option value="50" t-att-selected="state.driverCatSize === 50">50</option>
+                                                        <option value="100" t-att-selected="state.driverCatSize === 100">100</option>
+                                                    </select> entries
+                                                </label>
+                                                <label class="tp_set_dt_search">Search:
+                                                    <input type="text" class="tp_set_dt_input" placeholder="Search" t-att-value="state.driverCatQuery" t-on-input="(ev) => this.setDriverCatQuery(ev.target.value)"/>
+                                                </label>
+                                            </div>
+                                            <table class="tp_set_table tp_set_users_table">
+                                                <thead><tr>
+                                                    <th class="tp_set_sortable" t-on-click="() => this.sortDriverCats('name')">Category Name <span class="tp_set_sort_ind"><t t-esc="state.driverCatSort.key === 'name' ? (state.driverCatSort.dir > 0 ? '▲' : '▼') : '⇅'"/></span></th>
+                                                    <th class="tp_set_sortable" t-on-click="() => this.sortDriverCats('create_date')">Created At <span class="tp_set_sort_ind"><t t-esc="state.driverCatSort.key === 'create_date' ? (state.driverCatSort.dir > 0 ? '▲' : '▼') : '⇅'"/></span></th>
+                                                    <th></th>
+                                                </tr></thead>
+                                                <tbody>
+                                                    <t t-if="!driverCatRows.length"><tr><td colspan="3" class="tp_set_muted tp_set_dt_empty">No driver categories found.</td></tr></t>
+                                                    <t t-foreach="driverCatRows" t-as="c" t-key="c.id">
+                                                        <tr>
+                                                            <td><a href="#" class="tp_set_user_link" t-on-click.prevent="() => this.editDriverCat(c)"><t t-esc="c.name"/></a></td>
+                                                            <td class="tp_set_muted"><t t-esc="secDate(c.create_date)"/></td>
+                                                            <td class="tp_set_dt_actions">
+                                                                <button type="button" class="tp_set_icon_btn tp_set_act_edit" title="Edit" t-on-click="() => this.editDriverCat(c)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+                                                                <button type="button" class="tp_set_icon_btn tp_set_act_del" title="Delete" t-on-click="() => this.deleteDriverCat(c)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+                                                            </td>
+                                                        </tr>
+                                                    </t>
+                                                </tbody>
+                                            </table>
+                                            <div class="tp_set_dt_foot">
+                                                <span><t t-esc="driverCatInfo"/></span>
+                                                <span class="tp_set_dt_pages">
+                                                    <button type="button" class="tp_set_dt_btn" t-att-disabled="state.driverCatPage === 0" t-on-click="() => this.setDriverCatPage(state.driverCatPage - 1)">Previous</button>
+                                                    <t t-foreach="driverCatPageNumbers" t-as="pn" t-key="pn"><button type="button" t-attf-class="tp_set_dt_btn {{ pn === state.driverCatPage ? 'tp_set_dt_on' : '' }}" t-on-click="() => this.setDriverCatPage(pn)"><t t-esc="pn + 1"/></button></t>
+                                                    <button type="button" class="tp_set_dt_btn" t-att-disabled="state.driverCatPage >= driverCatPageCount - 1" t-on-click="() => this.setDriverCatPage(state.driverCatPage + 1)">Next</button>
+                                                </span>
+                                            </div>
+                                        </section>
+                                    </t>
+                                </t>
+                                <t t-elif="state.settingsActiveKey === 'Drivers>General'">
+                                    <h2 class="tp_set_title">Driver - General Settings</h2>
+                                    <div class="tp_set_grid">
+                                        <section class="tp_set_card">
+                                            <h3 class="tp_set_card_head">Default action</h3>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="radio" name="drv_default_action" t-att-checked="state.ts.driver_default_action !== 'sms'" t-on-change="() => this.setTs('driver_default_action', 'email')"/> Email</label>
+                                                <label class="tp_set_check"><input type="radio" name="drv_default_action" t-att-checked="state.ts.driver_default_action === 'sms'" t-on-change="() => this.setTs('driver_default_action', 'sms')"/> SMS</label>
+                                            </div>
+                                            <p class="tp_set_small tp_set_muted">Set if the system should default to send an email or SMS when sending Drivers name and number.</p>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.driver_attach_job_sheet" t-on-change="(ev) => this.setTs('driver_attach_job_sheet', ev.target.checked)"/> Attach Job Sheet</label>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.driver_attach_daily_job_sheet" t-on-change="(ev) => this.setTs('driver_attach_daily_job_sheet', ev.target.checked)"/> Attach daily job sheet(s)</label>
+
+                                            <h3 class="tp_set_card_head">Require confirmation</h3>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.driver_require_confirmation" t-on-change="(ev) => this.setTs('driver_require_confirmation', ev.target.checked)"/> Require confirmation</label>
+                                            <p class="tp_set_small tp_set_muted">Toggle whether you require drivers or suppliers to click to confirm that they accept each Order assigned to them.</p>
+
+                                            <h3 class="tp_set_card_head">Driver app GPS tracking</h3>
+                                            <div class="tp_set_radios">
+                                                <label class="tp_set_check"><input type="radio" name="drv_gps" t-att-checked="state.ts.driver_app_gps !== 'off'" t-on-change="() => this.setTs('driver_app_gps', 'on')"/> On</label>
+                                                <label class="tp_set_check"><input type="radio" name="drv_gps" t-att-checked="state.ts.driver_app_gps === 'off'" t-on-change="() => this.setTs('driver_app_gps', 'off')"/> Off</label>
+                                            </div>
+                                            <p class="tp_set_small tp_set_muted">On - the app shares a driver's position while they are on a job. Off - no position is shared, so there is no live map or arrival time. Can be set differently for one driver on that driver's edit page.</p>
+
+                                            <h3 class="tp_set_card_head">Quote searches</h3>
+                                            <label class="tp_set_label">Default distance for quote searches</label>
+                                            <div class="tp_set_row">
+                                                <input type="number" min="0" step="1" class="tp_set_input" t-att-value="state.ts.driver_default_quote_distance" t-on-input="(ev) => this.setTs('driver_default_quote_distance', this.toNum(ev.target.value) || 0)"/>
+                                                <span class="tp_set_muted">km</span>
+                                            </div>
+                                            <label class="tp_set_label">Max distance for quote searches</label>
+                                            <div class="tp_set_row">
+                                                <input type="number" min="0" step="1" class="tp_set_input" t-att-value="state.ts.driver_max_quote_distance" t-on-input="(ev) => this.setTs('driver_max_quote_distance', this.toNum(ev.target.value) || 0)"/>
+                                                <span class="tp_set_muted">km</span>
+                                            </div>
+                                            <p class="tp_set_small tp_set_muted">Set the limit to how far from the job location(s) you can search for available suppliers when requesting quotes.</p>
+                                            <label class="tp_set_label">Default category for quote requests</label>
+                                            <select class="tp_set_input" t-on-change="(ev) => this.setTs('driver_default_quote_category_id', this.toInt(ev.target.value) || false)">
+                                                <option value="0" t-att-selected="!tsId('driver_default_quote_category_id')">No default</option>
+                                                <t t-foreach="state.driverCats" t-as="dc" t-key="dc.id"><option t-att-value="dc.id" t-att-selected="tsId('driver_default_quote_category_id') === dc.id"><t t-esc="dc.name"/></option></t>
+                                            </select>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.driver_default_get_quote_origin_only" t-on-change="(ev) => this.setTs('driver_default_get_quote_origin_only', ev.target.checked)"/> Default get quote from origin only</label>
+                                        </section>
+                                        <section class="tp_set_card">
+                                            <h3 class="tp_set_card_head">Daily job sheet</h3>
+                                            <label class="tp_set_label">Daily Jobsheet Footer</label>
+                                            <input type="text" class="tp_set_input" t-att-value="state.ts.daily_jobsheet_footer || ''" t-on-input="(ev) => this.setTs('daily_jobsheet_footer', ev.target.value)"/>
+                                            <label class="tp_set_label">Daily Jobsheet Cutoff Time</label>
+                                            <input type="text" class="tp_set_input" t-att-value="state.ts.daily_jobsheet_cutoff || ''" t-on-input="(ev) => this.setTs('daily_jobsheet_cutoff', ev.target.value)"/>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.driver_show_price_on_jobsheet" t-on-change="(ev) => this.setTs('driver_show_price_on_jobsheet', ev.target.checked)"/> Show Customer Price and Balance Details On Daily Job Sheet</label>
+
+                                            <h3 class="tp_set_card_head">Customer email</h3>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.driver_show_photo_in_email" t-on-change="(ev) => this.setTs('driver_show_photo_in_email', ev.target.checked)"/> Show driver photo in customer email</label>
+                                            <label class="tp_set_check"><input type="checkbox" t-att-checked="state.ts.driver_show_vehicle_photo_in_email" t-on-change="(ev) => this.setTs('driver_show_vehicle_photo_in_email', ev.target.checked)"/> Show vehicle photo in customer email</label>
+                                            <p class="tp_set_small tp_set_muted">When the customer is sent the driver's name &amp; phone, optionally include a photo of the driver and / or the assigned vehicle. Each toggle is independent. If a record has no photo on file the block is skipped.</p>
+                                        </section>
+                                    </div>
+                                    <div class="tp_set_actions">
+                                        <button type="button" class="tp_set_save" t-att-disabled="!state.ts.dirty || state.ts.saving" t-on-click="saveTransporterSettings">Submit</button>
+                                        <span class="tp_set_msg"><t t-esc="state.ts.message"/></span>
+                                    </div>
+                                </t>
+                                <t t-else="">
+                                    <h2 class="tp_set_title"><t t-esc="state.settingsSection"/></h2>
+                                    <div class="tp_placeholder_card"><p>This settings page is coming soon.</p></div>
+                                </t>
+                            </main>
                         </div>
                     </t>
 

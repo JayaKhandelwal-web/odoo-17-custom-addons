@@ -13,6 +13,216 @@ import { Component, onWillStart, onMounted, onWillUnmount, useState, useExternal
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
+const TS_FIELDS = [
+    'driver_default_action', 'driver_attach_job_sheet', 'driver_attach_daily_job_sheet', 'driver_require_confirmation',
+    'driver_app_gps', 'driver_default_quote_distance', 'driver_max_quote_distance', 'driver_default_quote_category_id',
+    'driver_default_get_quote_origin_only', 'daily_jobsheet_footer', 'daily_jobsheet_cutoff',
+    'driver_show_photo_in_email', 'driver_show_vehicle_photo_in_email', 'driver_show_price_on_jobsheet',
+    'id', 'company_id', 'trading_name', 'language_code', 'company_address', 'company_telephone',
+    'company_email', 'company_website', 'sender_name', 'sender_address',
+    'currency_code', 'timezone', 'unit_of_distance', 'price_rounding',
+    'deposit_due_basis', 'deposit_due_days', 'other_due_basis', 'other_due_days',
+    'deposit_percentage', 'deposit_fixed', 'deposit_cutoff_days', 'fixed_route_distance',
+    'calendar_uplift_max_range', 'regional_uplift_max_range',
+    'status_unopened', 'status_quote', 'status_reserved', 'status_confirmed', 'status_completed', 'status_cancelled',
+    'combine_prices', 'disable_order_pdf', 'disable_invoice_pdf', 'assign_supplier_action',
+    'booking_details_box', 'booking_details_description', 'flight_details_mode',
+    'quote_form_oneway', 'quote_form_return', 'quote_form_charter', 'quote_form_mode', 'quote_form_multi_max',
+    'instant_price_to_invoice', 'default_location_searchbox',
+    'public_colour_background', 'public_colour_text', 'public_colour_titles', 'public_colour_borders',
+    'public_colour_buttons', 'public_custom_css', 'public_custom_css_pdf', 'public_custom_js',
+    'safe_sending_domain',
+    'email_customer_mode', 'email_customer_name', 'email_customer_address',
+    'email_supplier_mode', 'email_supplier_name', 'email_supplier_address',
+    'email_invoice_mode', 'email_invoice_name', 'email_invoice_address',
+    'email_other_mode', 'email_other_name', 'email_other_address',
+    'smtp_enabled', 'mail_provider', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'smtp_password',
+    'sendgrid_key', 'mailgun_domain', 'mailgun_region', 'mailgun_key', 'postmark_token', 'test_recipient',
+    'quote_require_confirmation', 'customer_can_cancel_quote', 'quote_confirmation_message',
+    'quote_expiry_mode', 'quote_expiry_days', 'quote_expiry_message',
+];
+
+// Followup stage rules, with the same options as the real site's stage form.
+const FU_MODEL = 'transporters.followup.stage';
+const FU_FIELDS = [
+    'id', 'name', 'sequence', 'active',
+    'status_unopened', 'status_quote', 'status_priced', 'status_reserved', 'status_confirmed', 'status_completed',
+    'lead_stages', 'tag_names', 'tag_mode',
+    'price_filter', 'price_op', 'price_value', 'balance_filter', 'driver_filter', 'driver_sent_filter',
+    'received_op', 'received_value', 'received_value_to',
+    'priced_op', 'priced_value', 'priced_value_to',
+    'travel_op', 'travel_value', 'travel_value_to',
+];
+const FU_STATUS = [
+    ['status_unopened', 'Unopened'], ['status_quote', 'Quote'], ['status_priced', 'Priced'],
+    ['status_reserved', 'Reserved'], ['status_confirmed', 'Confirmed'], ['status_completed', 'Completed'],
+];
+const FU_LEAD = [
+    ['E0', 'E0 No instant price'], ['E1', 'E1 Never quoted'], ['E2', 'E2 Quote not opened'],
+    ['E3', 'E3 Opened once, no reply'], ['E4', 'E4 Opened 2+ times, no reply'], ['E5', 'E5 Replied, then silent'],
+    ['E6', 'E6 Reserved, no deposit'], ['E7', 'E7 Paid a deposit'], ['E8', 'E8 Cancelled after reservation'],
+];
+const FU_PRICE = [['any', 'Any'], ['has', 'Has price (> 0)'], ['none', 'No price (0 / empty)']];
+const FU_PRICE_OP = [['over', 'Over (>)'], ['under', 'Under (<)']];
+const FU_BALANCE = [['any', 'Any'], ['has', 'Has balance (> 0)'], ['none', 'No balance']];
+const FU_DRIVER = [['any', 'Any'], ['yes', 'Yes — has allocation'], ['no', 'No driver']];
+const FU_SENT = [['any', 'Any'], ['yes', 'Yes — sent'], ['no', 'Not sent']];
+const FU_DAY_OPS = [
+    ['', 'Any'], ['at_least', 'At least (≥) … days ago'], ['within', 'Within … days'],
+    ['between', 'Between … and … days ago'], ['this_week', 'This week (Mon–Sun)'], ['last_week', 'Last week (Mon–Sun)'],
+    ['two_weeks', '2 weeks ago (Mon–Sun)'], ['this_month', 'This month'], ['last_month', 'Last month'],
+];
+const FU_TRAVEL_OPS = [
+    ['', 'Any'], ['within', 'Travel within … days'], ['at_least', 'Travel in ≥ … days'],
+    ['between', 'Travel between … and … days away'], ['this_week', 'Travelling this week (Mon–Sun)'],
+    ['next_week', 'Travelling next week (Mon–Sun)'], ['this_month', 'Travelling this month'],
+    ['next_month', 'Travelling next month'],
+];
+const FU_DAY_LABELS = { at_least: 'at least', within: 'within', between: 'between', this_week: 'this week', last_week: 'last week', two_weeks: '2 weeks ago', this_month: 'this month', last_month: 'last month' };
+const FU_TRAVEL_LABELS = { within: 'Travel within', at_least: 'Travel in ≥', between: 'Travel', this_week: 'Travelling this week', next_week: 'Travelling next week', this_month: 'Travelling this month', next_month: 'Travelling next month' };
+
+// Followup stage matching. Odoo dates are converted to local calendar days (midnight) before comparing.
+const FU_DAY_MS = 86400000;
+const FU_STATUS_KEYS = ['unopened', 'quote', 'priced', 'reserved', 'confirmed', 'completed'];
+
+// Odoo 'YYYY-MM-DD' (date) or 'YYYY-MM-DD HH:MM:SS' (UTC datetime) or a Date → local midnight, or null.
+function fuLocalDay(value) {
+    if (!value) return null;
+    if (value instanceof Date) return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+    const s = String(value);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        const [y, m, d] = s.split('-').map(Number);
+        return new Date(y, m - 1, d);
+    }
+    const dt = new Date(s.replace(' ', 'T') + 'Z');
+    if (isNaN(dt)) return null;
+    return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+}
+
+// Calendar ranges (Mon–Sun weeks) for the named options; null for relative options.
+function fuCalRange(op, today) {
+    const dow = (today.getDay() + 6) % 7;
+    const mon = new Date(today.getFullYear(), today.getMonth(), today.getDate() - dow);
+    const day = (base, n) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + n);
+    const month = (n) => new Date(today.getFullYear(), today.getMonth() + n, 1);
+    const ranges = {
+        this_week: [mon, day(mon, 6)],
+        last_week: [day(mon, -7), day(mon, -1)],
+        two_weeks: [day(mon, -14), day(mon, -8)],
+        next_week: [day(mon, 7), day(mon, 13)],
+        this_month: [month(0), day(month(1), -1)],
+        last_month: [month(-1), day(month(0), -1)],
+        next_month: [month(1), day(month(2), -1)],
+    };
+    return ranges[op] || null;
+}
+
+// Does date d match a timing rule? ago = true for received/priced (days before today), false for travel (days ahead).
+function fuMatchTiming(op, v, v2, d, today, ago) {
+    if (!op) return true;
+    if (!d) return false;
+    const n = ago ? Math.round((today - d) / FU_DAY_MS) : Math.round((d - today) / FU_DAY_MS);
+    if (op === 'at_least') return n >= v;
+    if (op === 'within') return n >= 0 && n <= v;
+    if (op === 'between') return n >= Math.min(v, v2) && n <= Math.max(v, v2);
+    const range = fuCalRange(op, today);
+    return !!range && d >= range[0] && d <= range[1];
+}
+
+// Language options exactly as on the real site (currency and timezone lists are loaded from the server).
+const TS_LANGUAGES = [
+    ['en_US', 'English'], ['de_DE', 'German'], ['da_DK', 'Danish'], ['nl_NL', 'Dutch'], ['fr_FR', 'French'],
+    ['id_ID', 'Indonesian'], ['pt_PT', 'Portuguese'], ['es_ES', 'Spanish'], ['es_MX', 'Spanish (Mexico)'],
+    ['he_IL', 'Hebrew (Israel)'], ['ru_RU', 'Russian'], ['th_TH', 'Thai'], ['tr_TR', 'Turkish'], ['vn_VN', 'Vietnamese'],
+];
+
+// Dropdown lists copied from the real site's Settings pages (same labels, same order).
+// Countries: code|name. Currencies: code|name (shown as "CODE - name"). Timezones: IANA names.
+const TS_COUNTRIES = "AF|Afghanistan;AX|Aland Islands;AL|Albania;DZ|Algeria;AS|American Samoa;AD|Andorra;AO|Angola;AI|Anguilla;AQ|Antarctica;AG|Antigua and Barbuda;AR|Argentina;AM|Armenia;AW|Aruba;AU|Australia;AT|Austria;AZ|Azerbaijan;BS|Bahamas;BH|Bahrain;BD|Bangladesh;BB|Barbados;BY|Belarus;BE|Belgium;BZ|Belize;BJ|Benin;BM|Bermuda;BT|Bhutan;BO|Bolivia;BA|Bosnia and Herzegovina;BW|Botswana;BV|Bouvet Island;BR|Brazil;IO|British Indian Ocean Territory;VG|British Virgin Islands;BN|Brunei Darussalam;BG|Bulgaria;BF|Burkina Faso;BI|Burundi;KH|Cambodia;CM|Cameroon;CA|Canada;CV|Cape Verde;KY|Cayman Islands;CF|Central African Republic;TD|Chad;CL|Chile;CN|China;CX|Christmas Island;CC|Cocos (Keeling) Islands;CO|Colombia;KM|Comoros;CG|Congo (Brazzaville);CD|Congo, Democratic Republic of the;CK|Cook Islands;CR|Costa Rica;CI|Côte d'Ivoire;HR|Croatia;CU|Cuba;CY|Cyprus;CZ|Czech Republic;DK|Denmark;DJ|Djibouti;DM|Dominica;DO|Dominican Republic;EC|Ecuador;EG|Egypt;SV|El Salvador;GQ|Equatorial Guinea;ER|Eritrea;EE|Estonia;ET|Ethiopia;FK|Falkland Islands (Malvinas);FO|Faroe Islands;FJ|Fiji;FI|Finland;FR|France;GF|French Guiana;PF|French Polynesia;TF|French Southern Territories;GA|Gabon;GM|Gambia;GE|Georgia;DE|Germany;GH|Ghana;GI|Gibraltar;GR|Greece;GL|Greenland;GD|Grenada;GP|Guadeloupe;GU|Guam;GT|Guatemala;GG|Guernsey;GN|Guinea;GW|Guinea-Bissau;GY|Guyana;HT|Haiti;HM|Heard Island and Mcdonald Islands;VA|Holy See (Vatican City State);HN|Honduras;HK|Hong Kong, Special Administrative Region of China;HU|Hungary;IS|Iceland;IN|India;ID|Indonesia;IR|Iran, Islamic Republic of;IQ|Iraq;IE|Ireland;IM|Isle of Man;IL|Israel;IT|Italy;JM|Jamaica;JP|Japan;JE|Jersey;JO|Jordan;KZ|Kazakhstan;KE|Kenya;KI|Kiribati;KP|Korea, Democratic People's Republic of;KR|Korea, Republic of;KW|Kuwait;KG|Kyrgyzstan;LA|Lao PDR;LV|Latvia;LB|Lebanon;LS|Lesotho;LR|Liberia;LY|Libya;LI|Liechtenstein;LT|Lithuania;LU|Luxembourg;MO|Macao, Special Administrative Region of China;MK|Macedonia, Republic of;MG|Madagascar;MW|Malawi;MY|Malaysia;MV|Maldives;ML|Mali;MT|Malta;MH|Marshall Islands;MQ|Martinique;MR|Mauritania;MU|Mauritius;YT|Mayotte;MX|Mexico;FM|Micronesia, Federated States of;MD|Moldova;MC|Monaco;MN|Mongolia;ME|Montenegro;MS|Montserrat;MA|Morocco;MZ|Mozambique;MM|Myanmar;NA|Namibia;NR|Nauru;NP|Nepal;NL|Netherlands;AN|Netherlands Antilles;NC|New Caledonia;NZ|New Zealand;NI|Nicaragua;NE|Niger;NG|Nigeria;NU|Niue;NF|Norfolk Island;MP|Northern Mariana Islands;NO|Norway;OM|Oman;PK|Pakistan;PW|Palau;PS|Palestinian Territory, Occupied;PA|Panama;PG|Papua New Guinea;PY|Paraguay;PE|Peru;PH|Philippines;PN|Pitcairn;PL|Poland;PT|Portugal;PR|Puerto Rico;QA|Qatar;RE|Réunion;RO|Romania;RU|Russian Federation;RW|Rwanda;SH|Saint Helena;KN|Saint Kitts and Nevis;LC|Saint Lucia;PM|Saint Pierre and Miquelon;VC|Saint Vincent and Grenadines;BL|Saint-Barthélemy;MF|Saint-Martin (French part);WS|Samoa;SM|San Marino;ST|Sao Tome and Principe;SA|Saudi Arabia;SN|Senegal;RS|Serbia;SC|Seychelles;SL|Sierra Leone;SG|Singapore;SK|Slovakia;SI|Slovenia;SB|Solomon Islands;SO|Somalia;ZA|South Africa;GS|South Georgia and the South Sandwich Islands;SS|South Sudan;ES|Spain;LK|Sri Lanka;SD|Sudan;SR|Suriname *;SJ|Svalbard and Jan Mayen Islands;SZ|Swaziland;SE|Sweden;CH|Switzerland;SY|Syrian Arab Republic (Syria);TW|Taiwan, Republic of China;TJ|Tajikistan;TZ|Tanzania *, United Republic of;TH|Thailand;TL|Timor-Leste;TG|Togo;TK|Tokelau;TO|Tonga;TT|Trinidad and Tobago;TN|Tunisia;TR|Turkey;TM|Turkmenistan;TC|Turks and Caicos Islands;TV|Tuvalu;UG|Uganda;UA|Ukraine;AE|United Arab Emirates;GB|United Kingdom;UM|United States Minor Outlying Islands;US|United States of America;UY|Uruguay;UZ|Uzbekistan;VU|Vanuatu;VE|Venezuela (Bolivarian Republic of);VN|Viet Nam;VI|Virgin Islands, US;WF|Wallis and Futuna Islands;EH|Western Sahara;YE|Yemen;ZM|Zambia;ZW|Zimbabwe";
+
+const TS_CURRENCIES = "AED|United Arab Emirates Dirham;AFN|Afghan Afghani;ALL|Albanian Lek;AMD|Armenian Dram;ARS|Argentine Peso;AUD|Australian Dollar;AZN|Azerbaijani Manat;BAM|Bosnia-Herzegovina Convertible Mark;BDT|Bangladeshi Taka;BGN|Bulgarian Lev;BHD|Bahraini Dinar;BIF|Burundian Franc;BND|Brunei Dollar;BOB|Bolivian Boliviano;BRL|Brazilian Real;BWP|Botswanan Pula;BYR|Belarusian Ruble;BZD|Belize Dollar;CAD|Canadian Dollar;CDF|Congolese Franc;CHF|Swiss Franc;CLP|Chilean Peso;CNY|Chinese Yuan;COP|Colombian Peso;CRC|Costa Rican Colón;CVE|Cape Verdean Escudo;CZK|Czech Republic Koruna;DJF|Djiboutian Franc;DKK|Danish Krone;DOP|Dominican Peso;DZD|Algerian Dinar;EEK|Estonian Kroon;EGP|Egyptian Pound;ERN|Eritrean Nakfa;ETB|Ethiopian Birr;EUR|Euro;GBP|British Pound Sterling;GEL|Georgian Lari;GHS|Ghanaian Cedi;GNF|Guinean Franc;GTQ|Guatemalan Quetzal;HKD|Hong Kong Dollar;HNL|Honduran Lempira;HRK|Croatian Kuna;HUF|Hungarian Forint;IDR|Indonesian Rupiah;ILS|Israeli New Sheqel;INR|Indian Rupee;IQD|Iraqi Dinar;IRR|Iranian Rial;ISK|Icelandic Króna;JMD|Jamaican Dollar;JOD|Jordanian Dinar;JPY|Japanese Yen;KES|Kenyan Shilling;KHR|Cambodian Riel;KMF|Comorian Franc;KRW|South Korean Won;KWD|Kuwaiti Dinar;KZT|Kazakhstani Tenge;LBP|Lebanese Pound;LKR|Sri Lankan Rupee;LTL|Lithuanian Litas;LVL|Latvian Lats;LYD|Libyan Dinar;MAD|Moroccan Dirham;MDL|Moldovan Leu;MGA|Malagasy Ariary;MKD|Macedonian Denar;MMK|Myanma Kyat;MOP|Macanese Pataca;MUR|Mauritian Rupee;MXN|Mexican Peso;MYR|Malaysian Ringgit;MZN|Mozambican Metical;NAD|Namibian Dollar;NGN|Nigerian Naira;NIO|Nicaraguan Córdoba;NOK|Norwegian Krone;NPR|Nepalese Rupee;NZD|New Zealand Dollar;OMR|Omani Rial;PAB|Panamanian Balboa;PEN|Peruvian Nuevo Sol;PHP|Philippine Peso;PKR|Pakistani Rupee;PLN|Polish Zloty;PYG|Paraguayan Guarani;QAR|Qatari Rial;RON|Romanian Leu;RSD|Serbian Dinar;RUB|Russian Ruble;RWF|Rwandan Franc;SAR|Saudi Riyal;SDG|Sudanese Pound;SEK|Swedish Krona;SGD|Singapore Dollar;SOS|Somali Shilling;SYP|Syrian Pound;THB|Thai Baht;TND|Tunisian Dinar;TOP|Tongan Paʻanga;TRY|Turkish Lira;TTD|Trinidad and Tobago Dollar;TWD|New Taiwan Dollar;TZS|Tanzanian Shilling;UAH|Ukrainian Hryvnia;UGX|Ugandan Shilling;USD|US Dollar;UYU|Uruguayan Peso;UZS|Uzbekistan Som;VEF|Venezuelan Bolívar;VND|Vietnamese Dong;XAF|CFA Franc BEAC;XOF|CFA Franc BCEAO;YER|Yemeni Rial;ZAR|South African Rand;ZMK|Zambian Kwacha";
+
+const TS_TIMEZONES = "Africa/Abidjan;Africa/Accra;Africa/Addis_Ababa;Africa/Algiers;Africa/Asmara;Africa/Bamako;Africa/Bangui;Africa/Banjul;Africa/Bissau;Africa/Blantyre;Africa/Brazzaville;Africa/Bujumbura;Africa/Cairo;Africa/Casablanca;Africa/Ceuta;Africa/Conakry;Africa/Dakar;Africa/Dar_es_Salaam;Africa/Djibouti;Africa/Douala;Africa/El_Aaiun;Africa/Freetown;Africa/Gaborone;Africa/Harare;Africa/Johannesburg;Africa/Juba;Africa/Kampala;Africa/Khartoum;Africa/Kigali;Africa/Kinshasa;Africa/Lagos;Africa/Libreville;Africa/Lome;Africa/Luanda;Africa/Lubumbashi;Africa/Lusaka;Africa/Malabo;Africa/Maputo;Africa/Maseru;Africa/Mbabane;Africa/Mogadishu;Africa/Monrovia;Africa/Nairobi;Africa/Ndjamena;Africa/Niamey;Africa/Nouakchott;Africa/Ouagadougou;Africa/Porto-Novo;Africa/Sao_Tome;Africa/Tripoli;Africa/Tunis;Africa/Windhoek;America/Adak;America/Anchorage;America/Anguilla;America/Antigua;America/Araguaina;America/Argentina/Buenos_Aires;America/Argentina/Catamarca;America/Argentina/Cordoba;America/Argentina/Jujuy;America/Argentina/La_Rioja;America/Argentina/Mendoza;America/Argentina/Rio_Gallegos;America/Argentina/Salta;America/Argentina/San_Juan;America/Argentina/San_Luis;America/Argentina/Tucuman;America/Argentina/Ushuaia;America/Aruba;America/Asuncion;America/Atikokan;America/Bahia;America/Bahia_Banderas;America/Barbados;America/Belem;America/Belize;America/Blanc-Sablon;America/Boa_Vista;America/Bogota;America/Boise;America/Cambridge_Bay;America/Campo_Grande;America/Cancun;America/Caracas;America/Cayenne;America/Cayman;America/Chicago;America/Chihuahua;America/Ciudad_Juarez;America/Costa_Rica;America/Coyhaique;America/Creston;America/Cuiaba;America/Curacao;America/Danmarkshavn;America/Dawson;America/Dawson_Creek;America/Denver;America/Detroit;America/Dominica;America/Edmonton;America/Eirunepe;America/El_Salvador;America/Fort_Nelson;America/Fortaleza;America/Glace_Bay;America/Goose_Bay;America/Grand_Turk;America/Grenada;America/Guadeloupe;America/Guatemala;America/Guayaquil;America/Guyana;America/Halifax;America/Havana;America/Hermosillo;America/Indiana/Indianapolis;America/Indiana/Knox;America/Indiana/Marengo;America/Indiana/Petersburg;America/Indiana/Tell_City;America/Indiana/Vevay;America/Indiana/Vincennes;America/Indiana/Winamac;America/Inuvik;America/Iqaluit;America/Jamaica;America/Juneau;America/Kentucky/Louisville;America/Kentucky/Monticello;America/Kralendijk;America/La_Paz;America/Lima;America/Los_Angeles;America/Lower_Princes;America/Maceio;America/Managua;America/Manaus;America/Marigot;America/Martinique;America/Matamoros;America/Mazatlan;America/Menominee;America/Merida;America/Metlakatla;America/Mexico_City;America/Miquelon;America/Moncton;America/Monterrey;America/Montevideo;America/Montserrat;America/Nassau;America/New_York;America/Nome;America/Noronha;America/North_Dakota/Beulah;America/North_Dakota/Center;America/North_Dakota/New_Salem;America/Nuuk;America/Ojinaga;America/Panama;America/Paramaribo;America/Phoenix;America/Port-au-Prince;America/Port_of_Spain;America/Porto_Velho;America/Puerto_Rico;America/Punta_Arenas;America/Rankin_Inlet;America/Recife;America/Regina;America/Resolute;America/Rio_Branco;America/Santarem;America/Santiago;America/Santo_Domingo;America/Sao_Paulo;America/Scoresbysund;America/Sitka;America/St_Barthelemy;America/St_Johns;America/St_Kitts;America/St_Lucia;America/St_Thomas;America/St_Vincent;America/Swift_Current;America/Tegucigalpa;America/Thule;America/Tijuana;America/Toronto;America/Tortola;America/Vancouver;America/Whitehorse;America/Winnipeg;America/Yakutat;Antarctica/Casey;Antarctica/Davis;Antarctica/DumontDUrville;Antarctica/Macquarie;Antarctica/Mawson;Antarctica/McMurdo;Antarctica/Palmer;Antarctica/Rothera;Antarctica/Syowa;Antarctica/Troll;Antarctica/Vostok;Arctic/Longyearbyen;Asia/Aden;Asia/Almaty;Asia/Amman;Asia/Anadyr;Asia/Aqtau;Asia/Aqtobe;Asia/Ashgabat;Asia/Atyrau;Asia/Baghdad;Asia/Bahrain;Asia/Baku;Asia/Bangkok;Asia/Barnaul;Asia/Beirut;Asia/Bishkek;Asia/Brunei;Asia/Chita;Asia/Colombo;Asia/Damascus;Asia/Dhaka;Asia/Dili;Asia/Dubai;Asia/Dushanbe;Asia/Famagusta;Asia/Gaza;Asia/Hebron;Asia/Ho_Chi_Minh;Asia/Hong_Kong;Asia/Hovd;Asia/Irkutsk;Asia/Jakarta;Asia/Jayapura;Asia/Jerusalem;Asia/Kabul;Asia/Kamchatka;Asia/Karachi;Asia/Kathmandu;Asia/Khandyga;Asia/Kolkata;Asia/Krasnoyarsk;Asia/Kuala_Lumpur;Asia/Kuching;Asia/Kuwait;Asia/Macau;Asia/Magadan;Asia/Makassar;Asia/Manila;Asia/Muscat;Asia/Nicosia;Asia/Novokuznetsk;Asia/Novosibirsk;Asia/Omsk;Asia/Oral;Asia/Phnom_Penh;Asia/Pontianak;Asia/Pyongyang;Asia/Qatar;Asia/Qostanay;Asia/Qyzylorda;Asia/Riyadh;Asia/Sakhalin;Asia/Samarkand;Asia/Seoul;Asia/Shanghai;Asia/Singapore;Asia/Srednekolymsk;Asia/Taipei;Asia/Tashkent;Asia/Tbilisi;Asia/Tehran;Asia/Thimphu;Asia/Tokyo;Asia/Tomsk;Asia/Ulaanbaatar;Asia/Urumqi;Asia/Ust-Nera;Asia/Vientiane;Asia/Vladivostok;Asia/Yakutsk;Asia/Yangon;Asia/Yekaterinburg;Asia/Yerevan;Atlantic/Azores;Atlantic/Bermuda;Atlantic/Canary;Atlantic/Cape_Verde;Atlantic/Faroe;Atlantic/Madeira;Atlantic/Reykjavik;Atlantic/South_Georgia;Atlantic/St_Helena;Atlantic/Stanley;Australia/Adelaide;Australia/Brisbane;Australia/Broken_Hill;Australia/Darwin;Australia/Eucla;Australia/Hobart;Australia/Lindeman;Australia/Lord_Howe;Australia/Melbourne;Australia/Perth;Australia/Sydney;Europe/Amsterdam;Europe/Andorra;Europe/Astrakhan;Europe/Athens;Europe/Belgrade;Europe/Berlin;Europe/Bratislava;Europe/Brussels;Europe/Bucharest;Europe/Budapest;Europe/Busingen;Europe/Chisinau;Europe/Copenhagen;Europe/Dublin;Europe/Gibraltar;Europe/Guernsey;Europe/Helsinki;Europe/Isle_of_Man;Europe/Istanbul;Europe/Jersey;Europe/Kaliningrad;Europe/Kirov;Europe/Kyiv;Europe/Lisbon;Europe/Ljubljana;Europe/London;Europe/Luxembourg;Europe/Madrid;Europe/Malta;Europe/Mariehamn;Europe/Minsk;Europe/Monaco;Europe/Moscow;Europe/Oslo;Europe/Paris;Europe/Podgorica;Europe/Prague;Europe/Riga;Europe/Rome;Europe/Samara;Europe/San_Marino;Europe/Sarajevo;Europe/Saratov;Europe/Simferopol;Europe/Skopje;Europe/Sofia;Europe/Stockholm;Europe/Tallinn;Europe/Tirane;Europe/Ulyanovsk;Europe/Vaduz;Europe/Vatican;Europe/Vienna;Europe/Vilnius;Europe/Volgograd;Europe/Warsaw;Europe/Zagreb;Europe/Zurich;Indian/Antananarivo;Indian/Chagos;Indian/Christmas;Indian/Cocos;Indian/Comoro;Indian/Kerguelen;Indian/Mahe;Indian/Maldives;Indian/Mauritius;Indian/Mayotte;Indian/Reunion;Pacific/Apia;Pacific/Auckland;Pacific/Bougainville;Pacific/Chatham;Pacific/Chuuk;Pacific/Easter;Pacific/Efate;Pacific/Fakaofo;Pacific/Fiji;Pacific/Funafuti;Pacific/Galapagos;Pacific/Gambier;Pacific/Guadalcanal;Pacific/Guam;Pacific/Honolulu;Pacific/Kanton;Pacific/Kiritimati;Pacific/Kosrae;Pacific/Kwajalein;Pacific/Majuro;Pacific/Marquesas;Pacific/Midway;Pacific/Nauru;Pacific/Niue;Pacific/Norfolk;Pacific/Noumea;Pacific/Pago_Pago;Pacific/Palau;Pacific/Pitcairn;Pacific/Pohnpei;Pacific/Port_Moresby;Pacific/Rarotonga;Pacific/Saipan;Pacific/Tahiti;Pacific/Tarawa;Pacific/Tongatapu;Pacific/Wake;Pacific/Wallis;UTC";
+
+const TS_COUNTRY_LIST = TS_COUNTRIES.split(';').map((s) => s.split('|'));
+const TS_CURRENCY_LIST = TS_CURRENCIES.split(';').map((s) => {
+    const [code, name] = s.split('|');
+    return [code, `${code} - ${name}`];
+});
+const TS_TIMEZONE_LIST = TS_TIMEZONES.split(';').map((tz) => [tz, tz]);
+
+// Settings sidebar, as on the real site. Items with a built page open it; the rest show "coming soon".
+// Stored in ir.config_parameter so the Security policy survives a reload.
+const SEC_PARAM = {
+    require2fa: 'transporters.security.require_2fa',
+    strongPassword: 'transporters.security.strong_passwords',
+    minPwd: 'transporters.security.min_password_length',
+};
+
+const SETTINGS_ROLES = [
+    { name: 'Owner', system: true, perms: 'Full access', full: true },
+    { name: 'Manager', system: true, perms: '49 / 52 actions' },
+    { name: 'Sales Staff', system: true, perms: '20 / 52 actions' },
+    { name: 'Allocations Staff', system: true, perms: '16 / 52 actions' },
+    { name: 'Finance', system: true, perms: '17 / 52 actions' },
+    { name: 'Administrator', system: false, perms: 'Full access', full: true },
+];
+
+const SETTINGS_GROUPS = [
+    { name: 'General', icon: 'settings', items: [
+        'Company Details', 'Units and measurements', 'Cancelled Reasons', 'Company Profiles',
+        'Display options', 'Email Senders', 'Followup Stages', 'Quote Confirmation & Expiry', 'A/B Tests',
+    ] },
+    { name: 'Users & Roles', icon: 'user', items: ['View Users', 'View Roles', 'Security'] },
+    { name: 'Customers', icon: 'users', items: ['Customer Categories'] },
+    { name: 'Drivers', icon: 'boxes', items: ['General', 'Driver Categories'] },
+    { name: 'Vehicle', icon: 'bus', items: ['Vehicle Types', 'Vehicle Type Groups', 'Vehicle Stay Rules', 'Passengers/Luggage', 'Cargo Manifests', 'Base Locations'] },
+    { name: 'Products', icon: 'cart', items: ['Categories', 'Products'] },
+    { name: 'Pricing rules', icon: 'wallet', items: ['Calendar Adjustments', 'Regional Adjustments', 'Fixed Routes', 'Journey Types', 'Custom Price Rates'] },
+    { name: 'Scheduled Routes', icon: 'map', items: ['Manage Routes', 'Categories', 'Locations'] },
+    { name: 'Events', icon: 'calendar', items: ['Event Types'] },
+    { name: 'Financial', icon: 'credit-card', items: ['Invoice Setup', 'Tax Rates', 'Bank Accounts', 'Custom Payment Methods', 'Sales Pipeline', 'Online payment providers', 'Coupon Codes'] },
+    { name: 'Templates', icon: 'monitor', items: [
+        { sub: 'Emails', items: [
+            'Unpriced Quote', 'Priced Quote', 'Customer Statement', 'Driver Quotation', 'Driver Quotation (Unconfirmed)',
+            'Driver Job Sheet', 'Daily Job Sheet', 'Driver Details', 'Invoice Email', 'Receipt Email', 'Manifest Email', 'Transport',
+        ] },
+        'Terms & Conditions (Supplier)', 'Terms & Conditions (Customer)', 'Triggered Emails',
+        'Quote Form Confirmation', 'Frequent Templates', 'Automatic Quote Notes', 'File Attachments', 'Tags', 'FAQs',
+    ] },
+    { name: 'Scheduled Emails', icon: 'clock', link: true, items: [] },
+    { name: 'Integrations', icon: 'zap', items: [
+        'Quote Form', 'AI Power Pack', 'Live chat', 'Hire A Bus', 'Zapier (500+ Apps)', 'Phone and SMS',
+        'Google Calendar', 'Newsletters', 'SendGrid', 'Advertising', 'Developers',
+    ] },
+];
+
+// Lucide-style icon bodies used by the Settings sidebar (same glyphs as the real site).
+const SETTINGS_ICON_BODY = {
+    settings: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+    user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
+    boxes: '<path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/>',
+    bus: '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+    cart: '<path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"/><path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"/><circle cx="18" cy="20" r="2"/><circle cx="8" cy="20" r="2"/>',
+    wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+    map: '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
+    calendar: '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/>',
+    'credit-card': '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/>',
+    monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    'arrow-left': '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+};
+function settingsIconSvg(name) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SETTINGS_ICON_BODY[name] || ''}</svg>`;
+}
+const SETTINGS_BUILT = [
+    'Company Details', 'Units and measurements', 'Cancelled Reasons', 'Company Profiles', 'Display options',
+    'Email Senders', 'Followup Stages', 'Quote Confirmation & Expiry', 'A/B Tests',
+];
+
 const TILE_ORDER = [
     'quotes', 'day_sales', 'weekly_sales', 'month_sales', 'unallocated',
     'unconfirmed', 'jobs_today', 'jobs_tomorrow', 'unpaid', 'part_paid',
@@ -83,7 +293,7 @@ const SIDEBAR_ITEMS = [
             { label: 'Conversion Rates', target: 'report_conversion' }, { label: 'Volume & Passengers', target: 'report_volume' }, { label: 'Sales Pipeline', target: 'report_pipeline' },
             { label: 'Order Graphs', target: 'report_graphs' }, { label: 'Regional', target: 'report_regional' }, { label: 'Traffic Source', target: 'report_traffic' },
             { heading: 'Operations' },
-            { label: 'Driver Scorecard', target: 'report_scorecard' }, { label: 'Driver Coverage', target: 'report_coverage' }, { label: 'Driver Allocation', target: 'report_allocation' },
+            { label: 'Driver Scorecard' }, { label: 'Driver Coverage' }, { label: 'Driver Allocation' },
             { label: 'Change Requests' }, { label: 'Audit Log' }, { label: 'Feedback' }, { label: 'Emails' },
             { label: 'Email Delivery' },
             { heading: 'Finance' },
@@ -123,6 +333,51 @@ export class TransportersShell extends Component {
         this.state = useState({
             activePage: 'dashboard',
             isLoading: true,
+            settingsSection: 'Company Details',
+            settingsActiveKey: 'General>Company Details',
+            settingsItems: SETTINGS_GROUPS,
+            settingsOpenGroups: { General: true },
+            company: { id: false, name: '', country_id: false, logo: '', dirty: false, saving: false, message: '' },
+            countries: [],
+            dropdownLists: { currencies: [], timezones: [] },
+            settingsEditId: null,
+            displayAdvanced: false,
+            displayPreviewMsg: '',
+            dragKey: null,
+            settingsSectionError: '',
+            stageDraft: null,
+            ts: {},
+            cancelReasons: [],
+            companyProfiles: [],
+            followupStages: [],
+            abTests: [],
+            settingsUsers: [],
+            settingsUsersQuery: '',
+            userGroups: [],
+            internalGroupId: 0,
+            usersPage: 0,
+            usersPageSize: 10,
+            usersSort: { key: 'name', dir: 1 },
+            userDraft: null,
+            userMsg: '',
+            securityPolicy: { require2fa: 'none', strongPassword: false, minPwd: 12 },
+            securityMsg: '',
+            securityStats: { totp: {}, logins: {} },
+            securityFailed: [],
+            custCats: [],
+            custCatQuery: '',
+            custCatSize: 10,
+            custCatPage: 0,
+            custCatSort: { key: 'name', dir: 1 },
+            custCatDraft: null,
+            custCatMsg: '',
+            driverCats: [],
+            driverCatQuery: '',
+            driverCatSize: 10,
+            driverCatPage: 0,
+            driverCatSort: { key: 'name', dir: 1 },
+            driverCatDraft: null,
+            driverCatMsg: '',
             expandedGroups: {},
             placeholderLabel: '',
             showUserMenu: false,
@@ -321,7 +576,63 @@ export class TransportersShell extends Component {
     }
 
     get appClass() {
-        return this.state.theme === 'dark' ? 'tp_app tp_theme_dark' : 'tp_app';
+        const base = this.state.theme === 'dark' ? 'tp_app tp_theme_dark' : 'tp_app';
+        return this.state.activePage === 'settings' ? base + ' tp_app_settings_full' : base;
+    }
+
+    // Sidebar tree for the Settings page: groups, their items, and the Emails sub-group.
+    get settingsNav() {
+        const open = this.state.settingsOpenGroups || {};
+        return SETTINGS_GROUPS.map((g) => {
+            const leaf = (label) => ({ label, key: `${g.name}>${label}`, built: SETTINGS_BUILT.includes(label), group: g.name });
+            return {
+                name: g.name,
+                icon: markup(settingsIconSvg(g.icon)),
+                link: !!g.link,
+                linkKey: `${g.name}>${g.name}`,
+                open: !!open[g.name],
+                entries: g.items.map((it) => {
+                    if (typeof it === 'string') return { key: `${g.name}>${it}`, isSub: false, ...leaf(it) };
+                    const subKey = `${g.name}>${it.sub}`;
+                    return { key: subKey, isSub: true, label: it.sub, open: !!open[subKey], subs: it.items.map(leaf) };
+                }),
+            };
+        });
+    }
+
+    toggleSettingsGroup(name) {
+        this.state.settingsOpenGroups = { ...this.state.settingsOpenGroups, [name]: !this.state.settingsOpenGroups[name] };
+    }
+
+    // Top-level click: a link-style group (Scheduled Emails) opens its page, others expand/collapse.
+    clickSettingsGroup(g) {
+        if (g.link) this.setSettingsSection(g.name, g.name);
+        else this.toggleSettingsGroup(g.name);
+    }
+
+    settingsIcon(name) { return markup(settingsIconSvg(name)); }
+
+    // Country list as on the real site; each entry is linked to the matching Odoo country by ISO code.
+    get tsCountries() {
+        const idByCode = {};
+        (this.state.countries || []).forEach((c) => { idByCode[c.code] = c.id; });
+        return TS_COUNTRY_LIST
+            .filter(([code]) => idByCode[code])
+            .map(([code, name]) => ({ id: idByCode[code], name }));
+    }
+
+    get tsLists() {
+        return { currencies: TS_CURRENCY_LIST, timezones: TS_TIMEZONE_LIST, languages: TS_LANGUAGES, countries: this.tsCountries };
+    }
+
+    get detailsDirty() {
+        return this.state.company.dirty || this.state.ts.dirty;
+    }
+
+    async saveCompanyDetails() {
+        // Settings first: writing res.company makes Odoo reload the page, which would cut off a later write.
+        if (this.state.ts.dirty) await this.saveTransporterSettings();
+        if (this.state.company.dirty) await this.saveCompany();
     }
 
     onLogout() {
@@ -352,7 +663,787 @@ export class TransportersShell extends Component {
         this.state.custHover = null;
         this.state.custWeekHover = null;
         this.state.activePage = key;
+        if (key === 'settings') {
+            await this.loadCompanySettings();
+            return;
+        }
         await this.loadPage(key);
+    }
+
+    async loadCompanySettings() {
+        const [me] = await this.orm.read('res.users', [this.user.userId], ['company_id']);
+        const companyId = me.company_id[0];
+        const [co] = await this.orm.read('res.company', [companyId], ['name', 'country_id', 'logo']);
+        this.state.company = {
+            id: companyId,
+            name: co.name || '',
+            country_id: co.country_id ? co.country_id[0] : false,
+            logo: co.logo || '',
+            dirty: false,
+            saving: false,
+            message: '',
+        };
+        if (!this.state.countries.length) {
+            this.state.countries = await this.orm.searchRead('res.country', [], ['id', 'name', 'code'], { order: 'name' });
+        }
+        await this.loadTransporterSettings();
+        this.state.isLoading = false;
+    }
+
+    async loadTransporterSettings() {
+        const id = await this.orm.call('transporters.settings', 'get_current_id', []);
+        const [rec] = await this.orm.read('transporters.settings', [id], TS_FIELDS);
+        this.state.ts = { ...rec, dirty: false, saving: false, message: '' };
+        this.state.dropdownLists = await this.orm.call('transporters.settings', 'get_dropdown_lists', []);
+        await this.loadSettingsLists();
+    }
+
+    async loadSettingsLists() {
+        const order = { order: 'sequence, id' };
+        this.state.cancelReasons = await this.orm.searchRead('transporters.cancel.reason', [], ['name', 'sequence'], order);
+        this.state.companyProfiles = await this.orm.searchRead('transporters.company.profile', [], ['name', 'email', 'phone', 'address'], { order: 'id' });
+        this.state.followupStages = await this.orm.searchRead(FU_MODEL, [], FU_FIELDS, order);
+        this.state.abTests = await this.orm.searchRead('transporters.ab.test', [], ['name', 'description', 'active'], { order: 'id' });
+        const tGroups = await this.orm.searchRead('res.groups', [['category_id.name', 'ilike', 'Transporters']], ['name'], { order: 'id' });
+        const adminRef = await this.orm.searchRead('ir.model.data', [['module', '=', 'base'], ['name', '=', 'group_system']], ['res_id']);
+        const adminId = adminRef.length ? adminRef[0].res_id : 0;
+        const internalRef = await this.orm.searchRead('ir.model.data', [['module', '=', 'base'], ['name', '=', 'group_user']], ['res_id']);
+        this.state.internalGroupId = internalRef.length ? internalRef[0].res_id : 0;
+        const users = await this.orm.searchRead('res.users', [['share', '=', false]], ['name', 'login', 'login_date', 'create_date', 'groups_id'], { order: 'name' });
+        this.state.userGroups = tGroups;
+        this.state.settingsUsers = users.map((u) => ({
+            id: u.id,
+            name: u.name,
+            login: u.login,
+            login_date: u.login_date,
+            create_date: u.create_date,
+            groupIds: u.groups_id,
+            tGroups: tGroups.filter((g) => u.groups_id.includes(g.id)).map((g) => g.name),
+            isAdmin: u.groups_id.includes(adminId),
+            groupCount: u.groups_id.length,
+        }));
+        await this.loadSecurityData();
+    }
+
+    // Real data behind the Security page: 2FA devices (auth_totp), login log (res.users.log) and the saved policy.
+    async loadSecurityData() {
+        const since = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19);
+        const [devices, logs, params, failed] = await Promise.all([
+            this.orm.searchRead('auth_totp.device', [], ['user_id']),
+            this.orm.searchRead('res.users.log', [['create_date', '>=', since]], ['create_uid']),
+            this.orm.searchRead('ir.config_parameter', [['key', 'in', Object.values(SEC_PARAM)]], ['key', 'value']),
+            this.orm.searchRead('transporters.failed.login', [], ['login', 'reason', 'ip', 'create_date'], { order: 'create_date desc, id desc', limit: 50 }),
+        ]);
+        this.state.securityFailed = failed;
+        this.state.custCats = await this.orm.searchRead('res.partner.category', [], ['name', 'create_date'], { order: 'name' });
+        this.state.driverCats = await this.orm.searchRead('transporters.driver.category', [], ['name', 'create_date'], { order: 'name' });
+        const val = (key, fallback) => {
+            const row = params.find((p) => p.key === key);
+            return row ? row.value : fallback;
+        };
+        const totp = {};
+        devices.forEach((d) => { if (d.user_id) totp[d.user_id[0]] = true; });
+        const logins = {};
+        logs.forEach((l) => { if (l.create_uid) logins[l.create_uid[0]] = (logins[l.create_uid[0]] || 0) + 1; });
+        this.state.securityStats = { totp, logins };
+        this.state.securityPolicy = {
+            require2fa: val(SEC_PARAM.require2fa, 'none'),
+            strongPassword: val(SEC_PARAM.strongPassword, '0') === '1',
+            minPwd: Number(val(SEC_PARAM.minPwd, '12')) || 12,
+        };
+    }
+
+    // Cards sorted by risk, highest first, as on the real Security page. The score is this app's own
+    // weighting of the real facts above (no 2FA, super-admin without 2FA); it is not the real site's formula.
+    get securityCards() {
+        const stats = this.state.securityStats;
+        const cards = this.state.settingsUsers.map((u) => {
+            const has2fa = !!(stats && stats.totp[u.id]);
+            const flags = [];
+            let risk = 0;
+            if (!has2fa) {
+                if (u.isAdmin) { flags.push({ cls: 'critical', label: 'Super-admin without 2FA' }); risk += 100; }
+                flags.push({ cls: 'high', label: 'No 2FA enrolled' });
+                risk += 40;
+            }
+            return { ...u, has2fa, flags, risk, logins: (stats && stats.logins[u.id]) || 0 };
+        });
+        return cards.sort((a, b) => b.risk - a.risk || a.name.localeCompare(b.name));
+    }
+
+    get settingsRoles() {
+        return SETTINGS_ROLES;
+    }
+
+    get filteredSettingsUsers() {
+        const q = (this.state.settingsUsersQuery || '').trim().toLowerCase();
+        let rows = this.state.settingsUsers;
+        if (q) rows = rows.filter((u) => `${u.name} ${u.login}`.toLowerCase().includes(q));
+        const { key, dir } = this.state.usersSort;
+        return [...rows].sort((a, b) => {
+            const av = key === 'login_date' ? (a.login_date || '') : (a[key] || '').toString().toLowerCase();
+            const bv = key === 'login_date' ? (b.login_date || '') : (b[key] || '').toString().toLowerCase();
+            return av < bv ? -dir : av > bv ? dir : 0;
+        });
+    }
+
+    get usersPageCount() {
+        return Math.max(1, Math.ceil(this.filteredSettingsUsers.length / this.state.usersPageSize));
+    }
+
+    get usersPageRows() {
+        const start = this.state.usersPage * this.state.usersPageSize;
+        return this.filteredSettingsUsers.slice(start, start + this.state.usersPageSize);
+    }
+
+    get usersPageNumbers() {
+        return Array.from({ length: this.usersPageCount }, (_, i) => i);
+    }
+
+    get usersInfo() {
+        const total = this.filteredSettingsUsers.length;
+        if (!total) return 'Showing 0 to 0 of 0 entries';
+        const start = this.state.usersPage * this.state.usersPageSize + 1;
+        const end = Math.min(total, start + this.state.usersPageSize - 1);
+        return `Showing ${start} to ${end} of ${total} entries`;
+    }
+
+    setUsersQuery(value) {
+        this.state.settingsUsersQuery = value;
+        this.state.usersPage = 0;
+    }
+
+    setUsersPageSize(value) {
+        this.state.usersPageSize = parseInt(value, 10) || 10;
+        this.state.usersPage = 0;
+    }
+
+    setUsersPage(p) {
+        this.state.usersPage = Math.min(Math.max(0, p), this.usersPageCount - 1);
+    }
+
+    sortUsers(key) {
+        const cur = this.state.usersSort;
+        this.state.usersSort = { key, dir: cur.key === key ? -cur.dir : 1 };
+    }
+
+    openNewUser() {
+        this.state.userDraft = { id: null, first: '', last: '', email: '', password: '', password2: '', group: 0 };
+        this.state.userMsg = '';
+    }
+
+    editUser(u) {
+        const parts = (u.name || '').trim().split(/\s+/);
+        const group = this.state.userGroups.find((g) => u.groupIds.includes(g.id));
+        this.state.userDraft = {
+            id: u.id,
+            first: parts[0] || '',
+            last: parts.slice(1).join(' '),
+            email: u.login,
+            password: '',
+            password2: '',
+            group: group ? group.id : 0,
+        };
+        this.state.userMsg = '';
+    }
+
+    setUserDraft(field, value) {
+        this.state.userDraft = { ...this.state.userDraft, [field]: value };
+    }
+
+    closeUserDraft() {
+        this.state.userDraft = null;
+        this.state.userMsg = '';
+    }
+
+    async saveUserDraft() {
+        const d = this.state.userDraft;
+        const email = (d.email || '').trim();
+        if (!email) {
+            this.state.userMsg = 'Email address is required.';
+            return;
+        }
+        if (!d.id && !d.password) {
+            this.state.userMsg = 'Password is required.';
+            return;
+        }
+        if (d.password && d.password !== d.password2) {
+            this.state.userMsg = 'Passwords do not match.';
+            return;
+        }
+        const name = `${d.first} ${d.last}`.trim() || email;
+        const groupOps = this.state.userGroups.map((g) => (g.id === Number(d.group) ? [4, g.id] : [3, g.id]));
+        if (this.state.internalGroupId) groupOps.push([4, this.state.internalGroupId]);
+        try {
+            if (d.id) {
+                const vals = { name, login: email, email, groups_id: groupOps };
+                if (d.password) vals.password = d.password;
+                await this.orm.write('res.users', [d.id], vals);
+            } else {
+                const vals = { name, login: email, email, password: d.password, groups_id: groupOps.filter((op) => op[0] === 4) };
+                await this.orm.create('res.users', [vals]);
+            }
+            this.state.userDraft = null;
+            this.state.userMsg = '';
+            await this.loadSettingsLists();
+        } catch (err) {
+            this.state.userMsg = 'Could not save the user: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    async deleteUser(u) {
+        if (!window.confirm(`Delete user ${u.name}? This cannot be undone. If the user is linked to an employee or other records, they will be archived instead.`)) return;
+        try {
+            await this.orm.unlink('res.users', [u.id]);
+            this.state.settingsSectionError = '';
+            await this.loadSettingsLists();
+        } catch (err) {
+            const detail = err.data?.message || err.message || '';
+            const linked = /foreign key|violates|still referenced/i.test(JSON.stringify(err.data || {}));
+            if (linked) {
+                // Linked to an employee or other records: archive instead of deleting.
+                try {
+                    await this.orm.write('res.users', [u.id], { active: false });
+                    this.state.settingsSectionError = `${u.name} is linked to an employee or other records, so the user was archived instead of deleted.`;
+                    await this.loadSettingsLists();
+                } catch (archiveErr) {
+                    this.state.settingsSectionError = `Could not archive ${u.name}: ${archiveErr.data?.message || archiveErr.message || 'unknown error'}`;
+                }
+            } else {
+                this.state.settingsSectionError = `Could not delete ${u.name}: ${detail || 'unknown error'}`;
+            }
+        }
+    }
+
+    openUserEditFromSecurity(u) {
+        this.setSettingsSection('View Users', 'Users & Roles');
+        this.editUser(u);
+    }
+
+    // Customer Categories: the core partner tags (res.partner.category) that customers are filtered by.
+    get custCatFiltered() {
+        const q = (this.state.custCatQuery || '').trim().toLowerCase();
+        const { key, dir } = this.state.custCatSort;
+        const rows = this.state.custCats.filter((c) => !q || c.name.toLowerCase().includes(q));
+        return [...rows].sort((a, b) => {
+            const av = key === 'create_date' ? (a.create_date || '') : a.name.toLowerCase();
+            const bv = key === 'create_date' ? (b.create_date || '') : b.name.toLowerCase();
+            return av < bv ? -dir : av > bv ? dir : 0;
+        });
+    }
+
+    get custCatPageCount() {
+        return Math.max(1, Math.ceil(this.custCatFiltered.length / this.state.custCatSize));
+    }
+
+    get custCatPageNumbers() {
+        return [...Array(this.custCatPageCount).keys()];
+    }
+
+    get custCatRows() {
+        const start = this.state.custCatPage * this.state.custCatSize;
+        return this.custCatFiltered.slice(start, start + this.state.custCatSize);
+    }
+
+    get custCatInfo() {
+        const n = this.custCatFiltered.length;
+        if (!n) return 'Showing 0 to 0 of 0 entries';
+        const start = this.state.custCatPage * this.state.custCatSize + 1;
+        const end = Math.min(n, start + this.state.custCatSize - 1);
+        return `Showing ${start} to ${end} of ${n} entries`;
+    }
+
+    setCustCatQuery(v) { this.state.custCatQuery = v; this.state.custCatPage = 0; }
+
+    setCustCatSize(v) { this.state.custCatSize = Number(v) || 10; this.state.custCatPage = 0; }
+
+    setCustCatPage(p) {
+        this.state.custCatPage = Math.min(Math.max(0, p), this.custCatPageCount - 1);
+    }
+
+    sortCustCats(key) {
+        const cur = this.state.custCatSort;
+        this.state.custCatSort = cur.key === key ? { key, dir: -cur.dir } : { key, dir: 1 };
+    }
+
+    openNewCustCat() { this.state.custCatDraft = { id: 0, name: '' }; this.state.custCatMsg = ''; }
+
+    editCustCat(c) { this.state.custCatDraft = { id: c.id, name: c.name }; this.state.custCatMsg = ''; }
+
+    closeCustCatDraft() { this.state.custCatDraft = null; this.state.custCatMsg = ''; }
+
+    setCustCatName(v) { this.state.custCatDraft = { ...this.state.custCatDraft, name: v }; }
+
+    async saveCustCatDraft() {
+        const d = this.state.custCatDraft;
+        const name = (d.name || '').trim();
+        if (!name) { this.state.custCatMsg = 'Enter a category name.'; return; }
+        try {
+            if (d.id) await this.orm.write('res.partner.category', [d.id], { name });
+            else await this.orm.create('res.partner.category', [{ name }]);
+            this.state.custCatDraft = null;
+            this.state.custCatMsg = '';
+            await this.loadSettingsLists();
+        } catch (err) {
+            this.state.custCatMsg = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    async deleteCustCat(c) {
+        if (!window.confirm(`Delete customer category ${c.name}?`)) return;
+        try {
+            await this.orm.unlink('res.partner.category', [c.id]);
+            await this.loadSettingsLists();
+        } catch (err) {
+            this.state.settingsSectionError = 'Could not delete the category: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    // Driver Categories: transporters.driver.category records, listed the same way as Customer Categories.
+    get driverCatFiltered() {
+        const q = (this.state.driverCatQuery || '').trim().toLowerCase();
+        const { key, dir } = this.state.driverCatSort;
+        const rows = this.state.driverCats.filter((c) => !q || c.name.toLowerCase().includes(q));
+        return [...rows].sort((a, b) => {
+            const av = key === 'create_date' ? (a.create_date || '') : a.name.toLowerCase();
+            const bv = key === 'create_date' ? (b.create_date || '') : b.name.toLowerCase();
+            return av < bv ? -dir : av > bv ? dir : 0;
+        });
+    }
+
+    get driverCatPageCount() {
+        return Math.max(1, Math.ceil(this.driverCatFiltered.length / this.state.driverCatSize));
+    }
+
+    get driverCatPageNumbers() {
+        return [...Array(this.driverCatPageCount).keys()];
+    }
+
+    get driverCatRows() {
+        const start = this.state.driverCatPage * this.state.driverCatSize;
+        return this.driverCatFiltered.slice(start, start + this.state.driverCatSize);
+    }
+
+    get driverCatInfo() {
+        const n = this.driverCatFiltered.length;
+        if (!n) return 'Showing 0 to 0 of 0 entries';
+        const start = this.state.driverCatPage * this.state.driverCatSize + 1;
+        const end = Math.min(n, start + this.state.driverCatSize - 1);
+        return `Showing ${start} to ${end} of ${n} entries`;
+    }
+
+    setDriverCatQuery(v) { this.state.driverCatQuery = v; this.state.driverCatPage = 0; }
+
+    setDriverCatSize(v) { this.state.driverCatSize = Number(v) || 10; this.state.driverCatPage = 0; }
+
+    setDriverCatPage(p) {
+        this.state.driverCatPage = Math.min(Math.max(0, p), this.driverCatPageCount - 1);
+    }
+
+    sortDriverCats(key) {
+        const cur = this.state.driverCatSort;
+        this.state.driverCatSort = cur.key === key ? { key, dir: -cur.dir } : { key, dir: 1 };
+    }
+
+    openNewDriverCat() { this.state.driverCatDraft = { id: 0, name: '', icon: false }; this.state.driverCatMsg = ''; }
+
+    async editDriverCat(c) {
+        const [rec] = await this.orm.read('transporters.driver.category', [c.id], ['name', 'icon']);
+        this.state.driverCatDraft = { id: c.id, name: rec.name, icon: rec.icon || false };
+        this.state.driverCatMsg = '';
+    }
+
+    closeDriverCatDraft() { this.state.driverCatDraft = null; this.state.driverCatMsg = ''; }
+
+    setDriverCatName(v) { this.state.driverCatDraft = { ...this.state.driverCatDraft, name: v }; }
+
+    // Reads the chosen image as base64 so it can be stored on the record.
+    onDriverCatIconChange(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+            this.state.driverCatMsg = 'Choose an image under 2 MB.';
+            ev.target.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const base64 = String(reader.result).split(',')[1] || false;
+            this.state.driverCatDraft = { ...this.state.driverCatDraft, icon: base64 };
+            this.state.driverCatMsg = '';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async saveDriverCatDraft() {
+        const d = this.state.driverCatDraft;
+        const name = (d.name || '').trim();
+        if (!name) { this.state.driverCatMsg = 'Enter a category name.'; return; }
+        const vals = { name, icon: d.icon || false };
+        try {
+            if (d.id) await this.orm.write('transporters.driver.category', [d.id], vals);
+            else await this.orm.create('transporters.driver.category', [vals]);
+            this.state.driverCatDraft = null;
+            this.state.driverCatMsg = '';
+            await this.loadSettingsLists();
+        } catch (err) {
+            this.state.driverCatMsg = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    async deleteDriverCat(c) {
+        if (!window.confirm(`Delete driver category ${c.name}?`)) return;
+        try {
+            await this.orm.unlink('transporters.driver.category', [c.id]);
+            await this.loadSettingsLists();
+        } catch (err) {
+            this.state.settingsSectionError = 'Could not delete the category: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    // Many2one values come back as [id, name]; this returns the id either way.
+    tsId(field) {
+        const v = this.state.ts[field];
+        return Array.isArray(v) ? v[0] : (v || 0);
+    }
+
+    failedReason(r) {
+        const labels = { bad_password: 'Bad password', unknown_user: 'Unknown login', empty_password: 'No password entered' };
+        return labels[r] || r || '';
+    }
+
+    secRoles(u) {
+        if (u.isAdmin) return 'Administrator';
+        return u.tGroups.length ? u.tGroups[0] : 'No role';
+    }
+
+    secDate(dt) {
+        if (!dt) return '—';
+        const d = new Date(dt.replace(' ', 'T') + 'Z');
+        return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    setSecurityPolicy(field, value) {
+        this.state.securityPolicy = { ...this.state.securityPolicy, [field]: value };
+        this.state.securityMsg = '';
+    }
+
+    async saveSecurityPolicy() {
+        const p = this.state.securityPolicy;
+        try {
+            await this.orm.call('ir.config_parameter', 'set_param', [SEC_PARAM.require2fa, p.require2fa]);
+            await this.orm.call('ir.config_parameter', 'set_param', [SEC_PARAM.strongPassword, p.strongPassword ? '1' : '0']);
+            await this.orm.call('ir.config_parameter', 'set_param', [SEC_PARAM.minPwd, String(p.minPwd)]);
+            this.state.securityMsg = 'Policy saved.';
+        } catch (err) {
+            this.state.securityMsg = 'Could not save the policy: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    formatLastLogin(dt) {
+        if (!dt) return 'Never';
+        const d = new Date(dt.replace(' ', 'T') + 'Z');
+        const date = d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+        const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+        return `${date} ${time}`;
+    }
+
+    setSettingsSection(item, group) {
+        this.state.settingsSection = item;
+        this.state.settingsActiveKey = `${group}>${item}`;
+        this.state.settingsEditId = null;
+        this.state.settingsSectionError = '';
+        this.state.stageDraft = null;
+    }
+
+    dragSettingsStart(model, id, ev) {
+        this.state.dragKey = { model, id };
+        if (ev && ev.dataTransfer) {
+            ev.dataTransfer.effectAllowed = 'move';
+            ev.dataTransfer.setData('text/plain', String(id));
+        }
+    }
+
+    dragSettingsOver(model, ev) {
+        if (this.state.dragKey && this.state.dragKey.model === model) {
+            ev.preventDefault();
+            ev.dataTransfer.dropEffect = 'move';
+        }
+    }
+
+    async dragSettingsDrop(model, targetId, ev) {
+        if (ev) ev.preventDefault();
+        const src = this.state.dragKey;
+        this.state.dragKey = null;
+        if (!src || src.model !== model || src.id === targetId) return;
+        const listKey = model === 'transporters.cancel.reason' ? 'cancelReasons' : 'followupStages';
+        const list = [...this.state[listKey]];
+        const from = list.findIndex((r) => r.id === src.id);
+        const to = list.findIndex((r) => r.id === targetId);
+        if (from < 0 || to < 0) return;
+        const [moved] = list.splice(from, 1);
+        list.splice(to, 0, moved);
+        const ordered = list.map((r, i) => ({ ...r, sequence: (i + 1) * 10 }));
+        this.state[listKey] = ordered;
+        try {
+            for (const r of ordered) {
+                await this.orm.write(model, [r.id], { sequence: r.sequence });
+            }
+        } catch (err) {
+            await this.loadSettingsLists();
+            this.state.settingsSectionError = 'Could not save the new order: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    get fu() {
+        return {
+            status: FU_STATUS, lead: FU_LEAD, price: FU_PRICE, priceOp: FU_PRICE_OP, balance: FU_BALANCE,
+            driver: FU_DRIVER, sent: FU_SENT, dayOps: FU_DAY_OPS, travelOps: FU_TRAVEL_OPS,
+        };
+    }
+
+    newStageDraft() {
+        const next = (this.state.followupStages.reduce((m, s) => Math.max(m, s.sequence || 0), 0) || 0) + 10;
+        const draft = {
+            id: false, name: '', sequence: next, active: true,
+            status_unopened: false, status_quote: false, status_priced: false,
+            status_reserved: false, status_confirmed: false, status_completed: false,
+            lead_stages: '', tag_names: '', tag_mode: 'any',
+            price_filter: 'any', price_op: false, price_value: 0,
+            balance_filter: 'any', driver_filter: 'any', driver_sent_filter: 'any',
+            received_op: false, received_value: 0, received_value_to: 0,
+            priced_op: false, priced_value: 0, priced_value_to: 0,
+            travel_op: false, travel_value: 0, travel_value_to: 0,
+            message: '',
+        };
+        return draft;
+    }
+
+    openStageEditor(stage) {
+        this.state.stageDraft = stage ? { ...stage, message: '' } : this.newStageDraft();
+    }
+
+    closeStageEditor() {
+        this.state.stageDraft = null;
+    }
+
+    setStageDraft(field, value) {
+        this.state.stageDraft[field] = value;
+        this.state.stageDraft.message = '';
+    }
+
+    toggleStageLead(code, checked) {
+        const codes = (this.state.stageDraft.lead_stages || '').split(',').map((x) => x.trim()).filter(Boolean);
+        const next = checked ? [...new Set([...codes, code])] : codes.filter((c) => c !== code);
+        this.setStageDraft('lead_stages', FU_LEAD.map((l) => l[0]).filter((c) => next.includes(c)).join(','));
+    }
+
+    needsDayValue(op) {
+        return ['at_least', 'within', 'between'].includes(op);
+    }
+
+    needsDayValueTo(op) {
+        return op === 'between';
+    }
+
+    async saveStageDraft() {
+        const d = this.state.stageDraft;
+        if (!d.name || !d.name.trim()) {
+            d.message = 'Stage name is required.';
+            return;
+        }
+        const vals = {};
+        for (const f of FU_FIELDS) {
+            if (f === 'id') continue;
+            let v = d[f];
+            if (v === '') v = false;
+            vals[f] = v;
+        }
+        vals.name = d.name.trim();
+        try {
+            if (d.id) {
+                await this.orm.write(FU_MODEL, [d.id], vals);
+            } else {
+                await this.orm.create(FU_MODEL, [vals]);
+            }
+            this.state.stageDraft = null;
+            await this.loadSettingsLists();
+        } catch (err) {
+            d.message = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    async deleteStageFromEditor() {
+        const d = this.state.stageDraft;
+        if (!d || !d.id) return;
+        await this.orm.unlink(FU_MODEL, [d.id]);
+        this.state.stageDraft = null;
+        await this.loadSettingsLists();
+    }
+
+    stagePills(s) {
+        const pills = [];
+        const st = FU_STATUS.filter(([k]) => s[k]).map(([, label]) => label.toLowerCase());
+        if (st.length) pills.push('Status: ' + st.join(', '));
+        const leads = (s.lead_stages || '').split(',').map((x) => x.trim()).filter(Boolean);
+        if (leads.length) pills.push('Lead: ' + leads.join(', '));
+        const tags = (s.tag_names || '').split(',').map((x) => x.trim()).filter(Boolean);
+        if (tags.length) pills.push((s.tag_mode === 'all' ? 'All tags: ' : 'Tags: ') + tags.join(', '));
+        if (s.price_filter === 'has') pills.push('Has price');
+        else if (s.price_filter === 'none') pills.push('No price');
+        if (s.price_op) pills.push('Price ' + (s.price_op === 'over' ? 'over ' : 'under ') + s.price_value);
+        if (s.balance_filter === 'has') pills.push('Has balance');
+        else if (s.balance_filter === 'none') pills.push('No balance');
+        if (s.driver_filter === 'yes') pills.push('Driver assigned');
+        else if (s.driver_filter === 'no') pills.push('No driver');
+        if (s.driver_sent_filter === 'yes') pills.push('Driver details sent');
+        else if (s.driver_sent_filter === 'no') pills.push('Driver details not sent');
+        const timing = (prefix, op, v, v2) => {
+            if (!op) return null;
+            if (op === 'at_least') return prefix + ' ≥ ' + v + 'd';
+            if (op === 'within') return prefix + ' within ' + v + 'd';
+            if (op === 'between') return prefix + ' ' + v + '–' + v2 + 'd';
+            return prefix + ' ' + (FU_DAY_LABELS[op] || op);
+        };
+        const t1 = timing('Received', s.received_op, s.received_value, s.received_value_to);
+        const t2 = timing('Priced', s.priced_op, s.priced_value, s.priced_value_to);
+        const t3 = timing('Travel', s.travel_op, s.travel_value, s.travel_value_to);
+        for (const t of [t1, t2, t3]) if (t) pills.push(t);
+        return pills;
+    }
+
+    toggleSettingsEdit(id) {
+        this.state.settingsEditId = this.state.settingsEditId === id ? null : id;
+    }
+
+    toNum(value) {
+        const n = parseFloat(value);
+        return Number.isFinite(n) ? n : 0;
+    }
+
+    toInt(value) {
+        const n = parseInt(value, 10);
+        return Number.isFinite(n) ? n : 0;
+    }
+
+    setTs(field, value) {
+        this.state.ts[field] = value;
+        this.state.ts.dirty = true;
+        this.state.ts.message = '';
+    }
+
+    async saveTransporterSettings() {
+        const ts = this.state.ts;
+        ts.saving = true;
+        ts.message = '';
+        try {
+            const vals = {};
+            for (const f of TS_FIELDS) {
+                if (f !== 'id' && f !== 'company_id') vals[f] = Array.isArray(ts[f]) ? ts[f][0] : ts[f];
+            }
+            await this.orm.write('transporters.settings', [ts.id], vals);
+            ts.dirty = false;
+            ts.message = 'Saved.';
+        } catch (err) {
+            ts.message = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+        } finally {
+            ts.saving = false;
+        }
+    }
+
+    resetPublicColours() {
+        this.setTs('public_colour_background', '#ffffff');
+        this.setTs('public_colour_text', '#111827');
+        this.setTs('public_colour_titles', '#111827');
+        this.setTs('public_colour_borders', '#e5e7eb');
+        this.setTs('public_colour_buttons', '#2563eb');
+    }
+
+    toggleDisplayAdvanced() {
+        this.state.displayAdvanced = !this.state.displayAdvanced;
+    }
+
+    showDisplayPreview() {
+        this.state.displayPreviewMsg = 'Preview of the public order page is not available in this app yet. Save your colours and check the public quote form instead.';
+    }
+
+    async sendTestEmail() {
+        const ts = this.state.ts;
+        if (!ts.test_recipient) {
+            ts.message = 'Enter an address in "Send test to" first.';
+            return;
+        }
+        ts.message = 'Sending test email...';
+        try {
+            const ids = await this.orm.create('mail.mail', [{
+                subject: 'Transporters test email',
+                body_html: '<p>This is a test email from Transporters.</p>',
+                email_to: ts.test_recipient,
+                auto_delete: false,
+            }]);
+            await this.orm.call('mail.mail', 'send', [ids]);
+            ts.message = 'Test email sent to ' + ts.test_recipient + '.';
+        } catch (err) {
+            ts.message = 'Could not send test email: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    async addSettingsListItem(model, vals) {
+        await this.orm.create(model, [vals]);
+        await this.loadSettingsLists();
+    }
+
+    async updateSettingsListItem(model, id, field, value) {
+        await this.orm.write(model, [id], { [field]: value });
+        await this.loadSettingsLists();
+    }
+
+    async deleteSettingsListItem(model, id) {
+        await this.orm.unlink(model, [id]);
+        await this.loadSettingsLists();
+    }
+
+    onCompanyNameInput(ev) {
+        this.state.company.name = ev.target.value;
+        this.state.company.dirty = true;
+    }
+
+    onCompanyCountryChange(ev) {
+        this.state.company.country_id = ev.target.value ? parseInt(ev.target.value, 10) : false;
+        this.state.company.dirty = true;
+    }
+
+    onCompanyLogoChange(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const base64 = String(reader.result).split(',')[1] || '';
+            this.state.company.logo = base64;
+            this.state.company.dirty = true;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async saveCompany() {
+        const c = this.state.company;
+        if (!c.dirty) return;
+        if (!c.id || !c.name.trim()) {
+            c.message = 'Company name is required.';
+            return;
+        }
+        c.saving = true;
+        c.message = '';
+        try {
+            const vals = { name: c.name.trim(), country_id: c.country_id || false, logo: c.logo || false };
+            await this.orm.write('res.company', [c.id], vals);
+            c.dirty = false;
+            c.message = 'Saved.';
+        } catch (err) {
+            c.message = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+        } finally {
+            c.saving = false;
+        }
     }
 
     onSidebarTopClick(item) {
@@ -408,9 +1499,6 @@ export class TransportersShell extends Component {
         if (key === 'report_graphs') return this.fetchReportGraphs();
         if (key === 'report_regional') return this.fetchReportRegional();
         if (key === 'report_traffic') return this.fetchReportTraffic();
-        if (key === 'report_scorecard') return this.fetchReportScorecard();
-        if (key === 'report_coverage') return this.fetchReportCoverage();
-        if (key === 'report_allocation') return this.fetchReportAllocation();
         if (key === 'order_new') {
             if (!this.state.vehiclesRows.length) await this.fetchVehicles();
             if (!this.state.driversRows.length) await this.fetchDrivers();
@@ -902,7 +1990,7 @@ export class TransportersShell extends Component {
         }));
         if (!this.state.tFilter) {
             const n = new Date();
-            this.state.tFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), search: '', entries: 10, page: 1, groupBy: 'source', booked: 'any', preset: 'last30' };
+            this.state.tFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), search: '', entries: 10, page: 1, groupBy: 'source', booked: 'any', preset: '30' };
         }
     }
 
@@ -913,273 +2001,6 @@ export class TransportersShell extends Component {
     }
     setTSearch(ev) { this.setTFilter('search', ev.target.value); }
     setTEntries(ev) { this.setTFilter('entries', parseInt(ev.target.value, 10) || 10); }
-
-    // ── Reports > Driver Scorecard. Layout follows the real page; figures stay at zero until quote and allocation data is recorded. ──
-    async fetchReportScorecard() {
-        const drivers = await this.orm.searchRead('transporters.driver', [], ['name'], { limit: 500 });
-        this.state.scDrivers = drivers.map((d) => d.name).filter(Boolean);
-        if (!this.state.scFilter) {
-            const n = new Date();
-            this.state.scFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), preset: 'last30',
-                driver: '', vehicle: '', pickup: '', booked: 'any', priced: 'any', search: '', entries: 10, page: 1 };
-        }
-    }
-    setScFilter(key, val) { this.state.scFilter = { ...this.state.scFilter, [key]: val, ...(key === 'page' ? {} : { page: 1 }) }; }
-    setScSearch(ev) { this.setScFilter('search', ev.target.value); }
-    setScEntries(ev) { this.setScFilter('entries', parseInt(ev.target.value, 10) || 10); }
-    // Multi-select fields (Driver, Vehicle Type): chips show the picks, the list ticks them. Only one list is open at a time.
-    get scMultiFields() {
-        const f = this.state.scFilter;
-        const q = (this.state.scOpen && this.state.scQuery ? this.state.scQuery : '').toLowerCase();
-        const match = (list) => list.filter((x) => !q || String(x).toLowerCase().includes(q));
-        const drivers = this.state.scDrivers || [];
-        const vehicles = this.scVehicleOptions;
-        return [
-            { key: 'driver', label: 'Driver', sel: f.drivers || [], items: match(drivers) },
-            { key: 'vehicle', label: 'Vehicle Type', sel: f.vehicles || [], items: match(vehicles) },
-        ];
-    }
-    toggleScMulti(key) {
-        this.state.scQuery = '';
-        this.state.scOpen = this.state.scOpen === key ? null : key;
-    }
-    closeScMulti() { if (this.state.scOpen) this.state.scOpen = null; }
-    setScQuery(ev) { this.state.scQuery = ev.target.value; }
-    scToggleItem(key, item) {
-        const field = key === 'driver' ? 'drivers' : 'vehicles';
-        const cur = this.state.scFilter[field] || [];
-        this.setScFilter(field, cur.includes(item) ? cur.filter((x) => x !== item) : [...cur, item]);
-    }
-    scClearField(key) { this.setScFilter(key === 'driver' ? 'drivers' : 'vehicles', []); }
-
-    // ── Reports > Driver Coverage. Layout follows the real page; areas and drivers fill in once locations and allocations are recorded. ──
-    fetchReportCoverage() {
-        if (!this.state.cvFilter) {
-            const n = new Date();
-            this.state.cvFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 89)), to: this.isoDay(n),
-                vehicles: [], thin: '2', cred: 'alloc', entries: 10, search: '', page: 1 };
-            this.state.cvOpen = null;
-            this.state.cvQuery = '';
-        }
-    }
-    setCvFilter(key, val) { this.state.cvFilter = { ...this.state.cvFilter, [key]: val, ...(key === 'page' ? {} : { page: 1 }) }; }
-    setCvSearch(ev) { this.setCvFilter('search', ev.target.value); }
-    setCvEntries(ev) { this.setCvFilter('entries', parseInt(ev.target.value, 10) || 10); }
-    get cvRangeText() {
-        const f = this.state.cvFilter || {};
-        const fmt = (s) => {
-            const [y, m, d] = String(s || '').split('-').map(Number);
-            return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-        };
-        return `${fmt(f.from)} — ${fmt(f.to)}`;
-    }
-    get cvVehicleItems() {
-        const q = (this.state.cvOpen === 'vehicle' && this.state.cvQuery ? this.state.cvQuery : '').toLowerCase();
-        return this.scVehicleOptions.filter((x) => !q || x.toLowerCase().includes(q));
-    }
-    toggleCvVehicle() {
-        this.state.cvPicker = null;
-        this.state.cvQuery = '';
-        this.state.cvOpen = this.state.cvOpen === 'vehicle' ? null : 'vehicle';
-    }
-    closeCvMulti() { if (this.state.cvOpen) this.state.cvOpen = null; }
-    setCvQuery(ev) { this.state.cvQuery = ev.target.value; }
-    cvToggleVehicle(item) {
-        const cur = this.state.cvFilter.vehicles || [];
-        this.setCvFilter('vehicles', cur.includes(item) ? cur.filter((x) => x !== item) : [...cur, item]);
-    }
-    cvClearVehicles() { this.setCvFilter('vehicles', []); }
-    // No area or driver data exists yet, so every figure is zero. Replace these with real aggregates later.
-    get cvTotals() { return { holes: 0, thin: 0, cells: 0, types: this.cvTypes.length, available: 0 }; }
-    // Vehicle types shown as matrix columns: the selected ones in list order, or all of them when none is selected.
-    get cvTypes() {
-        const sel = (this.state.cvFilter && this.state.cvFilter.vehicles) || [];
-        const all = this.scVehicleOptions;
-        return sel.length ? all.filter((v) => sel.includes(v)) : all;
-    }
-    get scVehicleOptions() { return ['Saloon car', 'Executive car', 'MPV / People carrier', 'Minibus', 'Coach']; }
-    get scRangeText() {
-        const f = this.state.scFilter || {};
-        const fmt = (s) => {
-            const [y, m, d] = String(s || '').split('-').map(Number);
-            return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-        };
-        return `${fmt(f.from)} — ${fmt(f.to)}`;
-    }
-    // No driver rows exist yet, so every figure is zero. Replace these with real aggregates when quotes and allocations are recorded.
-    get scTotals() {
-        return { drivers: 0, allocations: 0, spend: 0, avgAlloc: 0, confirm: 0, cancel: 0, changeReq: 0, quotes: 0, replied: 0, replyRate: 0, winRate: 0, wins: 0 };
-    }
-    get scPickerText() {
-        const p = this.state.scPicker;
-        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
-        return { start: f(p && p.start), end: f(p && p.end) };
-    }
-    get scCalendars() { return this.buildCalendars(this.state.scPicker); }
-    toggleSCPicker() {
-        if (this.state.scPicker) { this.state.scPicker = null; return; }
-        const f = this.state.scFilter;
-        const start = this.rParse(f.from);
-        const end = this.rParse(f.to);
-        this.state.scPicker = { start, end, preset: f.preset || 'custom', pick: 'start', view: new Date(end.getFullYear(), end.getMonth(), 1) };
-    }
-    closeSCPicker() { this.state.scPicker = null; }
-    applySCPicker() {
-        const p = this.state.scPicker;
-        if (!p) return;
-        this.state.scFilter = { ...this.state.scFilter, from: this.ymd(p.start), to: this.ymd(p.end), preset: p.preset, page: 1 };
-        this.state.scPicker = null;
-    }
-    pickSCPreset(key) {
-        const p = this.state.scPicker;
-        if (!p) return;
-        if (key === 'custom') { p.preset = 'custom'; return; }
-        const r = this.tPresetDates(key);
-        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
-        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
-    }
-    pickSCDay(d) {
-        const p = this.state.scPicker;
-        if (!p) return;
-        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
-        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
-        else { p.end = d; p.pick = 'start'; }
-        p.preset = 'custom';
-    }
-    shiftSCView(n) {
-        const p = this.state.scPicker;
-        if (!p) return;
-        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
-    }
-
-    // ── Driver Coverage date range: same picker as Scorecard, applied to cvFilter ──
-    get cvPickerText() {
-        const p = this.state.cvPicker;
-        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
-        return { start: f(p && p.start), end: f(p && p.end) };
-    }
-    get cvCalendars() { return this.buildCalendars(this.state.cvPicker); }
-    toggleCvPicker() {
-        if (this.state.cvPicker) { this.state.cvPicker = null; return; }
-        this.state.cvOpen = null;
-        const f = this.state.cvFilter;
-        const start = this.rParse(f.from);
-        const end = this.rParse(f.to);
-        this.state.cvPicker = { start, end, preset: f.preset || 'custom', pick: 'start', view: new Date(end.getFullYear(), end.getMonth(), 1) };
-    }
-    closeCvPicker() { this.state.cvPicker = null; }
-    applyCvPicker() {
-        const p = this.state.cvPicker;
-        if (!p) return;
-        this.state.cvFilter = { ...this.state.cvFilter, from: this.ymd(p.start), to: this.ymd(p.end), preset: p.preset, page: 1 };
-        this.state.cvPicker = null;
-    }
-    pickCvPreset(key) {
-        const p = this.state.cvPicker;
-        if (!p) return;
-        if (key === 'custom') { p.preset = 'custom'; return; }
-        const r = this.tPresetDates(key);
-        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
-        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
-    }
-    pickCvDay(d) {
-        const p = this.state.cvPicker;
-        if (!p) return;
-        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
-        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
-        else { p.end = d; p.pick = 'start'; }
-        p.preset = 'custom';
-    }
-    shiftCvView(n) {
-        const p = this.state.cvPicker;
-        if (!p) return;
-        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
-    }
-
-    // ── Reports > Driver Allocation. Layout follows the real page; rows fill in once allocations are recorded. ──
-    fetchReportAllocation() {
-        if (!this.state.alFilter) {
-            const n = new Date();
-            this.state.alFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), preset: 'last30',
-                dateType: 'allocation', confirmed: 'all', vehicles: [], statuses: [], entries: 10, search: '', page: 1 };
-            this.state.alOpen = null;
-            this.state.alQuery = '';
-            this.state.alPicker = null;
-        }
-    }
-    get alStatusOptions() { return ['Reserved', 'Confirmed', 'Completed', 'Cancelled']; }
-    setAlFilter(key, val) { this.state.alFilter = { ...this.state.alFilter, [key]: val, ...(key === 'page' ? {} : { page: 1 }) }; }
-    setAlSearch(ev) { this.setAlFilter('search', ev.target.value); }
-    setAlEntries(ev) { this.setAlFilter('entries', parseInt(ev.target.value, 10) || 10); }
-    get alRangeText() {
-        const f = this.state.alFilter || {};
-        const fmt = (s) => {
-            const [y, m, d] = String(s || '').split('-').map(Number);
-            return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-        };
-        return `${fmt(f.from)} — ${fmt(f.to)}`;
-    }
-    // No allocation data exists yet, so every figure is zero. Replace these with real aggregates when allocations are recorded.
-    get alTotals() { return { allocs: 0, topSuppliers: 0, revenue: 0, pay: 0, margin: 0, marginPct: 0, confirmed: 0, total: 0, confirmPct: 0 }; }
-    alMultiItems(key) {
-        const q = (this.state.alOpen === key && this.state.alQuery ? this.state.alQuery : '').toLowerCase();
-        const all = key === 'vehicles' ? this.scVehicleOptions : this.alStatusOptions;
-        return all.filter((x) => !q || x.toLowerCase().includes(q));
-    }
-    toggleAlMulti(key) {
-        this.state.alPicker = null;
-        this.state.alQuery = '';
-        this.state.alOpen = this.state.alOpen === key ? null : key;
-    }
-    closeAlMulti() { if (this.state.alOpen) this.state.alOpen = null; }
-    setAlQuery(ev) { this.state.alQuery = ev.target.value; }
-    alToggle(key, item) {
-        const cur = this.state.alFilter[key] || [];
-        this.setAlFilter(key, cur.includes(item) ? cur.filter((x) => x !== item) : [...cur, item]);
-    }
-    alClear(key) { this.setAlFilter(key, []); }
-    get alPickerText() {
-        const p = this.state.alPicker;
-        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
-        return { start: f(p && p.start), end: f(p && p.end) };
-    }
-    get alCalendars() { return this.buildCalendars(this.state.alPicker); }
-    toggleAlPicker() {
-        if (this.state.alPicker) { this.state.alPicker = null; return; }
-        this.state.alOpen = null;
-        const f = this.state.alFilter;
-        const start = this.rParse(f.from);
-        const end = this.rParse(f.to);
-        this.state.alPicker = { start, end, preset: f.preset || 'custom', pick: 'start', view: new Date(end.getFullYear(), end.getMonth(), 1) };
-    }
-    closeAlPicker() { this.state.alPicker = null; }
-    applyAlPicker() {
-        const p = this.state.alPicker;
-        if (!p) return;
-        this.state.alFilter = { ...this.state.alFilter, from: this.ymd(p.start), to: this.ymd(p.end), preset: p.preset, page: 1 };
-        this.state.alPicker = null;
-    }
-    pickAlPreset(key) {
-        const p = this.state.alPicker;
-        if (!p) return;
-        if (key === 'custom') { p.preset = 'custom'; return; }
-        const r = this.tPresetDates(key);
-        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
-        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
-    }
-    pickAlDay(d) {
-        const p = this.state.alPicker;
-        if (!p) return;
-        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
-        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
-        else { p.end = d; p.pick = 'start'; }
-        p.preset = 'custom';
-    }
-    shiftAlView(n) {
-        const p = this.state.alPicker;
-        if (!p) return;
-        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
-    }
 
     tSourceLabel(key) {
         const labels = { website: 'Website', email: 'Email', phone: 'Phone', walk_in: 'Walk-in', live_chat: 'Live chat',
@@ -1253,27 +2074,12 @@ export class TransportersShell extends Component {
     get tBars() {
         const rows = this.tAll.slice(0, 12);
         const max = Math.max(1, ...rows.map((r) => r.revenue));
-        // Centre the bar group across the plot area (plot runs from x=60 to chart width minus 40).
-        const n = rows.length;
-        const plotW = Math.max(900, 120 + n * 70) - 100;
-        const start = 60 + (plotW - n * 70) / 2;
-        return rows.map((r, i) => ({ label: r.label, x: start + i * 70, h: (r.revenue / max) * 220, rev: r.revenue, conv: r.conv, mar: r.revenue ? 100 : 0, marPct: r.revenue ? (r.margin / r.revenue) * 100 : 0 }));
+        return rows.map((r, i) => ({ label: r.label, x: 40 + i * 70, h: (r.revenue / max) * 160, rev: r.revenue, conv: r.conv, mar: r.revenue ? 100 : 0 }));
     }
 
-    get tChartW() { return Math.max(900, 120 + this.tBars.length * 70); }
-    // Left scale = revenue (₹), right scale = percentages (conversion / margin). Same grid line for both.
-    get tYTicks() {
-        const rows = this.tAll.slice(0, 12);
-        const m = Math.max(1, ...rows.map((r) => r.revenue));
-        const fmt = (v) => (m >= 5 ? Math.round(v).toString() : v.toFixed(1));
-        return [
-            { y: 250, l: '₹0', r: '0%' },
-            { y: 140, l: '₹' + fmt(m / 2), r: '50%' },
-            { y: 30, l: '₹' + fmt(m), r: '100%' },
-        ];
-    }
-    get tConvPoints() { return this.tBars.map((b) => `${b.x + 22},${250 - b.conv * 2.2}`).join(' '); }
-    get tMarPoints() { return this.tBars.map((b) => `${b.x + 22},${250 - b.mar * 2.2}`).join(' '); }
+    get tChartW() { return Math.max(420, 60 + this.tBars.length * 70); }
+    get tConvPoints() { return this.tBars.map((b) => `${b.x + 22},${190 - b.conv * 1.6}`).join(' '); }
+    get tMarPoints() { return this.tBars.map((b) => `${b.x + 22},${190 - b.mar * 1.6}`).join(' '); }
 
     get tRangeText() {
         const f = this.state.tFilter || {};
@@ -1284,39 +2090,16 @@ export class TransportersShell extends Component {
         return `${fmt(f.from)} — ${fmt(f.to)}`;
     }
     // Same preset list as the real Traffic Source page (shared picker pattern with Regional).
-    // One preset list and one set of date rules for every date picker in the module (same as Margin & Profitability).
-    get pickerPresets() {
-        return [
-            { key: 'today', label: 'Today' }, { key: 'yesterday', label: 'Yesterday' },
-            { key: 'last7', label: 'Last 7 Days' }, { key: 'last30', label: 'Last 30 Days' },
-            { key: 'thisMonth', label: 'This Month' }, { key: 'lastMonth', label: 'Last Month' },
-            { key: 'thisQuarter', label: 'This Quarter' }, { key: 'lastQuarter', label: 'Last Quarter' },
-            { key: 'ytd', label: 'YTD' }, { key: 'thisYear', label: 'This Year' }, { key: 'lastYear', label: 'Last Year' },
-            { key: 'custom', label: 'Custom Range' },
-        ];
+    get tPresets() {
+        return [{ key: '7', label: 'Last 7 Days' }, { key: '30', label: 'Last 30 Days' }, { key: '90', label: 'Last 90 Days' },
+            { key: 'MONTH', label: 'This Month' }, { key: 'LMONTH', label: 'Last Month' }, { key: 'YTD', label: 'YTD' },
+            { key: 'YEAR', label: 'This Year' }, { key: 'custom', label: 'Custom Range' }];
     }
-    presetRange(key) {
+    tPresetDates(key) {
+        if (key !== '7') return this.rPresetDates(key);
         const n = new Date();
-        const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
-        const today = new Date(y, m, d);
-        const q = Math.floor(m / 3) * 3;
-        switch (key) {
-            case 'today': return { start: today, end: today };
-            case 'yesterday': return { start: new Date(y, m, d - 1), end: new Date(y, m, d - 1) };
-            case 'last7': return { start: new Date(y, m, d - 6), end: today };
-            case 'last30': return { start: new Date(y, m, d - 29), end: today };
-            case 'thisMonth': return { start: new Date(y, m, 1), end: today };
-            case 'lastMonth': return { start: new Date(y, m - 1, 1), end: new Date(y, m, 0) };
-            case 'thisQuarter': return { start: new Date(y, q, 1), end: today };
-            case 'lastQuarter': return { start: new Date(y, q - 3, 1), end: new Date(y, q, 0) };
-            case 'ytd': return { start: new Date(y, 0, 1), end: today };
-            case 'thisYear': return { start: new Date(y, 0, 1), end: new Date(y, 11, 31) };
-            case 'lastYear': return { start: new Date(y - 1, 0, 1), end: new Date(y - 1, 11, 31) };
-            default: return null;
-        }
+        return { start: new Date(n.getFullYear(), n.getMonth(), n.getDate() - 6), end: new Date(n.getFullYear(), n.getMonth(), n.getDate()) };
     }
-    get tPresets() { return this.pickerPresets; }
-    tPresetDates(key) { return this.presetRange(key) || this.rPresetDates(key); }
     get tPickerText() {
         const p = this.state.tPicker;
         const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
@@ -1363,10 +2146,6 @@ export class TransportersShell extends Component {
         p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
     }
     get tCalendars() { return this.buildCalendars(this.state.tPicker); }
-    get tGroupLabel() {
-        const g = this.tGroupOptions.find((o) => o.key === this.state.tFilter.groupBy);
-        return g ? g.label : 'Channel (auto)';
-    }
     // Only one popup open at a time: opening the date picker closes Advanced filters and vice versa.
     toggleTAdv() {
         this.state.tPicker = null;
@@ -2136,10 +2915,16 @@ export class TransportersShell extends Component {
     }
 
     // ── Volume & Passengers date picker: same presets, calendar and Apply / Cancel as Conversion Rates. ──
-    get volPresets() { return this.pickerPresets; }
+    get volPresets() {
+        return [
+            { key: '30', label: 'Last 30 Days' }, { key: 'MONTH', label: 'This Month' }, { key: 'LMONTH', label: 'Last Month' },
+            { key: 'QTR', label: 'This Quarter' }, { key: 'LQTR', label: 'Last Quarter' }, { key: 'YTD', label: 'YTD' },
+            { key: 'YEAR', label: 'This Year' }, { key: 'LYEAR', label: 'Last Year' }, { key: 'L12', label: 'Last 12 Months' },
+            { key: 'custom', label: 'Custom Range' },
+        ];
+    }
 
     volPresetDates(key) {
-        if (this.presetRange(key)) return this.presetRange(key);
         const n = new Date();
         const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
         const today = new Date(y, m, d);
@@ -2421,38 +3206,16 @@ export class TransportersShell extends Component {
         }
     }
 
-    // ── Reports > Driver Coverage: export the "All cells" table as CSV, XLSX or PDF ──
-    // The cell data is not computed yet (the page shows its empty state), so the rows are empty
-    // and the files contain the header row only until that data is wired in.
-    get cvRows() { return []; }
-
-    cvExportRows() {
-        const head = ['Area', 'Vehicle Type', 'Status', 'Drivers', 'Vehicles', 'Proven', 'Allocations', 'Confirm %', 'Lag Hrs', 'Reply %', 'Win %'];
-        return [head, ...this.cvRows];
-    }
-
-    exportCoverage(kind) {
-        const rows = this.cvExportRows();
-        const stamp = this.ymd(new Date());
-        if (kind === 'csv') {
-            const esc = (v) => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-            this.downloadFile('driver-coverage-' + stamp + '.csv', 'text/csv;charset=utf-8', rows.map((r) => r.map(esc).join(',')).join('\n'));
-        } else if (kind === 'xlsx') {
-            const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            const cell = (v) => /^-?\d+(\.\d+)?$/.test(String(v))
-                ? '<Cell><Data ss:Type="Number">' + v + '</Data></Cell>'
-                : '<Cell><Data ss:Type="String">' + esc(v) + '</Data></Cell>';
-            const xml = '<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Driver Coverage"><Table>'
-                + rows.map((r) => '<Row>' + r.map(cell).join('') + '</Row>').join('') + '</Table></Worksheet></Workbook>';
-            this.downloadFile('driver-coverage-' + stamp + '.xls', 'application/vnd.ms-excel', xml);
-        } else if (kind === 'pdf') {
-            window.print();
-        }
-    }
-
     // ── Reports > Regional: orders grouped by the place recorded in the pickup location ──
     // ── Regional date range: same picker as Conversion Rates (presets, two calendars, Apply / Cancel). ──
-    get rPresets() { return this.pickerPresets; }
+    get rPresets() {
+        return [
+            { key: '30', label: 'Last 30 Days' }, { key: '90', label: 'Last 90 Days' },
+            { key: 'MONTH', label: 'This Month' }, { key: 'LMONTH', label: 'Last Month' },
+            { key: 'QTR', label: 'This Quarter' }, { key: 'YTD', label: 'YTD' },
+            { key: 'YEAR', label: 'This Year' }, { key: 'custom', label: 'Custom Range' },
+        ];
+    }
 
     rParse(iso) {
         const [y, m, d] = iso.split('-').map(Number);
@@ -2460,7 +3223,6 @@ export class TransportersShell extends Component {
     }
 
     rPresetDates(key) {
-        if (this.presetRange(key)) return this.presetRange(key);
         const n = new Date();
         const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
         const today = new Date(y, m, d);
@@ -3021,7 +3783,14 @@ export class TransportersShell extends Component {
     }
 
     // ── Date range: presets, two-month calendar, Apply / Cancel (as on the reference). ──
-    get convPresets() { return this.pickerPresets; }
+    get convPresets() {
+        return [
+            { key: '30', label: 'Last 30 Days' }, { key: '90', label: 'Last 90 Days' },
+            { key: 'QTR', label: 'This Quarter' }, { key: 'YTD', label: 'YTD' },
+            { key: 'YEAR', label: 'This Year' }, { key: 'LYEAR', label: 'Last Year' },
+            { key: 'custom', label: 'Custom Range' },
+        ];
+    }
 
     get convDate() {
         if (this.state.convDate) return this.state.convDate;
@@ -3029,7 +3798,6 @@ export class TransportersShell extends Component {
     }
 
     convPresetDates(key) {
-        if (this.presetRange(key)) return this.presetRange(key);
         const n = new Date();
         const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
         const today = new Date(y, m, d);
@@ -3481,8 +4249,12 @@ export class TransportersShell extends Component {
 
     // ── Followups: orders grouped by the follow-up stage they need, as on the reference ──
     async fetchFollowups() {
-        const rows = await this.orm.searchRead('transporters.order', [],
-            ['name', 'customer_id', 'state', 'amount_total', 'amount_paid', 'amount_due', 'leg_ids', 'user_id', 'create_date', 'passenger_phone', 'passenger_email'], { limit: 500 });
+        const [rows, stages] = await Promise.all([
+            this.orm.searchRead('transporters.order', [],
+                ['name', 'customer_id', 'state', 'amount_total', 'amount_paid', 'amount_due', 'leg_ids', 'user_id', 'create_date', 'travel_date', 'passenger_phone', 'passenger_email'], { limit: 500 }),
+            this.orm.searchRead(FU_MODEL, [], FU_FIELDS, { order: 'sequence, id' }),
+        ]);
+        this.state.followupStages = stages;
         const ids = rows.reduce((acc, r) => acc.concat(r.leg_ids || []), []);
         const legs = ids.length ? await this.orm.searchRead('transporters.order.leg', [['id', 'in', ids]], ['order_id', 'driver_id'], { limit: 2000 }) : [];
         const driverByOrder = {};
@@ -3605,21 +4377,65 @@ export class TransportersShell extends Component {
         this.state.fuCall = null;
     }
 
-    // Stage counts. Set Price = not priced yet; Balance Payment Due = priced with money still owed.
-    // The other stages (sent price, 3/7 day follow-ups, driver details sent) need activity tracking,
-    // which this app doesn't record yet, so they stay at 0.
+    // Order status as the real site names it. Local states map as: quote without a price = quote,
+    // quote with a price = priced, unconfirmed = reserved. Unopened is not tracked, so it never matches.
+    // Cancelled and template orders are never followed up.
+    fuStatusOf(r) {
+        switch (r.state) {
+            case 'quote': return r.amount_total > 0 ? 'priced' : 'quote';
+            case 'unconfirmed': return 'reserved';
+            case 'confirmed': return 'confirmed';
+            case 'completed': return 'completed';
+            default: return null;
+        }
+    }
+
+    // Does order r fall into the saved stage? Every condition that is set must match.
+    // Not tracked locally, so these never match: lead stage (E0–E8), driver details sent,
+    // priced date, and "Sent Price" activity. Tags come from the tags typed on the order's Followups row.
+    fuStageMatch(stage, r, today) {
+        const status = this.fuStatusOf(r);
+        if (!status) return false;
+        const wanted = FU_STATUS_KEYS.filter((k) => stage[`status_${k}`]);
+        if (wanted.length && !wanted.includes(status)) return false;
+        if (stage.lead_stages) return false;
+
+        const tags = (stage.tag_names || '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+        if (tags.length) {
+            const mine = this.fuTagsFor(r.id).map((t) => t.toLowerCase());
+            const ok = stage.tag_mode === 'all' ? tags.every((t) => mine.includes(t)) : tags.some((t) => mine.includes(t));
+            if (!ok) return false;
+        }
+
+        const price = r.amount_total || 0;
+        if (stage.price_filter === 'has' && !(price > 0)) return false;
+        if (stage.price_filter === 'none' && price > 0) return false;
+        if (stage.price_op === 'over' && !(price > stage.price_value)) return false;
+        if (stage.price_op === 'under' && !(price < stage.price_value)) return false;
+
+        const due = r.amount_due || 0;
+        if (stage.balance_filter === 'has' && !(due > 0)) return false;
+        if (stage.balance_filter === 'none' && due > 0) return false;
+
+        if (stage.driver_filter === 'yes' && !r.driver) return false;
+        if (stage.driver_filter === 'no' && r.driver) return false;
+        if (stage.driver_sent_filter === 'yes') return false;
+
+        if (!fuMatchTiming(stage.received_op, stage.received_value, stage.received_value_to, fuLocalDay(r.create_date), today, true)) return false;
+        if (!fuMatchTiming(stage.priced_op, stage.priced_value, stage.priced_value_to, null, today, true)) return false;
+        if (!fuMatchTiming(stage.travel_op, stage.travel_value, stage.travel_value_to, fuLocalDay(r.travel_date), today, false)) return false;
+        return true;
+    }
+
+    // Filter dropdown: "All orders", then every active saved stage in its saved order, with counts.
     get followupsStages() {
         const rows = this.state.followupsRows || [];
-        const count = (fn) => rows.filter(fn).length;
-        return [
-            { key: 'all', label: '— All orders (no stage filter) —', fn: () => true },
-            { key: 'set_price', label: 'Set Price', fn: (r) => !(r.amount_total > 0) },
-            { key: 'sent_price', label: 'Sent Price', fn: () => false },
-            { key: 'three_day', label: '3 Days Follow-up', fn: () => false },
-            { key: 'seven_day', label: '7 Days Follow-up', fn: () => false },
-            { key: 'balance_due', label: 'Balance Payment Due', fn: (r) => r.amount_total > 0 && r.amount_due > 0 },
-            { key: 'driver_details', label: 'Driver Details Sent', fn: () => false },
-        ].map((s) => ({ ...s, count: s.key === 'all' ? rows.length : count(s.fn) }));
+        const today = fuLocalDay(new Date());
+        const stages = (this.state.followupStages || []).filter((s) => s.active).map((s) => ({
+            key: `stage_${s.id}`, label: s.name, fn: (r) => this.fuStageMatch(s, r, today),
+        }));
+        return [{ key: 'all', label: '— All orders (no stage filter) —', fn: () => true }, ...stages]
+            .map((s) => ({ ...s, count: s.key === 'all' ? rows.length : rows.filter(s.fn).length }));
     }
 
     get followupsSelectedStage() {
@@ -6516,14 +7332,22 @@ export class TransportersShell extends Component {
         return `${m}/${d}/${y}`;
     }
 
-    get vomPresets() { return this.pickerPresets; }
+    get vomPresets() {
+        return [
+            { key: 'today', label: 'Today' },
+            { key: 'yesterday', label: 'Yesterday' },
+            { key: 'last7', label: 'Last 7 Days' },
+            { key: 'last30', label: 'Last 30 Days' },
+            { key: 'this_month', label: 'This Month' },
+            { key: 'last_month', label: 'Last Month' },
+            { key: 'custom', label: 'Custom Range' },
+        ];
+    }
 
     vomPresetRange(key) {
         const now = new Date();
         const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const ago = (n) => new Date(t.getFullYear(), t.getMonth(), t.getDate() - n);
-        const sh = this.presetRange(key);
-        if (sh) return [sh.start, sh.end];
         switch (key) {
             case 'yesterday': return [ago(1), ago(1)];
             case 'last7': return [ago(6), t];
