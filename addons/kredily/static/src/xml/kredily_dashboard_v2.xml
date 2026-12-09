@@ -1076,7 +1076,7 @@
           <div t-foreach="state.kai.messages" t-as="m" t-key="m_index" t-attf-class="kai-msg kai-msg-{{ m.role }}">
             <span t-esc="m.text"/>
             <div class="kai-acts" t-if="m.actions and m.actions.length">
-              <button type="button" class="kai-chip" t-foreach="m.actions" t-as="a" t-key="a_index" t-on-click="() => this.kaiGo(a)" t-esc="a.label"/>
+              <button type="button" class="kai-chip" t-foreach="m.actions" t-as="a" t-key="a_index" t-att-disabled="a.done" t-on-click="() => a.confirm ? this.kaiConfirm(a) : this.kaiGo(a)" t-esc="a.label"/>
             </div>
             <div class="kai-fb" t-if="m.role === 'assistant' and m.answerFor">
               <button type="button" t-att-class="'kai-fb-btn' + (m.fb === 'up' ? ' on' : '')" t-att-disabled="!!m.fb" title="Helpful" t-on-click="() => this.kaiFeedback(m, 'up')">&#128077;</button>

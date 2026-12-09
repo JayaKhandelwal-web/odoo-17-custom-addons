@@ -14255,6 +14255,23 @@ export class KredilyDashboard extends Component {
         k.loading = false;
     }
 
+    async kaiConfirm(action) {
+        // Runs an action Kai proposed; the server re-checks everything and acts only for the logged-in user.
+        const k = this.state.kai;
+        if (!action || action.done || k.loading) return;
+        action.done = true;
+        this.kaiPush('user', action.label);
+        k.loading = true;
+        try {
+            const res = await this.rpc('/kredily/kai/confirm', { payload: action.confirm.payload });
+            this.kaiPush('assistant', res.reply || 'Done.');
+        } catch (e) {
+            action.done = false;
+            this.kaiPush('assistant', 'Something went wrong. Please try again.');
+        }
+        k.loading = false;
+    }
+
     kaiGo(action) {
         const go = action && action.go;
         if (go === 'people') this.openPeopleDiscover();
