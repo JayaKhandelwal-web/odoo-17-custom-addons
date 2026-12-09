@@ -65,6 +65,10 @@ class SfTimesheetFormView extends Component {
                                         <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleSearch" aria-label="Clear search">&#10005;</button>
                                     </t>
                                 </div>
+                                <div class="sf-dd-group-head">
+                                    <span class="sf-dd-group-chip">Vehicles</span>
+                                    <div class="sf-dd-group-note">Small Equipment isn't supported on this screen.</div>
+                                </div>
                                 <div class="sf-dd-list">
                                     <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
                                         <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isSel(v.id, state.form.vehicle_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleFromDropdown(v.id)">
@@ -164,8 +168,13 @@ class SfTimesheetFormView extends Component {
                         <t t-else="">
                             <div class="sf-ts-attach-grid">
                                 <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
-                                    <div class="sf-ts-attach-chip">
-                                        <span class="sf-ts-attach-chip-name"><t t-esc="att.name"/></span>
+                                    <div class="sf-ts-attach-chip" t-att-class="att.src ? 'sf-ts-attach-thumb' : ''">
+                                        <t t-if="att.src">
+                                            <img class="sf-ts-attach-img" t-att-src="att.src" t-att-alt="att.name"/>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="sf-ts-attach-chip-name"><t t-esc="att.name"/></span>
+                                        </t>
                                         <span class="sf-ts-attach-chip-remove" t-on-click.stop="() => this.onRemoveAttachment(att.key)">&#10005;</span>
                                     </div>
                                 </t>
@@ -263,11 +272,12 @@ class SfTimesheetFormView extends Component {
                 time: rec.time || this.state.form.time,
             });
             if (rec.attachment_ids && rec.attachment_ids.length) {
-                const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
+                const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name", "mimetype"]);
                 this.state.form.attachments = attRecs.map(a => ({
                     key: "a" + (_attachSeq++),
                     id: a.id,
                     name: a.name,
+                    src: (a.mimetype || "").startsWith("image/") ? `/web/image/${a.id}` : "",
                     isNew: false,
                 }));
             }
@@ -385,6 +395,7 @@ class SfTimesheetFormView extends Component {
                     key: "a" + (_attachSeq++),
                     name: file.name,
                     data: reader.result.split(",")[1],
+                    src: file.type.startsWith("image/") ? reader.result : "",
                     isNew: true,
                 });
             };

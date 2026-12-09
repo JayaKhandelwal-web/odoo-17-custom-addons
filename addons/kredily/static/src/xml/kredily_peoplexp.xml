@@ -9,8 +9,8 @@
                 </div>
                 <div class="pxp-sub">· Culture · Recognition · Rewards · Feedback</div>
                 <div class="pxp-hdr-actions">
-                    <button type="button" class="pxp-icon-btn" title="Help" t-on-click="() => this.notYet('Help')">?</button>
-                    <button type="button" class="pxp-icon-btn" title="Notifications" t-on-click="() => this.notYet('Notifications')">🔔</button>
+                    <button type="button" class="pxp-icon-btn" title="Help" t-on-click="openHelp">?</button>
+                    <button type="button" class="pxp-icon-btn" title="Notifications" t-on-click="openNotifications">🔔</button>
                     <button type="button" class="pxp-recognize" t-on-click="openRecognize">＋ Recognize</button>
                 </div>
             </div>
@@ -479,6 +479,54 @@
                             </t>
                         </tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- ============ HELP PANEL ============ -->
+            <div t-if="state.helpOpen" class="pxp-modal-bg" t-on-click="closeHelp">
+                <div class="pxp-panel" t-on-click="(ev) => ev.stopPropagation()">
+                    <div class="pxp-panel-hdr">
+                        <div class="pxp-side-title">? Help · People Experience</div>
+                        <button type="button" class="pxp-icon-btn" title="Close" t-on-click="closeHelp">×</button>
+                    </div>
+                    <t t-foreach="helpSections" t-as="h" t-key="h.title">
+                        <div class="pxp-help-item">
+                            <b t-esc="h.title"/>
+                            <div class="pxp-muted" t-esc="h.text"/>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ============ NOTIFICATIONS PANEL ============ -->
+            <div t-if="state.notifOpen" class="pxp-modal-bg" t-on-click="closeNotifications">
+                <div class="pxp-panel" t-on-click="(ev) => ev.stopPropagation()">
+                    <div class="pxp-panel-hdr">
+                        <div class="pxp-side-title">🔔 Notifications</div>
+                        <button type="button" class="pxp-icon-btn" title="Close" t-on-click="closeNotifications">×</button>
+                    </div>
+                    <div t-if="!recentNotifications.length and !state.birthdays.length and !state.anniversaries.length" class="pxp-muted">You're all caught up.</div>
+                    <t t-foreach="recentNotifications" t-as="n" t-key="n.id">
+                        <div class="pxp-notif-item">
+                            <span class="pxp-avatar pxp-avatar-sm" t-esc="n.initials"/>
+                            <div>
+                                <div><b t-esc="n.author"/> <span class="pxp-muted" t-esc="n.time"/></div>
+                                <div class="pxp-muted" t-esc="n.text"/>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-foreach="state.birthdays" t-as="b" t-key="'bd' + b.name + b.date">
+                        <div class="pxp-notif-item">
+                            <span class="pxp-avatar pxp-avatar-sm" t-esc="b.initials"/>
+                            <div><b t-esc="b.name"/> <span class="pxp-muted">has a birthday</span></div>
+                        </div>
+                    </t>
+                    <t t-foreach="state.anniversaries" t-as="a" t-key="'an' + a.name + a.date">
+                        <div class="pxp-notif-item">
+                            <span class="pxp-avatar pxp-avatar-sm" t-esc="a.initials"/>
+                            <div><b t-esc="a.name"/> <span class="pxp-muted">has a work anniversary</span></div>
+                        </div>
+                    </t>
                 </div>
             </div>
 

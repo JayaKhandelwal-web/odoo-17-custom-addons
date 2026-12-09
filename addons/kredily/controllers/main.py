@@ -1068,11 +1068,22 @@ class KredilyController(http.Controller):
                 'compliance_score': self._compliance_data()['score'],
             }
         except Exception:
+        # Only Kredily topics: anything else gets a short scope reply (with or without AI)
+        if not re.search(
+                r"^\s*(hi|hello|hey|thanks|thank you|help)\b|kredily|employee|people|staff|team|leave|attendance|"
+                r"present|absent|late|payroll|payslip|salary|salaries|\bpf\b|\besi\b|\bpt\b|tds|\btax\b|gratuity|"
+                r"compliance|expense|claim|timesheet|holiday|letter|profile|setup|set up|onboard|\badd\b|insurance|"
+                r"voucher|reward|performance|headcount|birthday|anniversary|pending|approve|shift|bonus|loan|hold|"
+                r"cycle|invoice|company|policy", low):
+            return {'reply': "I can only help with Kredily: employees, attendance, leave, payroll, compliance, "
+                             "expenses and setup. Try asking about one of those.", 'actions': []}
             _logger.exception('Kai snapshot failed')
         text, err = request.env['kredily.claude'].ask(
             "You are KAI, an HR and payroll assistant inside Kredily for an Indian company. "
             "Answer briefly in plain text. Use only the JSON snapshot for company figures; "
-            "if the answer is not in it, say you don't have that data. Never invent numbers.",
+            "if the answer is not in it, say you don't have that data. Never invent numbers. "
+            "Only answer questions about Kredily, HR, payroll, compliance and this company's data. "
+            "For anything else, say you can only help with Kredily.",
             json.dumps({'question': message, 'snapshot': snapshot}, default=str), max_tokens=300)
         if text:
             return {'reply': text}
@@ -1250,6 +1261,101 @@ class KredilyController(http.Controller):
         preview_rec = Request.new({'employee_id': employee.id})
         pdf_bytes = preview_rec._generate_pdf(rendered)
         return {'pdf_data': base64.b64encode(pdf_bytes).decode('ascii')}
+
+    @staticmethod
+    def _letter_type_choices(Req):
+        sel = Req._fields['letter_type'].selection
+        return sel(Req) if callable(sel) else sel
+
+    @staticmethod
+    def _letter_row(rec):
+        d = rec._to_dict()
+        d['reason'] = rec.reason or ''
+        d['status'] = 'Released' if rec.released else 'Requested'
+        return d
+
+    @http.route('/kredily/letter/my_requests', type='json', auth='user')
+    def letter_my_requests(self):
+        employee = request.env.user.employee_id
+        Req = request.env['kredily.letter.request'].sudo()
+        types = [{'id': k, 'label': v} for k, v in self._letter_type_choices(Req)]
+        if not employee:
+            return {'rows': [], 'types': types}
+        recs = Req.search([('employee_id', '=', employee.id)], order='id desc')
+        return {'rows': [self._letter_row(r) for r in recs], 'types': types}
+
+    @http.route('/kredily/letter/my_requests/create', type='json', auth='user')
+    def letter_my_requests_create(self, letter_type, reason=''):
+        employee = request.env.user.employee_id
+        if not employee:
+            return {'error': 'No employee record linked to this user.'}
+        Req = request.env['kredily.letter.request'].sudo()
+        valid = [k for k, _ in self._letter_type_choices(Req)]
+        if letter_type not in valid:
+            return {'error': 'Please choose a valid letter type.'}
+        rec = Req.create({'employee_id': employee.id, 'letter_type': letter_type, 'reason': (reason or '').strip()})
+        return {'ok': True, 'row': self._letter_row(rec)}
+
+    @http.route('/kredily/letter/team_requests', type='json', auth='user')
+    def letter_team_requests(self):
+        employee = request.env.user.employee_id
+        if not employee:
+            return {'rows': []}
+        team = request.env['hr.employee'].sudo().search([('parent_id', '=', employee.id)])
+        recs = request.env['kredily.letter.request'].sudo().search([('employee_id', 'in', team.ids)], order='id desc')
+        return {'rows': [self._letter_row(r) for r in recs]}
+
+    @http.route('/kredily/letter/my_pdf', type='http', auth='user', methods=['GET'], csrf=False)
+    def letter_my_pdf(self, record_id, **kwargs):
+        me = request.env.user.employee_id
+        rec = request.env['kredily.letter.request'].sudo().browse(int(record_id))
+        if not rec.exists() or not rec.released or not rec.pdf_data:
+            return request.make_response('Letter not available.', status=404)
+        allowed = bool(me) and (rec.employee_id.id == me.id or rec.employee_id.parent_id.id == me.id)
+        if not allowed:
+            return request.make_response('Not allowed.', status=403)
+        pdf_bytes = base64.b64decode(rec.pdf_data)
+        filename = rec.pdf_filename or f'Letter_{rec.id}.pdf'
+        return request.make_response(
+            pdf_bytes,
+            headers=[
+                ('Content-Type', 'application/pdf'),
+                ('Content-Disposition', f'attachment; filename="{filename}"'),
+            ]
+        )
+
+    def _letter_team_scope(self, employee):
+        # Direct reports first (same as before). If the user has none, fall back to
+        # every active employee except themselves, the same way Letter Studio lets HR
+        # pick any employee for a letter.
+        Emp = request.env['hr.employee'].sudo()
+        team = Emp.search([('parent_id', '=', employee.id)], order='name asc')
+        if not team:
+            team = Emp.search([('active', '=', True), ('id', '!=', employee.id)], order='name asc')
+        return team
+
+    @http.route('/kredily/letter/team_members', type='json', auth='user')
+    def letter_team_members(self):
+        employee = request.env.user.employee_id
+        if not employee:
+            return {'rows': []}
+        team = self._letter_team_scope(employee)
+        return {'rows': [{'id': e.id, 'name': e.name} for e in team]}
+
+    @http.route('/kredily/letter/team_request/create', type='json', auth='user')
+    def letter_team_request_create(self, member_id, letter_type, reason=''):
+        employee = request.env.user.employee_id
+        if not employee:
+            return {'error': 'No employee record linked to this user.'}
+        member = request.env['hr.employee'].sudo().browse(int(member_id)).exists()
+        if not member or member not in self._letter_team_scope(employee):
+            return {'error': 'You can only request letters for your team members.'}
+        Req = request.env['kredily.letter.request'].sudo()
+        valid = [k for k, _ in self._letter_type_choices(Req)]
+        if letter_type not in valid:
+            return {'error': 'Please choose a valid letter type.'}
+        rec = Req.create({'employee_id': member.id, 'letter_type': letter_type, 'reason': (reason or '').strip()})
+        return {'ok': True, 'row': self._letter_row(rec)}
 
     @http.route('/kredily/letter/requests/list', type='json', auth='user')
     def letter_requests_list(self):
@@ -3827,7 +3933,7 @@ class KredilyController(http.Controller):
             domain.append(('job_id.name', 'ilike', search))
             if search.strip().isdigit():
                 # A number is the ID shown on screen (running serial of active employees).
-                ids = [e for e, n in env['hr.employee']._payroll_serials().items() if str(n) == search.strip()]
+                ids = env['hr.employee']._payroll_id_lookup(search)
                 domain = [('id', 'in', ids)]
 
         if filters:

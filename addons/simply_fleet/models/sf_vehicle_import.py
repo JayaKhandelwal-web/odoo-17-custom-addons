@@ -245,8 +245,9 @@ class SimplyFleetVehicleImport(models.Model):
                 raise UserError(_("Invalid column selected for '%s'.", label))
             columns[key] = ref
 
+        # spaces, dashes and case are ignored, and archived vehicles count (same rule as the model)
         existing_names = {
-            (v['name'] or '').strip().upper()
+            self._sf_vehicle_key(v['name'])
             for v in self.with_context(active_test=False).search_read([], ['name'])
         }
         # only ACTIVE types/groups are reused; an archived-only match is a row error
@@ -268,13 +269,14 @@ class SimplyFleetVehicleImport(models.Model):
             vals, errors = self._sf_import_row_values(get)
             name = vals.get('name')
             if name:
-                if name in existing_names:
+                name_key = self._sf_vehicle_key(name)
+                if name_key in existing_names:
                     errors.append(_("A vehicle named '%s' already exists.", name))
-                elif name in seen_names:
+                elif name_key in seen_names:
                     errors.append(_("Duplicate vehicle name '%(name)s' (also on line %(line)s).",
-                                    name=name, line=seen_names[name]))
+                                    name=name, line=seen_names[name_key]))
                 else:
-                    seen_names[name] = line
+                    seen_names[name_key] = line
             if vals.get('vehicle_type'):
                 tk = _norm_name(vals['vehicle_type'])
                 if tk not in types and tk in archived_types:

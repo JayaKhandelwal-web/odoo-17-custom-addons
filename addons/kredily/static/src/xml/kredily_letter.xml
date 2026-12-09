@@ -137,7 +137,7 @@
                 </nav>
 
                 <!-- Main -->
-                <main class="kd-ltr-main">
+                <main class="kd-ltr-main knd2-ltr-hol">
                     <div class="kd-ltr-breadcrumb">
                         Letter Management <i class="fa fa-angle-right"/>
                         <t t-if="showManualEditor">

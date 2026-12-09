@@ -30,6 +30,9 @@
                         confirm="This will verify the employee bank account with Cashfree. Proceed?"
                     />
                     <button name="action_pay_cashfree" string="Pay via Cashfree" type="object" class="oe_highlight" invisible="state not in ('approved', 'failed') or not is_current_user_manager"/>
+                    <button name="action_retry_payout" string="Retry Payout" type="object" class="btn-warning"
+                        invisible="state != 'failed' or not is_current_user_manager"
+                        confirm="This removes the employee's payee in Cashfree, registers it again under a new ID and sends the payment again. Proceed?"/>
                     <button name="action_check_transfer_status" string="Check Transfer Status" type="object" invisible="state not in ('paid', 'failed')"/>
                     <button name="action_send_receipt" string="Send Receipt" type="object" class="oe_highlight" invisible="state != 'paid'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,paid,failed"/>

@@ -1,6 +1,6 @@
 {
     'name': 'Custom New Expenses',
-    'version': '1.0',
+    'version': '1.0.1',
     'category': 'Human Resources/Expenses',
     'summary': 'Custom New Expenses Form and Lists',
     'depends': ['hr', 'hr_expense', 'mail', 'cashfree_expense_payout'],

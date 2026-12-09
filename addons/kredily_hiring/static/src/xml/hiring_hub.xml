@@ -1,0 +1,880 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="kredily_hiring.HubTemplate">
+        <div class="kh-root">
+            <!-- Ask Kai -->
+            <div t-if="state.kai.open" class="kh-modal-backdrop" t-on-click="() => this.closeKai()">
+                <div class="kh-modal kh-modal-add" t-on-click="(ev) => ev.stopPropagation()">
+                    <div class="kh-add-head">
+                        <div class="kh-add-ic">✦</div>
+                        <div class="kh-add-titles">
+                            <div class="kh-add-title">Ask Kai</div>
+                            <div class="kh-muted">Ask about your pipeline. Kai answers from the candidate data.</div>
+                        </div>
+                        <button type="button" class="kh-sched-x" aria-label="Close" t-on-click="() => this.closeKai()">✕</button>
+                    </div>
+                    <textarea class="kh-field kh-full" rows="3" placeholder="e.g. Who should I move to the next round for Accountant?"
+                              t-att-value="state.kai.question" t-on-input="(ev) => this.setKaiQuestion(ev)"/>
+                    <div t-if="state.kai.busy" class="kh-muted">Kai is thinking…</div>
+                    <div t-if="state.kai.error" class="kh-err" t-esc="state.kai.error"/>
+                    <div t-if="state.kai.answer" class="kh-kai-answer" t-esc="state.kai.answer"/>
+                    <div class="kh-add-foot">
+                        <button type="button" class="kh-add-cancel" t-on-click="() => this.closeKai()">Close</button>
+                        <button type="button" class="kh-add-create" t-att-disabled="state.kai.busy || !state.kai.question.trim()" t-on-click="() => this.submitKai()">Ask Kai</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Header -->
+            <div class="kh-header">
+                <div class="kh-title-row">
+                    <h2 class="kh-title">Hiring</h2>
+                    <span class="kh-badge">ATS</span>
+                    <span class="kh-sub">· My requisitions · Interviews · Approvals</span>
+                </div>
+                <div class="kh-header-actions">
+                    <button type="button" class="kh-bell" title="Notifications">🔔</button>
+                    <button type="button" class="kh-viewint" t-on-click="() => this.setTab('interviews')">View interviews</button>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="kh-tabs" role="tablist">
+                <t t-foreach="tabs" t-as="tab" t-key="tab.key">
+                    <button type="button" role="tab"
+                            t-att-class="'kh-tab' + (state.tab === tab.key ? ' kh-tab-active' : '')"
+                            t-att-aria-selected="state.tab === tab.key ? 'true' : 'false'"
+                            t-on-click="() => this.setTab(tab.key)">
+                        <t t-if="tab.key === 'hub'">✦ </t><t t-esc="tab.label"/>
+                    </button>
+                </t>
+            </div>
+
+            <div t-if="state.loading" class="kh-loading">Loading…</div>
+
+            <!-- ===== Hub ===== -->
+            <t t-if="state.tab === 'hub' and state.hub">
+                <div class="kh-briefing">
+                    <div class="kh-briefing-text">
+                        <span class="kh-pill">✦ KAI BRIEFING</span>
+                        <span class="kh-muted">live across your pipeline</span>
+                        <div class="kh-briefing-line">
+                            <b t-esc="state.hub.needs_action.new_to_review"/> candidates await your review and
+                            <b t-esc="state.hub.tiles.pending_approvals"/> offer approvals are pending.
+                        </div>
+                    </div>
+                    <button type="button" class="kh-sched" t-on-click="() => this.askKai()">✦ Ask Kai</button>
+                </div>
+
+                <div class="kh-stats">
+                    <div class="kh-stat kh-c-purple" role="button" tabindex="0" t-on-click="() => this.setTab('requisitions')">
+                        <div class="kh-stat-ic">📋</div>
+                        <div class="kh-stat-value"><t t-esc="count('my_requisitions')"/></div>
+                        <div class="kh-stat-label">My Requisitions</div>
+                    </div>
+                    <div class="kh-stat kh-c-blue" role="button" tabindex="0" t-on-click="() => this.setTab('pipeline')">
+                        <div class="kh-stat-ic">👥</div>
+                        <div class="kh-stat-value"><t t-esc="count('in_pipeline')"/></div>
+                        <div class="kh-stat-label">In My Pipeline</div>
+                    </div>
+                    <div class="kh-stat kh-c-blue" role="button" tabindex="0" t-on-click="() => this.setTab('interviews')">
+                        <div class="kh-stat-ic">📅</div>
+                        <div class="kh-stat-value"><t t-esc="count('interviews_week')"/></div>
+                        <div class="kh-stat-label">Interviews This Week</div>
+                    </div>
+                    <div class="kh-stat kh-c-orange" role="button" tabindex="0" t-on-click="() => this.setTab('pipeline')">
+                        <div class="kh-stat-ic">✅</div>
+                        <div class="kh-stat-value"><t t-esc="state.hub.needs_action.new_to_review"/></div>
+                        <div class="kh-stat-label">Awaiting My Review</div>
+                    </div>
+                    <div class="kh-stat kh-c-green" role="button" tabindex="0" t-on-click="() => this.setTab('approvals')">
+                        <div class="kh-stat-ic">📨</div>
+                        <div class="kh-stat-value"><t t-esc="count('offers_out')"/></div>
+                        <div class="kh-stat-label">Offers Out</div>
+                    </div>
+                </div>
+
+                <div class="kh-panel">
+                    <div class="kh-panel-head">
+                        <div>
+                            <div class="kh-panel-title">Needs Action</div>
+                            <div class="kh-muted">your queue right now</div>
+                        </div>
+                    </div>
+                    <div class="kh-needs">
+                        <div class="kh-need" role="button" tabindex="0" t-on-click="() => this.setTab('pipeline')">
+                            <div class="kh-need-value"><t t-esc="state.hub.needs_action.new_to_review"/></div>
+                            <div class="kh-need-label">New to review</div>
+                        </div>
+                        <div class="kh-need kh-need-red" role="button" tabindex="0" t-on-click="() => this.setTab('pipeline')">
+                            <div class="kh-need-value"><t t-esc="state.hub.needs_action.stalled"/></div>
+                            <div class="kh-need-label">Stalled · SLA</div>
+                        </div>
+                        <div class="kh-need kh-need-orange" role="button" tabindex="0" t-on-click="() => this.setTab('interviews')">
+                            <div class="kh-need-value"><t t-esc="state.hub.needs_action.to_schedule"/></div>
+                            <div class="kh-need-label">To schedule</div>
+                        </div>
+                        <div class="kh-need kh-need-purple" role="button" tabindex="0" t-on-click="() => this.setTab('approvals')">
+                            <div class="kh-need-value"><t t-esc="state.hub.needs_action.offers_pending"/></div>
+                            <div class="kh-need-label">Offers pending</div>
+                        </div>
+                        <div class="kh-need kh-need-green" role="button" tabindex="0" t-on-click="() => this.setTab('scorecards')">
+                            <div class="kh-need-value"><t t-esc="state.hub.needs_action.scorecards_due"/></div>
+                            <div class="kh-need-label">Scorecards due</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kh-panel">
+                    <div class="kh-panel-head">
+                        <div>
+                            <div class="kh-panel-title">✦ KAI AUTO-PILOT</div>
+                            <div class="kh-muted">your open roles · <t t-esc="autoPilotCount"/> candidates analysed</div>
+                        </div>
+                        <div class="kh-ap-actions">
+                            <button type="button" class="kh-sched" t-on-click="() => this.setTab('pipeline')">Review top 5</button>
+                            <button type="button" class="kh-link" t-on-click="() => this.setTab('pipeline')">Draft outreach</button>
+                        </div>
+                    </div>
+                    <div class="kh-muted">AI screening runs automatically as new candidates apply.</div>
+                </div>
+
+                <div class="kh-panel">
+                    <div class="kh-panel-head">
+                        <div>
+                            <div class="kh-panel-title">Pipeline Funnel</div>
+                            <div class="kh-muted">conversion from Applied</div>
+                        </div>
+                        <button type="button" class="kh-link" t-on-click="() => this.setTab('pipeline')">Kanban view ›</button>
+                    </div>
+                    <t t-foreach="hubFunnel" t-as="row" t-key="row.stage_id">
+                        <div class="kh-funnel-row">
+                            <div class="kh-funnel-name"><t t-esc="row.name"/></div>
+                            <div class="kh-funnel-track">
+                                <div class="kh-funnel-bar" t-attf-style="width: {{ row.pct }}%;"/>
+                            </div>
+                            <div class="kh-funnel-count"><t t-esc="row.count"/></div>
+                            <div class="kh-funnel-pct"><t t-esc="row.pct"/>%</div>
+                        </div>
+                    </t>
+                </div>
+
+                <div class="kh-panel">
+                    <div class="kh-panel-head"><div class="kh-panel-title">Source Breakdown</div></div>
+                    <t t-if="sourceRows.length">
+                        <t t-foreach="sourceRows" t-as="src" t-key="src.name">
+                            <div class="kh-funnel-row">
+                                <div class="kh-funnel-name"><t t-esc="src.name"/></div>
+                                <div class="kh-funnel-track">
+                                    <div class="kh-funnel-bar" t-attf-style="width: {{ src.pct }}%;"/>
+                                </div>
+                                <div class="kh-funnel-count"><t t-esc="src.count"/></div>
+                            </div>
+                        </t>
+                    </t>
+                    <div t-else="" class="kh-empty">No candidates yet.</div>
+                </div>
+
+                <div class="kh-panel">
+                    <div class="kh-panel-head">
+                        <div class="kh-panel-title">Recent Candidates</div>
+                        <button type="button" class="kh-link" t-on-click="() => this.setTab('candidates')">View all</button>
+                    </div>
+                    <t t-if="state.hub.recent.length">
+                        <t t-foreach="state.hub.recent" t-as="c" t-key="c.id">
+                            <div class="kh-row">
+                                <div><b t-esc="c.name"/> <span class="kh-muted" t-esc="c.job"/></div>
+                                <div class="kh-muted" t-esc="c.stage"/>
+                            </div>
+                        </t>
+                    </t>
+                    <div t-else="" class="kh-empty">No candidates yet.</div>
+                </div>
+
+                <div class="kh-panel">
+                    <div class="kh-panel-head">
+                        <div class="kh-panel-title">Upcoming Interviews</div>
+                        <button type="button" class="kh-link" t-on-click="() => this.setTab('interviews')">View all</button>
+                    </div>
+                    <t t-if="state.hub.upcoming.length">
+                        <t t-foreach="state.hub.upcoming" t-as="u" t-key="u.id">
+                            <div class="kh-row">
+                                <div><b t-esc="u.applicant"/> <span class="kh-muted" t-esc="u.round"/></div>
+                                <div class="kh-muted" t-esc="u.when"/>
+                            </div>
+                        </t>
+                    </t>
+                    <div t-else="" class="kh-empty">No interviews scheduled.</div>
+                </div>
+            </t>
+
+            <!-- ===== Candidates (Recent Candidates › View all) ===== -->
+            <t t-elif="state.tab === 'candidates'">
+                <div class="kh-panel kh-cand" t-on-click="() => this.closePop()">
+                    <div class="kh-cand-head">
+                        <div>
+                            <div class="kh-cand-title">Candidates <small><t t-esc="state.candidates.length"/> total</small></div>
+                        </div>
+                        <div class="kh-cand-actions">
+                            <label class="kh-pbtn kh-file-btn">⬆ Upload CV
+                                <input type="file" accept=".pdf,.doc,.docx" class="kh-file" t-on-change="(ev) => this.uploadCv(ev)"/>
+                            </label>
+                            <button type="button" class="kh-viewint" t-on-click="() => this.openAddCandidate()">＋ Add</button>
+                        </div>
+                    </div>
+
+                    <div class="kh-uni-bar">
+                        <div class="kh-uni-ic">✦</div>
+                        <input type="text" class="kh-uni-search" placeholder="Search candidates…"
+                               t-att-value="state.candSearch" t-on-input="(ev) => this.setCandSearch(ev)"
+                               t-on-keydown="(ev) => ev.key === 'Enter' ? this.applyKaiSearch() : null"/>
+                        <button type="button" class="kh-pbtn" title="Turn words like 'top', 'stalled', a stage or a job into filters" t-on-click="() => this.applyKaiSearch()">✦ Kai Search</button>
+                        <span class="kh-pop-wrap">
+                            <button type="button" class="kh-pbtn" t-on-click="(ev) => this.togglePop('filter', ev)">⨁ Filter</button>
+                            <div t-if="state.candPop === 'filter'" class="kh-pop kh-pop-panel" t-on-click="(ev) => ev.stopPropagation()">
+                                <label class="kh-label">Job</label>
+                                <select class="kh-select kh-full" t-on-change="(ev) => this.setFilter('candJob', ev)">
+                                    <option value="0" t-att-selected="!state.candJob">All jobs</option>
+                                    <t t-foreach="state.jobs" t-as="job" t-key="job.id">
+                                        <option t-att-value="job.id" t-att-selected="state.candJob === job.id" t-esc="job.name"/>
+                                    </t>
+                                </select>
+                                <label class="kh-label">Stage</label>
+                                <select class="kh-select kh-full" t-on-change="(ev) => this.setFilter('candStage', ev)">
+                                    <option value="0" t-att-selected="!state.candStage">All stages</option>
+                                    <t t-foreach="state.candStages" t-as="st" t-key="st.id">
+                                        <option t-att-value="st.id" t-att-selected="state.candStage === st.id" t-esc="st.name"/>
+                                    </t>
+                                </select>
+                                <label class="kh-label">Source</label>
+                                <select class="kh-select kh-full" t-on-change="(ev) => this.setFilter('candSource', ev)">
+                                    <option value="" t-att-selected="!state.candSource">All sources</option>
+                                    <t t-foreach="candSources" t-as="src" t-key="src">
+                                        <option t-att-value="src" t-att-selected="state.candSource === src" t-esc="src"/>
+                                    </t>
+                                </select>
+                                <label class="kh-label">Minimum KAI fit</label>
+                                <select class="kh-select kh-full" t-on-change="(ev) => this.setFilter('candMinScore', ev)">
+                                    <option value="0" t-att-selected="!state.candMinScore">Any</option>
+                                    <option value="3" t-att-selected="state.candMinScore === 3">3 and above</option>
+                                    <option value="4" t-att-selected="state.candMinScore === 4">4 and above</option>
+                                    <option value="5" t-att-selected="state.candMinScore === 5">5 only</option>
+                                </select>
+                                <label class="kh-label">Days in current stage</label>
+                                <select class="kh-select kh-full" t-on-change="(ev) => this.setFilter('candMinStageAge', ev)">
+                                    <option value="0" t-att-selected="!state.candMinStageAge">Any</option>
+                                    <option value="7" t-att-selected="state.candMinStageAge === 7">7 or more</option>
+                                    <option value="14" t-att-selected="state.candMinStageAge === 14">14 or more</option>
+                                    <option value="30" t-att-selected="state.candMinStageAge === 30">30 or more</option>
+                                </select>
+                                <label class="kh-label">Applied</label>
+                                <select class="kh-select kh-full" t-on-change="(ev) => this.setFilter('candRecentDays', ev)">
+                                    <option value="0" t-att-selected="!state.candRecentDays">Any time</option>
+                                    <option value="7" t-att-selected="state.candRecentDays === 7">Last 7 days</option>
+                                    <option value="30" t-att-selected="state.candRecentDays === 30">Last 30 days</option>
+                                </select>
+                                <div class="kh-modal-actions">
+                                    <button type="button" class="kh-btn" t-on-click="() => this.clearCandFilters()">Clear all</button>
+                                </div>
+                            </div>
+                        </span>
+                        <button type="button" class="kh-pbtn" t-on-click="() => this.openImport()">⬆ Import</button>
+                        <button type="button" class="kh-pbtn" t-on-click="() => this.exportCandidates()">⬇ Export</button>
+                        <span class="kh-pop-wrap">
+                            <button type="button" class="kh-pbtn kh-ico" title="Columns" aria-label="Choose columns" t-on-click="(ev) => this.togglePop('cols', ev)">⊞</button>
+                            <div t-if="state.candPop === 'cols'" class="kh-pop kh-pop-panel" t-on-click="(ev) => ev.stopPropagation()">
+                                <t t-foreach="[['job','Job'],['stage','Stage'],['stageAge','Stage age'],['source','Source'],['exp','Exp'],['kai','KAI fit'],['applied','Applied'],['email','Email']]" t-as="col" t-key="col[0]">
+                                    <label class="kh-check">
+                                        <input type="checkbox" t-att-checked="state.candCols[col[0]]" t-on-change="() => this.toggleCol(col[0])"/>
+                                        <t t-esc="col[1]"/>
+                                    </label>
+                                </t>
+                            </div>
+                        </span>
+                        <button type="button" class="kh-pbtn kh-ico" title="Save view" aria-label="Save view" t-on-click="() => this.saveCurrentView()">★</button>
+                    </div>
+
+                    <div t-if="candChips.length or state.savedViews.length" class="kh-chips">
+                        <t t-foreach="candChips" t-as="chip" t-key="chip.kind">
+                            <span class="kh-chip-f"><t t-esc="chip.label"/> <button type="button" class="kh-chip-x" aria-label="Remove filter" t-on-click="() => this.removeChip(chip.kind)">✕</button></span>
+                        </t>
+                        <t t-foreach="state.savedViews" t-as="view" t-key="view_index">
+                            <span class="kh-chip-v">
+                                <button type="button" class="kh-chip-vb" t-on-click="() => this.applyView(view_index)">★ <t t-esc="view.name"/></button>
+                                <button type="button" class="kh-chip-x" aria-label="Delete saved view" t-on-click="() => this.deleteView(view_index)">✕</button>
+                            </span>
+                        </t>
+                    </div>
+
+                    <div class="kh-cand-wrap">
+                        <table class="kh-cand-table">
+                            <thead>
+                                <tr>
+                                    <th class="kh-cb">
+                                        <input type="checkbox" aria-label="Select all candidates on this page"
+                                               t-att-checked="allPageSelected" t-on-change="() => this.toggleCandAll()"/>
+                                    </th>
+                                    <th class="kh-sortable" t-on-click="() => this.sortCand('name')">Candidate <span class="kh-sind" t-esc="sortMark('name')"/></th>
+                                    <th t-if="state.candCols.job" class="kh-sortable">
+                                        <span t-on-click="() => this.sortCand('job')">Job <span class="kh-sind" t-esc="sortMark('job')"/></span>
+                                        <button type="button" class="kh-funnel" title="Filter Job" t-on-click="(ev) => this.togglePop('job', ev)">▾</button>
+                                        <div t-if="state.candPop === 'job'" class="kh-pop" t-on-click="(ev) => ev.stopPropagation()">
+                                            <button type="button" t-att-class="'kh-pop-item' + (!state.candJob ? ' kh-pop-on' : '')" t-on-click="() => this.pickCandFilter('job', 0)">All jobs</button>
+                                            <t t-foreach="state.jobs" t-as="job" t-key="job.id">
+                                                <button type="button" t-att-class="'kh-pop-item' + (state.candJob === job.id ? ' kh-pop-on' : '')" t-on-click="() => this.pickCandFilter('job', job.id)" t-esc="job.name"/>
+                                            </t>
+                                        </div>
+                                    </th>
+                                    <th t-if="state.candCols.stage" class="kh-sortable">
+                                        <span t-on-click="() => this.sortCand('stage')">Stage <span class="kh-sind" t-esc="sortMark('stage')"/></span>
+                                        <button type="button" class="kh-funnel" title="Filter Stage" t-on-click="(ev) => this.togglePop('stage', ev)">▾</button>
+                                        <div t-if="state.candPop === 'stage'" class="kh-pop" t-on-click="(ev) => ev.stopPropagation()">
+                                            <button type="button" t-att-class="'kh-pop-item' + (!state.candStage ? ' kh-pop-on' : '')" t-on-click="() => this.pickCandFilter('stage', 0)">All stages</button>
+                                            <t t-foreach="state.candStages" t-as="st" t-key="st.id">
+                                                <button type="button" t-att-class="'kh-pop-item' + (state.candStage === st.id ? ' kh-pop-on' : '')" t-on-click="() => this.pickCandFilter('stage', st.id)" t-esc="st.name"/>
+                                            </t>
+                                        </div>
+                                    </th>
+                                    <th t-if="state.candCols.stageAge" class="kh-sortable" t-on-click="() => this.sortCand('stageAge')">Stage age <span class="kh-sind" t-esc="sortMark('stageAge')"/></th>
+                                    <th t-if="state.candCols.source" class="kh-sortable">
+                                        <span t-on-click="() => this.sortCand('source')">Source <span class="kh-sind" t-esc="sortMark('source')"/></span>
+                                        <button type="button" class="kh-funnel" title="Filter Source" t-on-click="(ev) => this.togglePop('source', ev)">▾</button>
+                                        <div t-if="state.candPop === 'source'" class="kh-pop" t-on-click="(ev) => ev.stopPropagation()">
+                                            <button type="button" t-att-class="'kh-pop-item' + (!state.candSource ? ' kh-pop-on' : '')" t-on-click="() => this.pickCandFilter('source', '')">All sources</button>
+                                            <t t-foreach="candSources" t-as="src" t-key="src">
+                                                <button type="button" t-att-class="'kh-pop-item' + (state.candSource === src ? ' kh-pop-on' : '')" t-on-click="() => this.pickCandFilter('source', src)" t-esc="src"/>
+                                            </t>
+                                        </div>
+                                    </th>
+                                    <th t-if="state.candCols.email">Email</th>
+                                    <th t-if="state.candCols.exp" class="kh-sortable" t-on-click="() => this.sortCand('exp')">Exp <span class="kh-sind" t-esc="sortMark('exp')"/></th>
+                                    <th t-if="state.candCols.kai" class="kh-sortable" t-on-click="() => this.sortCand('score')">Kai fit <span class="kh-sind" t-esc="sortMark('score')"/></th>
+                                    <th t-if="state.candCols.applied" class="kh-sortable" t-on-click="() => this.sortCand('applied')">Applied <span class="kh-sind" t-esc="sortMark('applied')"/></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="candidateRows" t-as="c" t-key="c.id">
+                                    <tr>
+                                        <td class="kh-cb">
+                                            <input type="checkbox" t-att-checked="state.candSelected.includes(c.id)" t-on-change="() => this.toggleCandRow(c.id)"/>
+                                        </td>
+                                        <td><b t-esc="c.name"/></td>
+                                        <td t-if="state.candCols.job" t-esc="c.job"/>
+                                        <td t-if="state.candCols.stage" t-esc="c.stage"/>
+                                        <td t-if="state.candCols.stageAge"><t t-esc="c.stageAge"/>d</td>
+                                        <td t-if="state.candCols.source" t-esc="c.source"/>
+                                        <td t-if="state.candCols.email" t-esc="c.email || '—'"/>
+                                        <td t-if="state.candCols.exp"><t t-if="c.exp"><t t-esc="c.exp"/> yrs</t><t t-else="">—</t></td>
+                                        <td t-if="state.candCols.kai"><t t-if="c.score">★ <t t-esc="c.score.toFixed(1)"/></t><t t-else="">—</t></td>
+                                        <td t-if="state.candCols.applied" t-esc="c.applied"/>
+                                    </tr>
+                                </t>
+                                <tr t-if="!candidateRows.length">
+                                    <td t-att-colspan="candColCount" class="kh-empty">No candidates match your filters.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="kh-cand-foot">
+                        <span class="kh-muted" t-esc="candFooter"/>
+                        <div class="kh-pager">
+                            <select class="kh-pagesize" aria-label="Rows per page" t-on-change="(ev) => this.setCandPageSize(ev)">
+                                <option value="10" t-att-selected="state.candPageSize === 10">10</option>
+                                <option value="25" t-att-selected="state.candPageSize === 25">25</option>
+                                <option value="50" t-att-selected="state.candPageSize === 50">50</option>
+                            </select>
+                            <button type="button" class="kh-pg" aria-label="Previous page" t-att-disabled="candPage === 0" t-on-click="() => this.setCandPage(-1)">‹</button>
+                            <span class="kh-muted" t-esc="candPageLabel"/>
+                            <button type="button" class="kh-pg" aria-label="Next page" t-att-disabled="candPage >= candPageCount - 1" t-on-click="() => this.setCandPage(1)">›</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div t-if="state.importOpen" class="kh-modal-backdrop" t-on-click="() => this.closeImport()">
+                    <div class="kh-modal kh-modal-add" t-on-click="(ev) => ev.stopPropagation()">
+                        <div class="kh-cand-title">Import candidates<small>CSV with a header row: name (required), email, job, experience</small></div>
+                        <label class="kh-pbtn kh-file-btn kh-import-pick">⬆ Choose CSV file
+                            <input type="file" accept=".csv,text/csv" class="kh-file" t-on-change="(ev) => this.onImportFile(ev)"/>
+                        </label>
+                        <div t-if="state.importRows.length" class="kh-muted">
+                            <t t-esc="state.importRows.length"/> candidate<t t-if="state.importRows.length !== 1">s</t> ready to import.
+                        </div>
+                        <div t-if="state.importError" class="kh-err" t-esc="state.importError"/>
+                        <div class="kh-modal-actions">
+                            <button type="button" class="kh-btn" t-on-click="() => this.closeImport()">Cancel</button>
+                            <button type="button" class="kh-viewint" t-att-disabled="!state.importRows.length || state.importing" t-on-click="() => this.confirmImport()">Import</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div t-if="state.addCand.open" class="kh-modal-backdrop" t-on-click="() => this.closeAddCandidate()">
+                    <div class="kh-modal kh-modal-add" t-on-click="(ev) => ev.stopPropagation()">
+                        <div class="kh-add-head">
+                            <div class="kh-add-ic">👤</div>
+                            <div class="kh-add-titles">
+                                <div class="kh-add-title">Add candidate</div>
+                                <div class="kh-muted">Add a candidate manually to a job pipeline.</div>
+                            </div>
+                            <button type="button" class="kh-sched-x" aria-label="Close" t-on-click="() => this.closeAddCandidate()">✕</button>
+                        </div>
+                        <div class="kh-add-grid">
+                            <div>
+                                <label class="kh-label">First name</label>
+                                <input type="text" class="kh-field" t-att-value="state.addCand.firstName" t-on-input="(ev) => this.setAddField('firstName', ev)"/>
+                            </div>
+                            <div>
+                                <label class="kh-label">Last name</label>
+                                <input type="text" class="kh-field" t-att-value="state.addCand.lastName" t-on-input="(ev) => this.setAddField('lastName', ev)"/>
+                            </div>
+                            <div>
+                                <label class="kh-label">Email</label>
+                                <input type="email" class="kh-field" t-att-value="state.addCand.email" t-on-input="(ev) => this.setAddField('email', ev)"/>
+                            </div>
+                            <div>
+                                <label class="kh-label">Phone</label>
+                                <input type="tel" class="kh-field" t-att-value="state.addCand.phone" t-on-input="(ev) => this.setAddField('phone', ev)"/>
+                            </div>
+                            <div>
+                                <label class="kh-label">Current company</label>
+                                <input type="text" class="kh-field" t-att-value="state.addCand.company" t-on-input="(ev) => this.setAddField('company', ev)"/>
+                            </div>
+                            <div>
+                                <label class="kh-label">Current title</label>
+                                <input type="text" class="kh-field" t-att-value="state.addCand.title" t-on-input="(ev) => this.setAddField('title', ev)"/>
+                            </div>
+                            <div>
+                                <label class="kh-label">Experience (years)</label>
+                                <input type="number" min="0" class="kh-field" t-att-value="state.addCand.experience" t-on-input="(ev) => this.setAddField('experience', ev)"/>
+                            </div>
+                            <div>
+                                <label class="kh-label">Job</label>
+                                <select class="kh-field" t-on-change="(ev) => this.setAddField('job', ev)">
+                                    <option value="0" t-att-selected="!state.addCand.job">Select a job (optional)</option>
+                                    <t t-foreach="state.jobs" t-as="job" t-key="job.id">
+                                        <option t-att-value="job.id" t-att-selected="state.addCand.job === job.id" t-esc="job.name"/>
+                                    </t>
+                                </select>
+                                <div t-if="!state.jobs.length" class="kh-muted">No jobs yet. Create a requisition first.</div>
+                            </div>
+                            <div class="kh-add-full">
+                                <label class="kh-label">Skills (comma-separated)</label>
+                                <input type="text" class="kh-field" placeholder="e.g. Python, SQL, Communication" t-att-value="state.addCand.skills" t-on-input="(ev) => this.setAddField('skills', ev)"/>
+                            </div>
+                        </div>
+                        <div class="kh-muted">All fields are required.</div>
+                        <div t-if="state.addCand.error" class="kh-err" t-esc="state.addCand.error"/>
+                        <div class="kh-add-foot">
+                            <button type="button" class="kh-add-cancel" t-on-click="() => this.closeAddCandidate()">Cancel</button>
+                            <button type="button" class="kh-add-create" t-att-disabled="!addCandValid || state.addCand.saving" t-on-click="() => this.saveAddCandidate()">Create candidate</button>
+                        </div>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ===== My Requisitions ===== -->
+            <t t-elif="state.tab === 'requisitions'">
+                <div class="kh-panel">
+                    <div class="kh-panel-head">
+                        <div>
+                            <div class="kh-panel-title">My Requisitions</div>
+                            <div class="kh-muted">roles I own</div>
+                        </div>
+                    </div>
+                    <t t-if="state.requisitions.length">
+                        <t t-foreach="state.requisitions" t-as="job" t-key="job.id">
+                            <div class="kh-row">
+                                <div class="kh-row-main">
+                                    <div class="kh-row-title"><t t-esc="job.name"/></div>
+                                    <div class="kh-muted">
+                                        Openings: <t t-esc="job.no_of_recruitment"/>
+                                        <t t-if="job.user_id"> · Owner: <t t-esc="job.user_id[1]"/></t>
+                                    </div>
+                                </div>
+                                <span t-att-class="'kh-status ' + (job.kredily_req_state === 'open' ? 'kh-status-open' : 'kh-status-closed')"
+                                      t-esc="job.kredily_req_state === 'open' ? 'Open' : 'Closed'"/>
+                                <button type="button" class="kh-btn"
+                                        t-on-click="() => this.toggleRequisition(job)"
+                                        t-esc="job.kredily_req_state === 'open' ? 'Close' : 'Reopen'"/>
+                            </div>
+                        </t>
+                    </t>
+                    <div t-else="" class="kh-empty">No requisitions yet.</div>
+                </div>
+            </t>
+
+            <!-- ===== Pipeline (kanban) ===== -->
+            <t t-elif="state.tab === 'pipeline'">
+                <div class="kh-card-bar">
+                    <div class="kh-card-t">Candidate Pipeline <small>drag candidates between stages</small></div>
+                    <select class="kh-select" t-on-change="(ev) => this.onJobFilter(ev)">
+                                <option value="0" selected="selected">All Jobs</option>
+                                <t t-foreach="state.jobs" t-as="job" t-key="job.id">
+                                    <option t-att-value="job.id" t-att-selected="state.jobFilter === job.id ? 'selected' : null">
+                                        <t t-esc="job.name"/>
+                                    </option>
+                                </t>
+                            </select>
+                            <select class="kh-select" t-on-change="(ev) => this.onSourceFilter(ev)">
+                                <option value="" selected="selected">All Sources</option>
+                                <t t-foreach="sourceNames" t-as="src" t-key="src">
+                                    <option t-att-value="src" t-att-selected="state.sourceFilter === src ? 'selected' : null">
+                                        <t t-esc="src"/>
+                                    </option>
+                                </t>
+                            </select>
+                    <button type="button" t-attf-class="kh-autopilot {{ state.autoPilot ? 'kh-autopilot-on' : '' }}"
+                            t-on-click="() => this.toggleAutoPilot()">✦ Auto-Pilot</button>
+                </div>
+
+                <div class="kh-board">
+                    <t t-foreach="state.stages" t-as="stage" t-key="stage.id">
+                        <div class="kh-column"
+                             t-on-dragover="(ev) => this.onDragOver(ev)"
+                             t-on-drop="(ev) => this.onDrop(ev, stage)">
+                            <div class="kh-column-head">
+                                <span class="kh-dot" t-attf-style="background: {{ stage.color }};"/>
+                                <span class="kh-column-name"><t t-esc="stage.name"/></span>
+                                <span class="kh-count"><t t-esc="cardsFor(stage).length"/></span>
+                            </div>
+                            <t t-foreach="cardsFor(stage)" t-as="card" t-key="card.id">
+                                <div class="kh-card" draggable="true"
+                                     t-on-dragstart="(ev) => this.onDragStart(ev, card)">
+                                    <div class="kh-card-name"><t t-esc="card.partner_name || card.display_name"/></div>
+                                    <div class="kh-muted small">
+                                        <t t-esc="card.job_id ? card.job_id[1] : ''"/>
+                                        <t t-if="card.kredily_avg_score"> · ★ <t t-esc="card.kredily_avg_score"/></t>
+                                    </div>
+                                </div>
+                            </t>
+                            <div t-if="!cardsFor(stage).length" class="kh-column-empty">—</div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+
+            <!-- ===== Interviews ===== -->
+            <t t-elif="state.tab === 'interviews'">
+                <div class="kh-iv-stats">
+                    <div class="kh-stat kh-c-blue"><div class="kh-stat-ic">📅</div><div class="kh-stat-value"><t t-esc="ivStats.today"/></div><div class="kh-stat-label">Today</div></div>
+                    <div class="kh-stat kh-c-purple"><div class="kh-stat-ic">🗓️</div><div class="kh-stat-value"><t t-esc="ivStats.scheduled"/></div><div class="kh-stat-label">Scheduled</div></div>
+                    <div class="kh-stat kh-c-green"><div class="kh-stat-ic">✅</div><div class="kh-stat-value"><t t-esc="ivStats.completed"/></div><div class="kh-stat-label">Completed</div></div>
+                    <div class="kh-stat kh-c-orange"><div class="kh-stat-ic">⭐</div><div class="kh-stat-value"><t t-esc="ivStats.avgScore"/></div><div class="kh-stat-label">Avg Score</div></div>
+                </div>
+
+                <div class="kh-panel kh-iv-bar">
+                    <div class="kh-panel-title">Interviews</div>
+                    <div class="kh-seg">
+                        <button type="button" t-att-class="'kh-seg-btn' + (state.ivView === 'calendar' ? ' kh-seg-active' : '')" t-on-click="() => this.setIvView('calendar')">Calendar</button>
+                        <button type="button" t-att-class="'kh-seg-btn' + (state.ivView === 'list' ? ' kh-seg-active' : '')" t-on-click="() => this.setIvView('list')">List</button>
+                    </div>
+                </div>
+
+                <!-- Calendar view -->
+                <div t-if="state.ivView === 'calendar'" class="kh-iv-grid">
+                    <div class="kh-panel">
+                        <div class="kh-panel-head">
+                            <div class="kh-cal-nav">
+                                <button type="button" class="kh-btn" t-on-click="() => this.shiftMonth(-1)">‹</button>
+                                <div class="kh-panel-title" t-esc="monthLabel"/>
+                                <button type="button" class="kh-btn" t-on-click="() => this.shiftMonth(1)">›</button>
+                            </div>
+                            <div class="kh-legend">
+                                <span><i class="kh-dot" style="background:#3b82f6"/> Technical</span>
+                                <span><i class="kh-dot" style="background:#22c55e"/> HR Round</span>
+                                <span><i class="kh-dot" style="background:#8b5cf6"/> Video Interview</span>
+                                <span><i class="kh-dot" style="background:#f59e0b"/> On-site</span>
+                            </div>
+                        </div>
+                        <div class="kh-cal-head">
+                            <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
+                        </div>
+                        <div class="kh-cal">
+                            <t t-foreach="monthCells" t-as="cell" t-key="cell.key">
+                                <div t-att-class="'kh-cal-cell' + (cell.day ? '' : ' kh-cal-pad') + (cell.isToday ? ' kh-cal-today' : '') + (cell.selected ? ' kh-cal-selected' : '')"
+                                     t-on-click="() => this.selectDay(cell)">
+                                    <t t-if="cell.day">
+                                        <div class="kh-cal-num"><t t-esc="cell.day"/></div>
+                                        <t t-foreach="cell.items.slice(0, 2)" t-as="iv" t-key="iv.id">
+                                            <div class="kh-chip" t-attf-style="background: {{ typeColor(iv.interview_type) }};">
+                                                <t t-esc="iv.applicant_id[1]"/>
+                                            </div>
+                                        </t>
+                                        <div t-if="cell.items.length > 2" class="kh-muted small">+<t t-esc="cell.items.length - 2"/> more</div>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+
+                        <t t-if="selectedDayItems !== null">
+                            <div class="kh-day-list">
+                                <div class="kh-panel-title">Day <t t-esc="state.ivSelectedDay"/></div>
+                                <div t-if="!selectedDayItems.length" class="kh-empty">No interviews this day.</div>
+                                <t t-foreach="selectedDayItems" t-as="iv" t-key="iv.id">
+                                    <div class="kh-row">
+                                        <div class="kh-row-main">
+                                            <div class="kh-row-title"><t t-esc="iv.applicant_id[1]"/></div>
+                                            <div class="kh-muted"><t t-esc="roundLabel(iv.round)"/> · <t t-esc="formatWhen(iv.scheduled_at)"/></div>
+                                        </div>
+                                        <t t-if="iv.state === 'scheduled'">
+                                            <button type="button" class="kh-btn" t-on-click="() => this.markInterviewDone(iv)">Mark done</button>
+                                            <button type="button" class="kh-btn" t-on-click="() => this.cancelInterview(iv)">Cancel</button>
+                                        </t>
+                                        <span t-else="" class="kh-status kh-status-closed" t-esc="iv.state"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+                    </div>
+
+                    <div class="kh-panel">
+                        <div class="kh-panel-head">
+                            <div class="kh-panel-title">Upcoming</div>
+                            <button type="button" class="kh-sched" t-on-click="() => this.openSchedule()">＋ Schedule</button>
+                        </div>
+                        <t t-foreach="upcoming" t-as="iv" t-key="iv.id">
+                            <div class="kh-row">
+                                <div class="kh-row-main">
+                                    <div class="kh-row-title"><t t-esc="iv.applicant_id[1]"/></div>
+                                    <div class="kh-muted"><t t-esc="roundLabel(iv.round)"/> · <t t-esc="formatWhen(iv.scheduled_at)"/></div>
+                                </div>
+                                <button type="button" class="kh-btn" t-on-click="() => this.markInterviewDone(iv)">Done</button>
+                            </div>
+                        </t>
+                        <div t-if="!upcoming.length" class="kh-empty">No upcoming interviews.</div>
+                    </div>
+                </div>
+
+                <!-- List view -->
+                <div t-else="" class="kh-panel">
+                    <div class="kh-panel-head">
+                        <div class="kh-panel-title">All interviews</div>
+                        <button type="button" class="kh-sched" t-on-click="() => this.openSchedule()">＋ Schedule</button>
+                    </div>
+                    <t t-foreach="state.allInterviews" t-as="iv" t-key="iv.id">
+                        <div class="kh-row">
+                            <div class="kh-row-main">
+                                <div class="kh-row-title"><t t-esc="iv.applicant_id[1]"/></div>
+                                <div class="kh-muted"><t t-esc="roundLabel(iv.round)"/> · <t t-esc="formatWhen(iv.scheduled_at)"/></div>
+                            </div>
+                            <t t-if="iv.state === 'scheduled'">
+                                <button type="button" class="kh-btn" t-on-click="() => this.markInterviewDone(iv)">Mark done</button>
+                                <button type="button" class="kh-btn" t-on-click="() => this.cancelInterview(iv)">Cancel</button>
+                            </t>
+                            <span t-else="" class="kh-status kh-status-closed" t-esc="iv.state"/>
+                        </div>
+                    </t>
+                    <div t-if="!state.allInterviews.length" class="kh-empty">No interviews yet.</div>
+                </div>
+
+                <!-- Schedule dialog -->
+                <div t-if="state.scheduleOpen" class="kh-modal-backdrop" t-on-click="() => this.closeSchedule()">
+                    <div class="kh-modal kh-modal-sched" t-on-click="(ev) => ev.stopPropagation()">
+                        <div class="kh-sched-head">
+                            <div class="kh-sched-ic">📅</div>
+                            <div class="kh-sched-titles">
+                                <div class="kh-sched-title">Schedule interview · candidate</div>
+                                <div class="kh-muted">Pick a round, interviewer and slot to schedule it in Hiring OS.</div>
+                            </div>
+                            <button type="button" class="kh-sched-x" t-on-click="() => this.closeSchedule()">✕</button>
+                        </div>
+
+                        <label class="kh-label">Candidate</label>
+                        <select class="kh-select kh-full" t-on-change="(ev) => this.setFormField('applicant_id', ev)">
+                            <option value="" t-if="!state.applicants.length">No candidates yet — add one first</option>
+                            <option value="" t-else="">Choose a candidate…</option>
+                            <t t-foreach="state.applicants" t-as="app" t-key="app.id">
+                                <option t-att-value="app.id"><t t-esc="app.partner_name || app.display_name"/></option>
+                            </t>
+                        </select>
+
+                        <div class="kh-sched-row">
+                            <div>
+                                <label class="kh-label">Round</label>
+                                <select class="kh-select kh-full" t-on-change="(ev) => this.setFormField('round', ev)">
+                                    <option value="interview_1">Interview 1</option>
+                                    <option value="interview_2">Interview 2</option>
+                                    <option value="hr_round">HR Round</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="kh-label">Type</label>
+                                <select class="kh-select kh-full" t-on-change="(ev) => this.setFormField('interview_type', ev)">
+                                    <option value="technical">Technical</option>
+                                    <option value="hr">HR Round</option>
+                                    <option value="video">Video Interview</option>
+                                    <option value="onsite">On-site</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <label class="kh-label">Interviewer</label>
+                        <select class="kh-select kh-full" t-on-change="(ev) => this.setFormField('interviewer_id', ev)">
+                            <t t-foreach="state.users" t-as="u" t-key="u.id">
+                                <option t-att-value="u.id" t-att-selected="state.form.interviewer_id === u.id ? 'selected' : null"><t t-esc="u.name"/></option>
+                            </t>
+                        </select>
+
+                        <label class="kh-label">Pick a slot</label>
+                        <div class="kh-slots">
+                            <t t-foreach="quickSlots" t-as="slot" t-key="slot">
+                                <button type="button" t-attf-class="kh-slot {{ (!state.form.custom and state.form.when === slot) ? 'kh-slot-active' : '' }}"
+                                        t-on-click="() => this.selectSlot(slot)"><t t-esc="slotLabel(slot)"/></button>
+                            </t>
+                            <button type="button" t-attf-class="kh-slot {{ state.form.custom ? 'kh-slot-active' : '' }}"
+                                    t-on-click="() => this.toggleCustomSlot()">Custom date &amp; time</button>
+                        </div>
+                        <input t-if="state.form.custom" type="datetime-local" class="kh-select kh-full kh-slot-input"
+                               t-att-value="state.form.when" t-on-change="(ev) => this.setFormField('when', ev)"/>
+
+                        <label class="kh-label">Meeting link (optional)</label>
+                        <input type="text" class="kh-select kh-full" placeholder="https://meet.google.com/… or office address"
+                               t-on-change="(ev) => this.setFormField('meeting_link', ev)"/>
+
+                        <div class="kh-sched-note">Calendar and WhatsApp invites are not connected yet. This only schedules the interview in Hiring OS.</div>
+
+                        <div t-if="state.form.error" class="kh-error"><t t-esc="state.form.error"/></div>
+                        <div class="kh-modal-actions">
+                            <button type="button" class="kh-btn" t-on-click="() => this.closeSchedule()">Cancel</button>
+                            <button type="button" class="kh-viewint" t-on-click="() => this.saveSchedule()">Schedule interview</button>
+                        </div>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ===== Scorecards ===== -->
+            <t t-elif="state.tab === 'scorecards'">
+                <div class="kh-iv-stats kh-sc-stats">
+                    <div class="kh-stat kh-c-green"><div class="kh-stat-ic">👍</div><div class="kh-stat-value"><t t-esc="scStats.strongYes"/></div><div class="kh-stat-label">Strong Yes</div></div>
+                    <div class="kh-stat kh-c-orange"><div class="kh-stat-ic">🤔</div><div class="kh-stat-value"><t t-esc="scStats.maybe"/></div><div class="kh-stat-label">Maybe</div></div>
+                    <div class="kh-stat kh-c-purple"><div class="kh-stat-ic">📝</div><div class="kh-stat-value"><t t-esc="scStats.submissions"/></div><div class="kh-stat-label">Submissions</div></div>
+                </div>
+
+                <div class="kh-panel kh-iv-bar">
+                    <div class="kh-panel-title">Interview Scorecards</div>
+                    <button type="button" class="kh-viewint" t-on-click="() => this.openScorecard()">＋ New Scorecard</button>
+                </div>
+
+                <div class="kh-panel">
+                    <div class="kh-panel-title">Awaiting scorecards</div>
+                    <div class="kh-muted">chase overdue interviewer feedback</div>
+                    <t t-foreach="scAwaiting" t-as="iv" t-key="iv.id">
+                        <div class="kh-row">
+                            <div class="kh-row-main">
+                                <div class="kh-row-title"><t t-esc="iv.applicant_id[1]"/></div>
+                                <div class="kh-muted"><t t-esc="roundLabel(iv.round)"/> · <t t-esc="formatWhen(iv.scheduled_at)"/></div>
+                            </div>
+                            <button type="button" class="kh-btn kh-btn-primary" t-on-click="() => this.openScorecard(iv)">Add scorecard</button>
+                        </div>
+                    </t>
+                    <div t-if="!scAwaiting.length" class="kh-empty">No overdue feedback — all caught up.</div>
+                </div>
+
+                <div class="kh-panel">
+                    <div class="kh-panel-title">Interview Feedback</div>
+                    <t t-foreach="state.scorecards" t-as="sc" t-key="sc.id">
+                        <div class="kh-row">
+                            <div class="kh-row-main">
+                                <div class="kh-row-title"><t t-esc="sc.applicant_id[1]"/></div>
+                                <div class="kh-muted">
+                                    <t t-esc="roundLabel(sc.round)"/> · <t t-esc="sc.interviewer_id[1]"/>
+                                    · Technical <t t-esc="sc.competency_technical || sc.score"/>,
+                                    Communication <t t-esc="sc.competency_communication || sc.score"/>,
+                                    Problem Solving <t t-esc="sc.competency_problem_solving || sc.score"/>,
+                                    Culture Fit <t t-esc="sc.competency_culture_fit || sc.score"/>,
+                                    Domain <t t-esc="sc.competency_domain || sc.score"/>
+                                </div>
+                                <div t-if="sc.notes" class="kh-muted small"><t t-esc="sc.notes"/></div>
+                            </div>
+                            <span class="kh-score">★ <t t-esc="scAverage(sc)"/>/5</span>
+                            <span t-att-class="'kh-status ' + (sc.recommendation === 'strong_yes' || sc.recommendation === 'yes' ? 'kh-status-open' : 'kh-status-closed')"
+                                  t-esc="recommendationLabel(sc.recommendation)"/>
+                        </div>
+                    </t>
+                    <div t-if="!state.scorecards.length" class="kh-empty">No scorecards submitted yet.</div>
+                </div>
+
+                <!-- Submit scorecard dialog -->
+                <div t-if="state.scForm.open" class="kh-modal-backdrop" t-on-click="() => this.closeScorecard()">
+                    <div class="kh-modal kh-modal-wide" t-on-click="(ev) => ev.stopPropagation()">
+                        <div class="kh-panel-title">Submit scorecard</div>
+                        <div class="kh-muted">Rate each competency 1–5 and give a recommendation.</div>
+
+                        <label class="kh-label">Interview</label>
+                        <select class="kh-select kh-full" t-on-change="(ev) => this.setScField('interview_id', ev)">
+                            <option value="">Choose an interview…</option>
+                            <t t-foreach="scInterviewOptions" t-as="iv" t-key="iv.id">
+                                <option t-att-value="iv.id" t-att-selected="state.scForm.interview_id === ('' + iv.id) ? 'selected' : null">
+                                    <t t-esc="iv.applicant_id[1]"/> · <t t-esc="roundLabel(iv.round)"/> · <t t-esc="formatWhen(iv.scheduled_at)"/>
+                                </option>
+                            </t>
+                        </select>
+                        <div t-if="!scInterviewOptions.length" class="kh-muted small">No interviews yet — schedule one first.</div>
+
+                        <div class="kh-sc-grid">
+                            <t t-foreach="[['technical','Technical'],['communication','Communication'],['problem_solving','Problem Solving'],['culture_fit','Culture Fit'],['domain','Domain']]" t-as="comp" t-key="comp[0]">
+                                <label class="kh-label" t-esc="comp[1]"/>
+                                <select class="kh-select" t-on-change="(ev) => this.setScField(comp[0], ev)">
+                                    <t t-foreach="[1,2,3,4,5]" t-as="n" t-key="n">
+                                        <option t-att-value="n" t-att-selected="state.scForm[comp[0]] === n ? 'selected' : null"><t t-esc="n"/></option>
+                                    </t>
+                                </select>
+                            </t>
+                        </div>
+
+                        <label class="kh-label">Recommendation</label>
+                        <select class="kh-select kh-full" t-on-change="(ev) => this.setScField('recommendation', ev)">
+                            <option value="strong_yes" t-att-selected="state.scForm.recommendation === 'strong_yes' ? 'selected' : null">Strong Yes</option>
+                            <option value="yes" t-att-selected="state.scForm.recommendation === 'yes' ? 'selected' : null">Yes</option>
+                            <option value="maybe" t-att-selected="state.scForm.recommendation === 'maybe' ? 'selected' : null">Maybe</option>
+                            <option value="no" t-att-selected="state.scForm.recommendation === 'no' ? 'selected' : null">No</option>
+                            <option value="strong_no" t-att-selected="state.scForm.recommendation === 'strong_no' ? 'selected' : null">Strong No</option>
+                        </select>
+
+                        <label class="kh-label">Comments</label>
+                        <textarea class="kh-select kh-full kh-textarea" placeholder="Strengths, concerns, next steps…"
+                                  t-on-change="(ev) => this.setScField('notes', ev)"><t t-esc="state.scForm.notes"/></textarea>
+
+                        <div t-if="state.scForm.error" class="kh-error"><t t-esc="state.scForm.error"/></div>
+                        <div class="kh-modal-actions">
+                            <button type="button" class="kh-btn" t-on-click="() => this.closeScorecard()">Cancel</button>
+                            <button type="button" class="kh-btn kh-btn-primary" t-att-disabled="state.scForm.saving" t-on-click="() => this.submitScorecard()">Submit</button>
+                        </div>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ===== Approvals ===== -->
+            <t t-elif="state.tab === 'approvals'">
+                <div class="kh-iv-stats">
+                    <div class="kh-stat kh-c-orange"><div class="kh-stat-ic">⏳</div><div class="kh-stat-value"><t t-esc="apStats.pending"/></div><div class="kh-stat-label">Pending your action</div></div>
+                    <div class="kh-stat kh-c-green"><div class="kh-stat-ic">✅</div><div class="kh-stat-value"><t t-esc="apStats.approvedMonth"/></div><div class="kh-stat-label">Approved this month</div></div>
+                    <div class="kh-stat kh-c-blue"><div class="kh-stat-ic">⏱️</div><div class="kh-stat-value"><t t-esc="apStats.avgDecision"/></div><div class="kh-stat-label">Avg decision time</div></div>
+                </div>
+                <div class="kh-panel">
+                    <div class="kh-panel-head"><div class="kh-panel-title">Pending Approvals</div></div>
+                    <t t-if="state.approvals.length">
+                        <t t-foreach="state.approvals" t-as="app" t-key="app.id">
+                            <div class="kh-row">
+                                <div class="kh-row-main">
+                                    <div class="kh-row-title"><t t-esc="app.partner_name || app.display_name"/></div>
+                                    <div class="kh-muted">
+                                        <t t-esc="app.job_id ? app.job_id[1] : ''"/>
+                                        <t t-if="app.kredily_avg_score"> · ★ <t t-esc="app.kredily_avg_score"/></t>
+                                    </div>
+                                </div>
+                                <t t-if="app.kredily_offer_state === 'pending'">
+                                    <button type="button" class="kh-btn kh-btn-primary" t-on-click="() => this.approveOffer(app)">Approve offer</button>
+                                </t>
+                                <t t-else="">
+                                    <button type="button" class="kh-btn kh-btn-primary" t-on-click="() => this.sendOffer(app)">Send offer</button>
+                                </t>
+                            </div>
+                        </t>
+                    </t>
+                    <div t-else="" class="kh-empty kh-inbox">Nothing waiting on you — inbox zero.</div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

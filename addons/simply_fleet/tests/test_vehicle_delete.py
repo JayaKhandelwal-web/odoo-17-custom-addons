@@ -40,9 +40,17 @@ class TestVehicleDelete(TransactionCase):
             'datetime': datetime(2026, 1, 1, 10, 0, 0),
         })
 
+    def test_vehicle_with_fillups_cannot_be_deleted(self):
+        """Fill-ups can not be deleted for now, so neither can a vehicle that has some."""
+        veh = self._vehicle('VD-1B')
+        fillup = self._fillup(veh)
+        with self.assertRaises(AccessError):
+            veh.sf_delete_vehicle()
+        self.assertTrue(veh.exists())
+        self.assertTrue(fillup.exists())
+
     def test_delete_cascades_children(self):
         veh = self._vehicle('VD-1')
-        fillup = self._fillup(veh)
         task = self.env['simply.fleet.service.task'].create({'name': 'VD task'})
         reminder = self.env['simply.fleet.maintenance.reminder'].create({
             'vehicle_id': veh.id, 'task_id': task.id,
@@ -53,7 +61,6 @@ class TestVehicleDelete(TransactionCase):
         })
         self.assertTrue(veh.sf_delete_vehicle())
         self.assertFalse(veh.exists())
-        self.assertFalse(fillup.exists())
         self.assertFalse(reminder.exists())
         self.assertFalse(renewal.exists())
 

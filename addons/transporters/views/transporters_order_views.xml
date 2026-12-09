@@ -82,9 +82,16 @@
                                 <tree editable="bottom">
                                     <field name="sequence" widget="handle"/>
                                     <field name="pickup_location"/>
+                                    <field name="via_stops" optional="show"/>
                                     <field name="drop_location"/>
                                     <field name="travel_date"/>
                                     <field name="travel_time"/>
+                                    <field name="vehicle_type" optional="show"/>
+                                    <field name="fixed_end" optional="show"/>
+                                    <field name="end_date" optional="show"/>
+                                    <field name="end_time" optional="show"/>
+                                    <field name="distance_km" optional="show"/>
+                                    <field name="duration_min" optional="show"/>
                                     <field name="vehicle_id"/>
                                     <field name="driver_id"/>
                                 </tree>

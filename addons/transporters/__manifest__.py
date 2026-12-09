@@ -1,6 +1,6 @@
 {
     'name': 'Transporters',
-    'version': '17.0.1.0.3',
+    'version': '17.0.1.0.6',
     'category': 'Operations/Transport',
     'summary': 'Transport booking, dispatch and billing dashboard',
     'sequence': 2,
@@ -19,6 +19,7 @@
 
         'data/transporters_sequence.xml',
         'data/transporters_vehicle_type_data.xml',
+        'data/transporters_followup_defaults.xml',
 
         'views/transporters_order_views.xml',
         'views/transporters_driver_views.xml',

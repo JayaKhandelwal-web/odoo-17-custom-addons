@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="kredily_stage_applied" model="hr.recruitment.stage">
+        <field name="name">Applied</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="kredily_stage_screened" model="hr.recruitment.stage">
+        <field name="name">Screened</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="kredily_stage_interview_1" model="hr.recruitment.stage">
+        <field name="name">Interview 1</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="kredily_stage_interview_2" model="hr.recruitment.stage">
+        <field name="name">Interview 2</field>
+        <field name="sequence">4</field>
+    </record>
+    <record id="kredily_stage_hr_round" model="hr.recruitment.stage">
+        <field name="name">HR Round</field>
+        <field name="sequence">5</field>
+    </record>
+    <record id="kredily_stage_offer_sent" model="hr.recruitment.stage">
+        <field name="name">Offer Sent</field>
+        <field name="sequence">6</field>
+    </record>
+    <record id="kredily_stage_hired" model="hr.recruitment.stage">
+        <field name="name">Hired</field>
+        <field name="sequence">7</field>
+        <field name="fold" eval="True"/>
+    </record>
+</odoo>

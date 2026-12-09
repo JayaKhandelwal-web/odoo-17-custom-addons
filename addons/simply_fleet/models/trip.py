@@ -61,6 +61,9 @@ class SimplyFleetTrip(models.Model):
         ('15_min', '15 minutes before'),
         ('30_min', '30 minutes before'),
         ('1_hour', '1 hour before'),
+        ('3_hour', '3 hours before'),
+        ('6_hour', '6 hours before'),
+        ('12_hour', '12 hours before'),
         ('1_day', '1 day before'),
     ]
     first_notification = fields.Selection(NOTIFICATION_OPTIONS, string='First Notification', default='not_set')

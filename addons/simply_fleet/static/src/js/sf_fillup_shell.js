@@ -3,6 +3,11 @@
 import { Component, useState, useRef, useEffect, onMounted, onPatched, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { session } from "@web/session";
+
+/* For now nobody may delete fill-ups or their files, Administrators included (the server enforces it too).
+   Set to true, together with ALLOW_ADMIN_FUEL_LOG_DELETE in models/fuel_log_audit.py, to let Administrators delete again. */
+const FUEL_LOG_DELETE_ENABLED = false;
 
 /* Fill-up times are shown in Indian Standard Time (UTC+5:30) whatever the
    device timezone is; the server stores UTC. */
@@ -88,9 +93,9 @@ const COLUMN_DEFS = [
     { key: "distance", label: "Distance", width: 110, thClass: "sf-th-odo", tdClass: "sf-td-odo" },
     { key: "quantity", label: "Quantity", width: 110, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
     { key: "cost", label: "Total Cost", width: 120, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
-    { key: "efficiency", label: "Efficiency", width: 110, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
-    { key: "driver", label: "Filled By", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
+    { key: "efficiency", label: "Efficiency", width: 110, thClass: "sf-th-cost", tdClass: "sf-td-cost sf-td-eff" },
     { key: "vehicleDriver", label: "Driver", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
+    { key: "driver", label: "Filled By", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
     { key: "fillingStation", label: "Filling Station", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
     { key: "transactionType", label: "Transaction Type", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
     { key: "cardNumber", label: "Card Number", width: 120, thClass: "sf-th-odo", tdClass: "sf-td-odo" },
@@ -133,7 +138,7 @@ class SfFillupShellView extends Component {
 
     <div class="sf-card sf-log-list-panel">
         <div class="sf-fbar">
-            <t t-if="hasSelection">
+            <t t-if="hasSelection and isAdminUser">
                 <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedConfirm">Delete Selected</button>
             </t>
             <t t-else="">
@@ -283,13 +288,13 @@ class SfFillupShellView extends Component {
                     </colgroup>
                     <thead>
                         <tr class="sf-col-row">
-                            <th class="sf-th-chk"><input type="checkbox" t-ref="selectAllChk" t-att-checked="isAllPagedSelected" t-on-change="onToggleSelectAll"/></th>
+                            <th class="sf-th-chk"><input t-if="isAdminUser" type="checkbox" t-ref="selectAllChk" t-att-checked="isAllPagedSelected" t-on-change="onToggleSelectAll"/></th>
                             <th class="sf-th-veh">Vehicle</th>
                             <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
                                 <th t-att-class="col.thClass" t-att-style="col.sortable ? 'cursor:pointer;' : ''" t-on-click="() => this.onHeaderClick(col.key)">
                                     <t t-esc="col.label"/>
-                                    <t t-if="col.key === 'date' &amp;&amp; state.sortAsc"> &#8743;</t>
-                                    <t t-if="col.key === 'date' &amp;&amp; !state.sortAsc"> &#8744;</t>
+                                    <t t-if="col.key === 'date' &amp;&amp; state.sortAsc"><svg class="sf-sort-chev" viewBox="0 0 24 24" width="18" height="20" fill="currentColor"><path d="M18,15.5a1,1,0,0,1-.71-.29l-4.58-4.59a1,1,0,0,0-1.42,0L6.71,15.21a1,1,0,0,1-1.42-1.42L9.88,9.21a3.06,3.06,0,0,1,4.24,0l4.59,4.58a1,1,0,0,1,0,1.42A1,1,0,0,1,18,15.5Z"/></svg></t>
+                                    <t t-if="col.key === 'date' &amp;&amp; !state.sortAsc"><svg class="sf-sort-chev" viewBox="0 0 24 24" width="18" height="20" fill="currentColor"><path d="M18.71,8.21a1,1,0,0,0-1.42,0l-4.58,4.58a1,1,0,0,1-1.42,0L6.71,8.21a1,1,0,0,0-1.42,0,1,1,0,0,0,0,1.41l4.59,4.59a3,3,0,0,0,4.24,0l4.59-4.59A1,1,0,0,0,18.71,8.21Z"/></svg></t>
                                 </th>
                             </t>
                         </tr>
@@ -305,7 +310,7 @@ class SfFillupShellView extends Component {
                         <t t-foreach="paged" t-as="f" t-key="f.id">
                             <tr class="sf-row" t-att-class="f.id === state.detailSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectRow(f.id)">
                                 <td class="sf-td-chk">
-                                    <input type="checkbox" t-att-checked="isRowSelected(f.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleRowSelect(f.id, ev)"/>
+                                    <input t-if="isAdminUser" type="checkbox" t-att-checked="isRowSelected(f.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleRowSelect(f.id, ev)"/>
                                 </td>
                                 <td class="sf-td-veh">
                                     <div class="sf-asset-cell" t-att-class="isVehicleIdInactive(f.vehicle_id_val) ? 'sf-fu-veh-inactive' : ''">
@@ -337,12 +342,15 @@ class SfFillupShellView extends Component {
                             <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:30px;height:30px;"/>
                         </span>
                         <div class="sf-mfc-main">
-                            <div class="sf-mfc-vehicle"><t t-esc="f.vehicle_name"/></div>
-                            <div class="sf-mfc-line">
-                                <span class="sf-mfc-date"><t t-esc="f.date_display"/></span>
+                            <div class="sf-mfc-line sf-mfc-vline">
+                                <span class="sf-mfc-vehicle"><t t-esc="f.vehicle_name"/></span>
                                 <t t-if="f.efficiency_display !== '-'">
                                     <span class="sf-mfc-eff"><t t-esc="f.efficiency_display"/></span>
                                 </t>
+                            </div>
+                            <div class="sf-mfc-line">
+                                <span class="sf-mfc-date"><t t-esc="f.date_display"/></span>
+                                <span class="sf-mfc-dist"><t t-esc="f.distance_display"/></span>
                             </div>
                             <div class="sf-mfc-line">
                                 <span class="sf-mfc-qty"><t t-esc="f.quantity_display_mobile"/></span>
@@ -399,7 +407,7 @@ class SfFillupShellView extends Component {
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                         </span>
                     </t>
-                    <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
+                    <span t-if="isAdminUser" class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                     </span>
                     <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
@@ -946,7 +954,7 @@ class SfFillupShellView extends Component {
             showColumnsMenu: false,
             columns: {
                 date: true, odo: true, distance: true, quantity: true, cost: true, efficiency: true,
-                driver: false, vehicleDriver: false, fillingStation: false, transactionType: false, cardNumber: false,
+                driver: false, vehicleDriver: true, fillingStation: false, transactionType: false, cardNumber: false,
                 fuelBrand: false, fuelType: false, comments: false,
             },
             columnOrder: DEFAULT_COLUMN_ORDER.slice(),
@@ -1300,6 +1308,8 @@ class SfFillupShellView extends Component {
     onPageSize(ev)       { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
 
     /* ── Row selection ────────────────────────────────────────── */
+    /* Only an Administrator may delete fill-ups (the server enforces it; this hides the buttons). */
+    get isAdminUser() { return FUEL_LOG_DELETE_ENABLED && !!session.is_admin; }
     get hasSelection() { return this.state.selectedIds.length > 0; }
     get isAllPagedSelected() {
         return this.paged.length > 0 && this.paged.every(f => this.state.selectedIds.includes(f.id));
@@ -1786,23 +1796,25 @@ class SfFillupShellView extends Component {
             return;
         }
         this.state.detailSelectedId = id;
-        const [rec] = await this.orm.read("simply.fleet.fuel.log", [id], [
+        const bundle = await this.orm.call("simply.fleet.fuel.log", "sf_entry_bundle", [id, [
             "vehicle_id", "datetime", "odometer", "liters", "price_per_liter", "total_amount",
             "fuel_type", "fill_type", "octane", "fuel_brand", "filling_station",
             "transaction_type_id", "card_number", "driver_id", "vehicle_driver_id", "notes", "attachment_ids", "currency_id",
-        ]);
+        ]]);
+        const rec = bundle.rec;
+        if (!rec) {
+            this.state.detailSelectedId = null;
+            return;
+        }
         const currencyName = Array.isArray(rec.currency_id) ? rec.currency_id[1] : "INR";
 
-        let attachments = [];
-        if (rec.attachment_ids && rec.attachment_ids.length) {
-            const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
-            attachments = attRecs.map(a => ({
-                id: a.id,
-                name: a.name,
-                url: `/web/content/${a.id}?download=true`,
-                thumbUrl: `/web/image/${a.id}`,
-            }));
-        }
+        let attachments = bundle.attachments.map(a => ({
+            id: a.id,
+            name: a.name,
+            url: `/web/content/${a.id}?download=true`,
+            thumbUrl: `/web/image/${a.id}/256x256`,
+            fullUrl: `/web/image/${a.id}`,
+        }));
         try {
             const pend = await this.uploadQueue.getPending("simply.fleet.fuel.log", id);
             pend.forEach((pf, i) => attachments.push({
@@ -1810,10 +1822,7 @@ class SfFillupShellView extends Component {
             }));
         } catch (e) { /* queue unavailable */ }
 
-        let history = { count: 0, entries: [] };
-        try {
-            history = await this.orm.call("simply.fleet.fuel.log", "sf_change_history", [id]);
-        } catch (e) { /* history is informational only */ }
+        const history = bundle.history || { count: 0, entries: [] };
 
         this.state.detail = {
             id,
@@ -1844,7 +1853,7 @@ class SfFillupShellView extends Component {
         };
     }
     onOpenAttachment(att) {
-        this.state.imageViewer = { name: att.name, src: att.thumbUrl, downloadUrl: att.url, zoom: 1, rotate: 0 };
+        this.state.imageViewer = { name: att.name, src: att.fullUrl || att.thumbUrl, downloadUrl: att.url, zoom: 1, rotate: 0 };
     }
     onCloseImageViewer() {
         this.state.imageViewer = null;

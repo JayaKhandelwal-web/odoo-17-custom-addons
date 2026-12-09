@@ -161,7 +161,15 @@ class SfTimesheetShellView extends Component {
                     </div>
                 </t>
             </div>
-            <button class="sf-morebtn">&#8942;</button>
+            <div class="sf-more-menu-wrap">
+                <button class="sf-morebtn" t-on-click.stop="onToggleMoreMenu">&#8942;</button>
+                <t t-if="state.showMoreMenu">
+                    <div class="sf-more-menu" t-on-click.stop="() => {}">
+                        <button class="sf-more-menu-item" t-on-click="onExportPdf">Export PDF</button>
+                        <button class="sf-more-menu-item" t-on-click="onExportCsv">Export CSV</button>
+                    </div>
+                </t>
+            </div>
             </t>
         </div>
 
@@ -178,6 +186,7 @@ class SfTimesheetShellView extends Component {
                         <col style="width:200px"/>
                         <col style="width:200px"/>
                         <col/>
+                        <col style="width:60px"/>
                     </colgroup>
                     <thead>
                         <tr class="sf-col-row">
@@ -189,22 +198,28 @@ class SfTimesheetShellView extends Component {
                                 <t t-if="state.sortAsc"> &#8743;</t>
                                 <t t-else=""> &#8744;</t>
                             </th>
+                            <th class="sf-th-actions"></th>
                         </tr>
                     </thead>
                     <tbody>
                         <t t-if="paged.length === 0">
                             <tr>
-                                <td colspan="4">
+                                <td colspan="5">
                                     <div style="text-align:center;padding:48px 0;font-weight:600;color:#333;">No Records</div>
                                 </td>
                             </tr>
                         </t>
                         <t t-foreach="paged" t-as="r" t-key="r.id">
-                            <tr class="sf-row" t-att-class="r.id === state.detailSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectRow(r.id)">
+                            <tr class="sf-row">
                                 <td class="sf-td-chk">
                                     <input type="checkbox" t-att-checked="isRowSelected(r.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleRowSelect(r.id, ev)"/>
                                 </td>
-                                <td class="sf-td-station"><t t-esc="r.employee_name"/></td>
+                                <td class="sf-td-station">
+                                    <div class="sf-asset-cell">
+                                        <span class="sf-ts-initial"><t t-esc="(r.employee_name || '-').charAt(0).toUpperCase()"/></span>
+                                        <t t-esc="r.employee_name"/>
+                                    </div>
+                                </td>
                                 <td class="sf-td-veh">
                                     <div class="sf-asset-cell">
                                         <span class="sf-asset-avatar">
@@ -214,6 +229,17 @@ class SfTimesheetShellView extends Component {
                                     </div>
                                 </td>
                                 <td class="sf-td-date"><t t-esc="r.date_display"/></td>
+                                <td class="sf-td-actions">
+                                    <div class="sf-row-menu-wrap">
+                                        <button type="button" class="sf-row-menu-btn" t-on-click.stop="() => this.onToggleRowMenu(r.id)">&#8942;</button>
+                                        <t t-if="state.rowMenuId === r.id">
+                                            <div class="sf-more-menu sf-row-menu" t-on-click.stop="() => {}">
+                                                <button class="sf-more-menu-item" t-on-click="() => this.onViewDocument(r)">View Document</button>
+                                                <button class="sf-more-menu-item" t-on-click="() => this.onRowDelete(r.id)">Delete</button>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </td>
                             </tr>
                         </t>
                     </tbody>
@@ -256,59 +282,6 @@ class SfTimesheetShellView extends Component {
         </t>
         </div>
 
-        <t t-if="state.detail">
-        <div class="sf-log-detail-panel">
-            <div class="sf-log-detail-hdr">
-                <span class="sf-log-detail-title">Timesheet Details</span>
-                <div class="sf-log-detail-actions">
-                    <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditTimesheet(state.detail.id)">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                    </span>
-                    <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-                    </span>
-                    <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
-                </div>
-            </div>
-            <div class="sf-log-detail-veh">
-                <span class="sf-asset-avatar sf-log-detail-avatar">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
-                </span>
-                <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditTimesheet(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
-            </div>
-            <div class="sf-log-detail-body">
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Name</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.employee_name"/></div>
-                    </div>
-                </div>
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Date</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.date_display"/></div>
-                    </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Time</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.time_display"/></div>
-                    </div>
-                </div>
-                <div class="sf-log-detail-field">
-                    <div class="sf-log-detail-label">Attachments</div>
-                    <t t-if="state.detail.attachments.length">
-                        <div class="sf-log-detail-thumb-grid">
-                            <t t-foreach="state.detail.attachments" t-as="att" t-key="att.id">
-                                <img class="sf-log-detail-thumb" t-att-src="att.thumbUrl" t-att-alt="att.name" t-on-click="() => this.onOpenAttachment(att)"/>
-                            </t>
-                        </div>
-                    </t>
-                    <t t-else="">
-                        <div class="sf-log-detail-value">-</div>
-                    </t>
-                </div>
-            </div>
-        </div>
-        </t>
         </div>
     </div>
 
@@ -321,7 +294,7 @@ class SfTimesheetShellView extends Component {
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 </div>
                 <div class="sf-confirm-text">
-                    Are you sure you want to delete this timesheet record?
+                    Are you sure you want to delete this record?
                 </div>
                 <div class="sf-confirm-actions">
                     <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
@@ -340,7 +313,7 @@ class SfTimesheetShellView extends Component {
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 </div>
                 <div class="sf-confirm-text">
-                    Are you sure you want to delete the selected timesheet records?
+                    Are you sure you want to delete this record?
                 </div>
                 <div class="sf-confirm-actions">
                     <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteSelectedConfirm">No</button>
@@ -385,6 +358,7 @@ class SfTimesheetShellView extends Component {
     setup() {
         this.orm    = useService("orm");
         this.action = useService("action");
+        this.notification = useService("notification");
         this.selectAllRef = useRef("selectAllChk");
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
 
@@ -410,8 +384,9 @@ class SfTimesheetShellView extends Component {
             selectedIds: [],
             showDeleteSelectedConfirm: false,
 
-            detail: null,
-            detailSelectedId: false,
+            showMoreMenu: false,
+            rowMenuId: false,
+            deleteTargetId: false,
             showDeleteConfirm: false,
             imageViewer: null,
         });
@@ -430,7 +405,7 @@ class SfTimesheetShellView extends Component {
             const records = await this.orm.searchRead(
                 "simply.fleet.daily.timesheet",
                 [],
-                ["id", "employee_id", "vehicle_id", "date", "time"],
+                ["id", "employee_id", "vehicle_id", "date", "time", "attachment_ids"],
                 { order: "date desc, id desc", limit: 0 }
             );
             this.state.entries = records.map(r => ({
@@ -557,6 +532,8 @@ class SfTimesheetShellView extends Component {
         if (!ev.target.closest(".sf-dd-wrap")) {
             this.state.showDateDropdown = false;
         }
+        this.state.showMoreMenu = false;
+        this.state.rowMenuId = false;
         if (!ev.target.closest(".sf-cal-wrap")) {
             this.state.openCalendarField = null;
         }
@@ -666,37 +643,66 @@ class SfTimesheetShellView extends Component {
         await this._load();
     }
 
-    /* ── Row detail panel ────────────────────────────────────────── */
-    async onSelectRow(id) {
-        if (this.state.detailSelectedId === id) {
-            this.onCloseDetail();
+    /* ── Row menu (View Document / Delete) ────────────────────── */
+    onToggleRowMenu(id) {
+        this.state.showMoreMenu = false;
+        this.state.rowMenuId = this.state.rowMenuId === id ? false : id;
+    }
+    async onViewDocument(row) {
+        this.state.rowMenuId = false;
+        const ids = row.attachment_ids || [];
+        if (!ids.length) {
+            this.notification.add("No document attached.", { type: "warning" });
             return;
         }
-        this.state.detailSelectedId = id;
-        const [rec] = await this.orm.read("simply.fleet.daily.timesheet", [id], [
-            "employee_id", "vehicle_id", "date", "time", "attachment_ids",
-        ]);
-
-        let attachments = [];
-        if (rec.attachment_ids && rec.attachment_ids.length) {
-            const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
-            attachments = attRecs.map(a => ({
-                id: a.id,
-                name: a.name,
-                url: `/web/content/${a.id}?download=true`,
-                thumbUrl: `/web/image/${a.id}`,
-            }));
+        const [att] = await this.orm.read("ir.attachment", [ids[0]], ["name", "mimetype"]);
+        const url = `/web/content/${att.id}?download=true`;
+        if ((att.mimetype || "").startsWith("image/")) {
+            this.onOpenAttachment({ id: att.id, name: att.name, url, thumbUrl: `/web/image/${att.id}` });
+        } else {
+            window.open(`/web/content/${att.id}`, "_blank");
         }
-
-        this.state.detail = {
-            id,
-            employee_name: Array.isArray(rec.employee_id) ? rec.employee_id[1] : "-",
-            vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
-            date_display: this._formatDate(rec.date),
-            time_display: this._formatTime(rec.time),
-            attachments,
-        };
     }
+    onRowDelete(id) {
+        this.state.rowMenuId = false;
+        this.state.deleteTargetId = id;
+        this.state.showDeleteConfirm = true;
+    }
+
+    /* ── Export ────────────────────────────────────────────────── */
+    onToggleMoreMenu() {
+        this.state.rowMenuId = false;
+        this.state.showMoreMenu = !this.state.showMoreMenu;
+    }
+    _download(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    _todayStamp() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    async onExportCsv() {
+        this.state.showMoreMenu = false;
+        const text = await this.orm.call("simply.fleet.daily.timesheet", "sf_timesheet_export_csv",
+            [this.filtered.map(r => r.id)]);
+        this._download(new Blob([text], { type: "text/csv;charset=utf-8" }),
+            `sf_daily_time_sheet_${this._todayStamp()}.csv`);
+    }
+    async onExportPdf() {
+        this.state.showMoreMenu = false;
+        const b64 = await this.orm.call("simply.fleet.daily.timesheet", "sf_timesheet_export_pdf",
+            [this.filtered.map(r => r.id), new Date().toString()]);
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        this._download(new Blob([bytes], { type: "application/pdf" }),
+            `sf_daily_time_sheet_${this._todayStamp()}.pdf`);
+    }
+
     onOpenAttachment(att) {
         this.state.imageViewer = { name: att.name, src: att.thumbUrl, downloadUrl: att.url, zoom: 1, rotate: 0 };
     }
@@ -723,23 +729,16 @@ class SfTimesheetShellView extends Component {
         const v = this.state.imageViewer;
         if (v) window.open(v.downloadUrl, "_blank");
     }
-    onCloseDetail() {
-        this.state.detail = null;
-        this.state.detailSelectedId = false;
-    }
-    onOpenDeleteConfirm() {
-        if (!this.state.detail) return;
-        this.state.showDeleteConfirm = true;
-    }
     onCloseDeleteConfirm() {
         this.state.showDeleteConfirm = false;
+        this.state.deleteTargetId = false;
     }
     async onConfirmDeleteDetail() {
-        if (!this.state.detail) return;
-        await this.orm.unlink("simply.fleet.daily.timesheet", [this.state.detail.id]);
+        const id = this.state.deleteTargetId;
         this.state.showDeleteConfirm = false;
-        this.state.detail = null;
-        this.state.detailSelectedId = false;
+        this.state.deleteTargetId = false;
+        if (!id) return;
+        await this.orm.unlink("simply.fleet.daily.timesheet", [id]);
         await this._load();
     }
 
