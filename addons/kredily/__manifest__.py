@@ -1,6 +1,6 @@
 {
     'name': 'Kredily',
-    'version': '17.0.1.0.10',
+    'version': '17.0.1.0.11',
     'category': 'Human Resources/Payroll',
     'summary': 'Kredily-style Payroll Dashboard',
     'description': 'A replica of the Kredily payroll dashboard interface.',

@@ -1730,7 +1730,7 @@
                 <span t-if="state.peopleCols.phone">Phone</span>
                 <span t-if="state.peopleCols.status">Status</span>
               </div>
-              <div class="knd2-pplv2-list-row" t-att-style="peopleListStyle" t-foreach="peopleTabPaged" t-as="p" t-key="p.id" t-on-click="() => this.onDashboardSearchResultClick(p.id)">
+              <div class="knd2-pplv2-list-row" t-att-style="peopleListStyle" t-foreach="peopleTabPaged" t-as="p" t-key="p.id" t-on-click="(ev) => this.openPersonPanel(ev, p)">
                 <span class="knd2-pplv2-list-name"><span class="knd2-pplv2-list-av" t-att-style="'background:' + p.avatar_color" t-esc="p.avatar"/><t t-esc="p.name"/><span class="knd2-ppl-inactive-badge" t-if="p.payroll !== 'Active'">Inactive</span></span>
                 <span t-if="state.peopleCols.designation" t-esc="p.designation || '—'"/>
                 <span t-if="state.peopleCols.department" t-esc="p.department || '—'"/>
@@ -1741,7 +1741,7 @@
               <div class="knd2-ppl-empty" t-if="!peopleTabPaged.length">No employees found.</div>
             </div>
             <div class="knd2-ppl-grid" t-if="state.peopleViewMode !== 'list'">
-              <div class="knd2-ppl-card" t-foreach="peopleTabPaged" t-as="p" t-key="p.id" t-on-click="() => this.onDashboardSearchResultClick(p.id)">
+              <div class="knd2-ppl-card" t-foreach="peopleTabPaged" t-as="p" t-key="p.id" t-on-click="(ev) => this.openPersonPanel(ev, p)">
                 <div class="knd2-ppl-card-banner"/>
                 <div class="knd2-ppl-card-avatar" t-att-style="p.image_url ? 'background-image:url(' + p.image_url + ');background-size:cover;background-position:center;' : 'background:' + p.avatar_color">
                   <t t-if="!p.image_url" t-esc="p.avatar"/>
@@ -2078,7 +2078,7 @@
             </div>
 
             <div class="knd2-ppl-grid">
-              <div class="knd2-ppl-card" t-foreach="peopleFilteredRows" t-as="p" t-key="p.id" t-on-click="() => this.onDashboardSearchResultClick(p.id)">
+              <div class="knd2-ppl-card" t-foreach="peopleFilteredRows" t-as="p" t-key="p.id" t-on-click="(ev) => this.openPersonPanel(ev, p)">
                 <div class="knd2-ppl-card-banner"/>
                 <div class="knd2-ppl-card-avatar" t-att-style="'background:' + p.avatar_color">
                   <t t-esc="p.avatar"/>
