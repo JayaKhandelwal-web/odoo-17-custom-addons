@@ -191,12 +191,17 @@ class SfTimesheetShellView extends Component {
                     <thead>
                         <tr class="sf-col-row">
                             <th class="sf-th-chk"><input type="checkbox" t-ref="selectAllChk" t-att-checked="isAllPagedSelected" t-on-change="onToggleSelectAll"/></th>
-                            <th class="sf-th-station">Name</th>
-                            <th class="sf-th-veh">Vehicle</th>
-                            <th class="sf-th-date" style="cursor:pointer;" t-on-click="onSort">
+                            <th class="sf-th-station" style="cursor:pointer;" t-on-click="() => this.onSort('name')">
+                                Name
+                                <t t-if="state.sortKey === 'name'"><t t-if="state.sortAsc"> &#8743;</t><t t-else=""> &#8744;</t></t>
+                            </th>
+                            <th class="sf-th-veh" style="cursor:pointer;" t-on-click="() => this.onSort('vehicle')">
+                                Vehicle
+                                <t t-if="state.sortKey === 'vehicle'"><t t-if="state.sortAsc"> &#8743;</t><t t-else=""> &#8744;</t></t>
+                            </th>
+                            <th class="sf-th-date" style="cursor:pointer;" t-on-click="() => this.onSort('date')">
                                 Date
-                                <t t-if="state.sortAsc"> &#8743;</t>
-                                <t t-else=""> &#8744;</t>
+                                <t t-if="state.sortKey === 'date'"><t t-if="state.sortAsc"> &#8743;</t><t t-else=""> &#8744;</t></t>
                             </th>
                             <th class="sf-th-actions"></th>
                         </tr>
@@ -380,6 +385,7 @@ class SfTimesheetShellView extends Component {
             drTo: "",
             page: 1,
             pageSize: 10,
+            sortKey: 'date',
             sortAsc: false,
             selectedIds: [],
             showDeleteSelectedConfirm: false,
@@ -444,6 +450,12 @@ class SfTimesheetShellView extends Component {
             );
         }
         list = this._applyDateRange(list);
+        const key = this.state.sortKey;
+        if (key === 'name' || key === 'vehicle') {
+            const field = key === 'name' ? 'employee_name' : 'vehicle_name';
+            const dir = this.state.sortAsc ? 1 : -1;
+            return list.slice().sort((a, b) => dir * (a[field] || "").localeCompare(b[field] || "", undefined, { sensitivity: "base", numeric: true }));
+        }
         return this.state.sortAsc ? list.slice().reverse() : list;
     }
 
@@ -491,7 +503,14 @@ class SfTimesheetShellView extends Component {
     }
 
     onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; }
-    onSort()       { this.state.sortAsc = !this.state.sortAsc; }
+    onSort(key) {
+        if (this.state.sortKey === key) {
+            this.state.sortAsc = !this.state.sortAsc;
+        } else {
+            this.state.sortKey = key;
+            this.state.sortAsc = true;
+        }
+    }
     gotoPage(p)    { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
     onPageSize(ev) { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
 

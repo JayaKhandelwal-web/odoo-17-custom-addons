@@ -24837,7 +24837,7 @@ body.knk_night_mode .sf-busy-spinner {
     font-size: 12px; font-weight: 400; color: #000; cursor: pointer; white-space: nowrap;
 }
 #sf_timesheet_shell_root .sf-more-menu-item:hover { background: #f2f4f7; }
-#sf_timesheet_shell_root .sf-td-actions { text-align: right; padding-right: 24px; }
+#sf_timesheet_shell_root .sf-td-actions { text-align: right; padding-right: 24px; overflow: visible !important; }
 #sf_timesheet_shell_root .sf-row-menu-wrap { position: relative; display: inline-block; }
 #sf_timesheet_shell_root .sf-row-menu-btn {
     width: 32px; height: 32px; border: 1px solid #d8dfe9; border-radius: 4px; background: #fff;
