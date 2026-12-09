@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kredily.Timesheet" owl="1">
+        <div class="ts-wrap">
+            <div class="p2-hdr">
+                <div class="ts-top">
+                    <div class="p2-title">
+                        <h2 t-esc="isManager ? 'Timesheet' : 'My Timesheet'"/>
+                    </div>
+                </div>
+                <div class="p2-subtabs ts-tabs">
+                    <t t-if="isManager">
+                        <button type="button" t-att-class="state.tab === 'hub' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setTab('hub')">Dashboard</button>
+                        <button type="button" t-att-class="state.tab === 'tracker' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setTab('tracker')">Time Tracker</button>
+                        <button type="button" t-att-class="state.tab === 'approvals' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setTab('approvals')">Team Approvals</button>
+                        <button type="button" t-att-class="state.tab === 'workspace' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setTab('workspace')">Workspace</button>
+                        <button type="button" t-att-class="state.tab === 'reports' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setTab('reports')">Reports</button>
+                    </t>
+                    <t t-else="">
+                        <button type="button" t-att-class="state.tab === 'tracker' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setTab('tracker')">Time Tracker</button>
+                        <button type="button" t-att-class="state.tab === 'approvals' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setTab('approvals')">Approvals</button>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ============ TIME TRACKER (employee and manager) ============ -->
+            <t t-if="state.tab === 'tracker'">
+                <div t-if="!state.me.is_member" class="ts-banner">
+                    <b>You are not a member of this timesheet workspace</b>
+                    <span>Time entries can only be logged by workspace members. Ask an admin to add you under Workspace → Members → + Add from directory.</span>
+                </div>
+                <div class="ts-daybar">
+                    <button type="button" class="kda-btn" t-on-click="() => this.shiftDay(-1)">‹</button>
+                    <span class="ts-day" t-esc="dayTitle"/>
+                    <button type="button" class="kda-btn" t-on-click="() => this.shiftDay(1)">›</button>
+                </div>
+                <div class="ts-hint">Start–End is the default; use ▶ to time entries live.</div>
+                <div t-att-class="!state.me.is_member ? 'ts-entry ts-disabled' : 'ts-entry'">
+                    <span t-if="timerLabel" class="ts-muted" t-esc="timerLabel"/>
+                    <input class="ts-input ts-desc" type="text" placeholder="What are you working on?" t-att-value="state.form.description" t-on-input="(ev) => this.onFormInput('description', ev)"/>
+                    <select class="ts-input" t-on-change="(ev) => this.onFormInput('project', ev)">
+                        <option value="" t-att-selected="!state.form.project">Project</option>
+                        <option value="Acme" t-att-selected="state.form.project === 'Acme'">Acme</option>
+                    </select>
+                    <select class="ts-input" t-on-change="(ev) => this.onFormInput('task', ev)">
+                        <option value="" t-att-selected="!state.form.task">Task</option>
+                        <option value="Development" t-att-selected="state.form.task === 'Development'">Development</option>
+                    </select>
+                    <input class="ts-input" type="text" placeholder="#tags" t-att-value="state.form.tags" t-on-input="(ev) => this.onFormInput('tags', ev)"/>
+                    <input class="ts-input ts-time" type="time" t-att-value="state.form.start" t-on-input="(ev) => this.onFormInput('start', ev)"/>
+                    <span class="ts-dash">–</span>
+                    <input class="ts-input ts-time" type="time" t-att-value="state.form.end" t-on-input="(ev) => this.onFormInput('end', ev)"/>
+                    <span class="ts-total-pill" t-esc="fmtHM(dayTotal)"/>
+                    <button type="button" class="kda-btn kda-btn-primary" t-on-click="addEntry" t-att-disabled="!state.me.is_member">Add entry</button>
+                    <button type="button" class="ts-play" t-att-disabled="!state.me.is_member" t-on-click="togglePlay" t-att-title="timerLabel || 'Start timer'">
+                        <t t-esc="state.timerStart === null ? '▶' : '■'"/>
+                    </button>
+                </div>
+
+                <div class="ts-actions">
+                    <button type="button" class="kda-btn" t-on-click="copyLastWeek" t-att-disabled="!state.me.is_member">Copy last week</button>
+                    <button type="button" class="ts-chip" t-on-click="applyFavourite">★ Favourite: Acme · Development</button>
+                    <span class="ts-muted ts-right">Rounding: nearest 15 min · Overlap: warn</span>
+                </div>
+
+                <div class="p2-card ts-week-card">
+                <div class="ts-weekbar">
+                    <span class="ts-muted">This week</span>
+                    <span class="ts-muted">Total: <t t-esc="fmtHM(state.weekTotal)"/></span>
+                </div>
+                <div class="ts-days">
+                    <t t-foreach="state.weekDays" t-as="d" t-key="d.date">
+                        <div t-att-class="d.date === state.anchor ? 'ts-day-card active' : 'ts-day-card'" t-on-click="() => this.pickDay(d.date)">
+                            <div class="ts-day-lbl" t-esc="d.label"/>
+                            <div class="ts-day-hrs" t-esc="d.hours ? fmtHM(d.hours) : '—'"/>
+                        </div>
+                    </t>
+                </div>
+                </div>
+
+                <div class="p2-card">
+                    <div class="p2-card-title">Today's logs</div>
+                    <div class="p2-tbl">
+                        <table class="tbl-std">
+                            <thead><tr>
+                                <th class="ts-sortable" t-on-click="() => this.sortLogs('project')">Project / Task <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortLogs('description')">Description <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortLogs('time')">Time <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortLogs('hours')">Duration <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortLogs('billable')">Billing <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortLogs('status')">Status <i class="ts-sort">⇅</i></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-if="!sortedDayEntries.length"><td colspan="6" class="p2-empty">No time logs yet for today. Add your first entry above.</td></tr>
+                                <tr t-foreach="sortedDayEntries" t-as="r" t-key="r.id">
+                                    <td><t t-esc="r.project"/> · <t t-esc="r.task"/></td>
+                                    <td t-esc="r.description || '—'"/>
+                                    <td t-esc="r.time"/>
+                                    <td t-esc="fmtHM(r.hours)"/>
+                                    <td><span t-attf-class="kda-badge" t-esc="r.billable ? 'Billable' : 'Non-billable'"/></td>
+                                    <td><span t-attf-class="kda-badge kda-badge-{{ r.status }}" t-esc="r.status_label"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ============ EMPLOYEE: APPROVALS (submit) ============ -->
+            <t t-if="!isManager and state.tab === 'approvals'">
+                <div class="ts-weekhead">
+                    <span class="ts-muted">Submit the whole week, or pick individual logs. Rejected logs can be edited and re-submitted.</span>
+                    <button type="button" class="kda-btn kda-btn-primary ts-coral-btn" t-on-click="submitWeek">Submit this week</button>
+                </div>
+                <div class="p2-card">
+                    <div class="p2-card-title">
+                        <span>Weekly period · <t t-esc="weekLabel"/></span>
+                        <span class="kda-badge" t-esc="(state.weekStatus || 'draft').charAt(0).toUpperCase() + (state.weekStatus || 'draft').slice(1)"/>
+                        <span class="p2-count">Total <t t-esc="fmtHM(state.weekTotal)"/></span>
+                    </div>
+                    <div class="ts-days">
+                        <t t-foreach="state.weekDays" t-as="d" t-key="d.date">
+                            <div t-att-class="d.date === state.anchor ? 'ts-day-card active' : 'ts-day-card'" t-on-click="() => this.pickDay(d.date)">
+                                <div class="ts-day-lbl" t-esc="d.label"/>
+                                <div class="ts-day-hrs" t-esc="d.hours ? fmtHM(d.hours) : '—'"/>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+                <div class="p2-card">
+                    <div class="p2-card-title">My logs</div>
+                    <div class="uni-bar">
+                        <span class="uni-ic">✦</span>
+                        <input type="text" class="uni-search" placeholder="Search project or description…" t-model="state.search"/>
+                        <button type="button" class="kda-btn kda-btn-primary ts-coral-btn" t-on-click="submitSelected">Submit selected</button>
+                    </div>
+                    <div class="p2-tbl">
+                        <table class="tbl-std">
+                            <thead><tr>
+                                <th></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortWeek('project')">Project / Task <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortWeek('description')">Description <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortWeek('date')">Date <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortWeek('time')">Time <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortWeek('total')">Total <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortWeek('status')">Status <i class="ts-sort">⇅</i></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-if="!filteredWeekEntries.length"><td colspan="7" class="p2-empty">No logs</td></tr>
+                                <tr t-foreach="sortedWeekEntries" t-as="r" t-key="r.id">
+                                    <td><input type="checkbox" t-att-checked="!!state.selected[r.id]" t-on-change="(ev) => this.toggleSelect(r, ev)"/></td>
+                                    <td><t t-esc="r.project"/> · <t t-esc="r.task"/></td>
+                                    <td t-esc="r.description || '—'"/>
+                                    <td t-esc="r.date"/>
+                                    <td t-esc="r.time || '—'"/>
+                                    <td t-esc="fmtHM(r.hours)"/>
+                                    <td><span t-attf-class="kda-badge kda-badge-{{ r.status }}" t-esc="r.status_label"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ============ MANAGER: DASHBOARD ============ -->
+            <t t-if="isManager and state.tab === 'hub'">
+                <div class="ts-kpis" t-if="state.manager">
+                    <div class="p2-kpi-tile">
+                        <div class="p2-kpi-lbl">Hours this week</div>
+                        <div class="ts-kpi-val v-brand" t-esc="fmtHM(state.manager.hours_week)"/>
+                        <div class="p2-kpi-sub">across your team</div>
+                    </div>
+                    <div class="p2-kpi-tile">
+                        <div class="p2-kpi-lbl">Pending approvals</div>
+                        <div class="ts-kpi-val v-amber" t-esc="state.manager.pending_count"/>
+                        <div class="p2-kpi-sub">awaiting review</div>
+                    </div>
+                    <div class="p2-kpi-tile">
+                        <div class="p2-kpi-lbl">Utilization</div>
+                        <div class="ts-kpi-val v-green" t-esc="state.manager.utilization + '%'"/>
+                        <div class="p2-kpi-sub">billable / total</div>
+                    </div>
+                    <div class="p2-kpi-tile">
+                        <div class="p2-kpi-lbl">Team members</div>
+                        <div class="ts-kpi-val v-purple" t-esc="state.manager.team_members"/>
+                        <div class="p2-kpi-sub">reporting to you</div>
+                    </div>
+                </div>
+                <div class="ts-dash-grid">
+                    <div class="p2-card">
+                        <div class="p2-card-title">
+                            <span>⏳ Pending approvals</span>
+                            <button type="button" class="kda-btn kda-btn-primary" t-on-click="() => this.setTab('approvals')">Review all →</button>
+                        </div>
+                        <div class="p2-tbl">
+                            <table class="tbl-std">
+                                <thead><tr><th>Employee</th><th>Project</th><th>Date</th><th>Hours</th><th>Status</th></tr></thead>
+                                <tbody>
+                                    <tr t-if="!state.manager or !state.manager.pending.length"><td colspan="5" class="p2-empty">All caught up 🎉</td></tr>
+                                    <tr t-foreach="state.manager ? state.manager.pending : []" t-as="p" t-key="p.id">
+                                        <td t-esc="p.employee"/>
+                                        <td><t t-esc="p.project"/> · <t t-esc="p.task"/></td>
+                                        <td t-esc="p.date"/>
+                                        <td t-esc="fmtHM(p.hours)"/>
+                                        <td><span t-attf-class="kda-badge kda-badge-{{ p.status }}" t-esc="p.status_label"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="p2-card">
+                        <div class="p2-card-title"><span>🔥 Project burn</span></div>
+                        <div class="ts-muted">Hours logged this week, per project.</div>
+                        <div class="ts-burn-row" t-foreach="state.manager ? state.manager.projects : []" t-as="pr" t-key="pr.name">
+                            <span t-esc="pr.name"/><b t-esc="fmtHM(pr.hours)"/>
+                        </div>
+                        <div t-if="!state.manager or !state.manager.projects.length" class="p2-empty">No hours logged this week.</div>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ============ MANAGER: TEAM APPROVALS ============ -->
+            <t t-if="isManager and state.tab === 'approvals'">
+                <div class="ts-muted ts-intro">Review and approve time logs across your team. Approved periods lock automatically.</div>
+                <div class="p2-card">
+                    <div class="p2-card-title"><span>Pending &amp; recent logs</span></div>
+                    <div class="uni-bar">
+                        <span class="uni-ic">✦</span>
+                        <input type="text" class="uni-search" placeholder="Search employee or project…" t-att-value="state.teamSearch" t-on-input="(ev) => this.onTeamSearch(ev)"/>
+                        <label class="ts-selectall"><input type="checkbox" t-on-change="(ev) => this.toggleSelectAll(ev)"/> Select all</label>
+                        <button type="button" class="kda-btn" t-on-click="() => this.bulkDecide('reject')">✕ Reject</button>
+                        <button type="button" class="kda-btn kda-btn-primary ts-coral-btn" t-on-click="() => this.bulkDecide('approve')">✓ Bulk Approve</button>
+                    </div>
+                    <div class="p2-tbl">
+                        <table class="tbl-std">
+                            <thead><tr><th></th><th>Employee</th><th>Project / Task</th><th>Date</th><th>Time</th><th>Duration</th><th>Status</th></tr></thead>
+                            <tbody>
+                                <tr t-if="!teamVisible.length"><td colspan="7" class="p2-empty">No logs</td></tr>
+                                <tr t-foreach="teamVisible" t-as="p" t-key="p.id">
+                                    <td><input type="checkbox" t-att-checked="!!state.teamSelected[p.id]" t-on-change="(ev) => this.toggleTeamSelect(p, ev)"/></td>
+                                    <td t-esc="p.employee"/>
+                                    <td><t t-esc="p.project"/> · <t t-esc="p.task"/></td>
+                                    <td t-esc="p.date"/>
+                                    <td t-esc="p.time || '—'"/>
+                                    <td t-esc="fmtHM(p.hours)"/>
+                                    <td><span t-attf-class="kda-badge kda-badge-{{ p.status }}" t-esc="p.status_label"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ============ MANAGER: WORKSPACE ============ -->
+            <t t-if="isManager and state.tab === 'workspace'">
+                <div class="ts-muted ts-ws-intro">Members, clients, projects and tasks — and the seats they consume.</div>
+                <div class="p2-subtabs ts-ws-tabs">
+                    <button type="button" t-att-class="state.wsTab === 'members' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setWsTab('members')">Members</button>
+                    <button type="button" t-att-class="state.wsTab === 'clients' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setWsTab('clients')">Clients</button>
+                    <button type="button" t-att-class="state.wsTab === 'projects' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setWsTab('projects')">Projects</button>
+                    <button type="button" t-att-class="state.wsTab === 'tasks' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setWsTab('tasks')">Tasks</button>
+                </div>
+
+                <!-- Members -->
+                <div t-if="state.wsTab === 'members'" class="p2-card ts-ws-card">
+                    <div class="p2-card-title">
+                        <span>Members · <t t-esc="memberCount"/> active seats</span>
+                        <button type="button" class="kda-btn kda-btn-primary" t-on-click="openDirectory">+ Add from directory</button>
+                    </div>
+                    <div class="ts-seat">
+                        <div class="ts-seat-track"/>
+                        <span class="ts-muted"><t t-esc="memberCount"/> of ∞ paid seats · ₹30/user/mo add-on</span>
+                    </div>
+                    <div class="uni-bar ts-ws-search">
+                        <span class="uni-ic">✦</span>
+                        <input type="text" class="uni-search" placeholder="Search name, email or dept..." t-att-value="state.wsSearch" t-on-input="(ev) => this.onWsSearch(ev)"/>
+                        <kbd class="ts-kbd">⌘K</kbd>
+                    </div>
+                    <div t-if="state.showDirectory" class="ts-directory">
+                        <div class="uni-bar">
+                            <span class="uni-ic">✦</span>
+                            <input type="text" class="uni-search" placeholder="Search directory…" t-att-value="state.dirTerm" t-on-input="(ev) => this.onDirTerm(ev)"/>
+                        </div>
+                        <div class="p2-tbl">
+                            <table class="tbl-std">
+                                <thead><tr><th>Name</th><th>Job title</th><th></th></tr></thead>
+                                <tbody>
+                                    <tr t-if="!state.directory.length"><td colspan="3" class="p2-empty">No employees to add</td></tr>
+                                    <tr t-foreach="state.directory" t-as="e" t-key="e.id">
+                                        <td t-esc="e.name"/>
+                                        <td t-esc="e.job_title"/>
+                                        <td><button type="button" class="kda-mini" t-on-click="() => this.addMember(e)">Add</button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="p2-tbl">
+                        <table class="tbl-std">
+                            <thead><tr>
+                                <th>Name <i class="ts-sort">⇅</i></th>
+                                <th>Designation <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                                <th>Email <i class="ts-sort">⇅</i></th>
+                                <th>Department <i class="ts-sort">⇅</i></th>
+                                <th>Rate /h <i class="ts-sort">⇅</i></th>
+                                <th>Seat <i class="ts-sort">⇅</i></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-if="!memberRows.length"><td colspan="6" class="p2-empty">No members</td></tr>
+                                <tr t-foreach="memberRows" t-as="m" t-key="m.id">
+                                    <td t-esc="m.name"/>
+                                    <td t-esc="m.role || '—'"/>
+                                    <td t-esc="m.email || '—'"/>
+                                    <td t-esc="m.department || '—'"/>
+                                    <td>—</td>
+                                    <td>Paid</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Clients -->
+                <div t-if="state.wsTab === 'clients'" class="p2-card ts-ws-card">
+                    <div class="p2-card-title"><span>Clients</span></div>
+                    <div class="uni-bar ts-ws-search">
+                        <span class="uni-ic">✦</span>
+                        <input type="text" class="uni-search" placeholder="Search client or organisation..." t-att-value="state.wsSearch" t-on-input="(ev) => this.onWsSearch(ev)"/>
+                        <kbd class="ts-kbd">⌘K</kbd>
+                        <button type="button" class="kda-btn kda-btn-primary" t-on-click="() => this.notYet('Clients')">+ Add Client</button>
+                    </div>
+                    <div class="p2-tbl">
+                        <table class="tbl-std">
+                            <thead><tr>
+                                <th>Client <i class="ts-sort">⇅</i></th>
+                                <th>Organisation <i class="ts-sort">⇅</i></th>
+                                <th>Email <i class="ts-sort">⇅</i></th>
+                                <th>Country <i class="ts-sort">⇅</i></th>
+                                <th>Currency</th>
+                                <th>GST <i class="ts-sort">⇅</i></th>
+                                <th>Finance POC <i class="ts-sort">⇅</i></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr><td colspan="7" class="p2-empty">No clients</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Projects -->
+                <div t-if="state.wsTab === 'projects'" class="p2-card ts-ws-card">
+                    <div class="p2-card-title"><span>Projects</span></div>
+                    <div class="uni-bar ts-ws-search">
+                        <span class="uni-ic">✦</span>
+                        <input type="text" class="uni-search" placeholder="Search project or client..." t-att-value="state.wsSearch" t-on-input="(ev) => this.onWsSearch(ev)"/>
+                        <kbd class="ts-kbd">⌘K</kbd>
+                        <button type="button" class="kda-btn kda-btn-primary" t-on-click="() => this.notYet('Projects')">+ Create Project</button>
+                    </div>
+                    <div class="p2-tbl">
+                        <table class="tbl-std">
+                            <thead><tr>
+                                <th>Project <i class="ts-sort">⇅</i></th>
+                                <th>Client <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                                <th>Manager <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                                <th>Type <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                                <th>Budget <i class="ts-sort">⇅</i></th>
+                                <th>Burn</th>
+                                <th>Status <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr><td colspan="7" class="p2-empty">No projects</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tasks -->
+                <div t-if="state.wsTab === 'tasks'" class="p2-card ts-ws-card">
+                    <div class="p2-card-title"><span>Tasks by project</span></div>
+                    <div class="uni-bar ts-ws-search">
+                        <span class="uni-ic">✦</span>
+                        <input type="text" class="uni-search" placeholder="Search task or project..." t-att-value="state.wsSearch" t-on-input="(ev) => this.onWsSearch(ev)"/>
+                        <kbd class="ts-kbd">⌘K</kbd>
+                        <button type="button" class="kda-btn kda-btn-primary" t-on-click="() => this.notYet('Tasks')">+ Add Task</button>
+                    </div>
+                    <div class="p2-tbl">
+                        <table class="tbl-std">
+                            <thead><tr>
+                                <th>Project <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                                <th>Task <i class="ts-sort">⇅</i></th>
+                                <th>Billable <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                                <th>Task rate /h <i class="ts-sort">⇅</i></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr><td colspan="4" class="p2-empty">No tasks</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ============ MANAGER: REPORTS ============ -->
+            <t t-if="isManager and state.tab === 'reports'">
+                <div class="ts-muted ts-intro">Hours logged this week, per employee.</div>
+                <div class="p2-card">
+                    <div class="p2-card-title"><span>Hours by employee</span></div>
+                    <div class="p2-tbl">
+                        <table class="tbl-std">
+                            <thead><tr><th>Employee</th><th>Hours</th></tr></thead>
+                            <tbody>
+                                <tr t-if="!state.manager or !state.manager.report_hours.length"><td colspan="2" class="p2-empty">No hours this week</td></tr>
+                                <tr t-foreach="state.manager ? state.manager.report_hours : []" t-as="rh" t-key="rh.name">
+                                    <td t-esc="rh.name"/>
+                                    <td t-esc="fmtHM(rh.hours)"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kredily.HolidayDashboard" owl="1">
+        <div class="kd-dir-shell" style="display:flex; height:100%; width:100%;">
+
+        <!-- Menu Drawer -->
+        <t t-if="state.showMenuDrawer">
+            <div class="kd-menu-drawer-overlay" t-on-click="closeMenuDrawer"/>
+            <nav class="kd-menu-drawer">
+                <div class="kd-menu-drawer-header">
+                    MENU
+                    <i class="fa fa-times kd-menu-drawer-close" t-on-click="closeMenuDrawer"/>
+                </div>
+                <div class="kd-menu-drawer-body">
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openAppLauncher(); this.closeMenuDrawer(); }"><i class="fa fa-home kd-menu-drawer-icon"/><span>Home</span></div>
+                    <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('company')">
+                        <i class="fa fa-building-o kd-menu-drawer-icon"/><span>Company Profile</span>
+                        <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.company ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+                    </div>
+                    <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.company">
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('address'); this.closeMenuDrawer(); }">Address</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('department'); this.closeMenuDrawer(); }">Department</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('designation'); this.closeMenuDrawer(); }">Designations</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('announcements'); this.closeMenuDrawer(); }">Announcements</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('policies'); this.closeMenuDrawer(); }">Policies</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('statutory'); this.closeMenuDrawer(); }">Statutory Info</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('admin'); this.closeMenuDrawer(); }">Admins</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('my_plan'); this.closeMenuDrawer(); }">My Plan</div>
+                    </div>
+                    <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('my_profile')">
+                        <i class="fa fa-user-o kd-menu-drawer-icon"/><span>My Profile</span>
+                        <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.my_profile ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+                    </div>
+                    <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.my_profile">
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('work'); this.closeMenuDrawer(); }">Work</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('team'); this.closeMenuDrawer(); }">Team</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('education'); this.closeMenuDrawer(); }">Education</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('family'); this.closeMenuDrawer(); }">Family</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('documents'); this.closeMenuDrawer(); }">Documents</div>
+                        <div class="kd-menu-drawer-subitem">File Manager</div>
+                    </div>
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('directory'); this.closeMenuDrawer(); }"><i class="fa fa-address-book-o kd-menu-drawer-icon"/><span>Directory</span></div>
+                    <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('attendance')">
+                        <i class="fa fa-clock-o kd-menu-drawer-icon"/><span>Attendance</span>
+                        <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.attendance ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+                    </div>
+                    <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.attendance">
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openAttendanceSubTab('logs'); this.closeMenuDrawer(); }">Logs</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openAttendanceSubTab('automation'); this.closeMenuDrawer(); }">Automation Logs</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openAttendanceSubTab('approvals'); this.closeMenuDrawer(); }">Approvals</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openAttendanceSubTab('rules'); this.closeMenuDrawer(); }">Rules</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openAttendanceSubTab('analytics'); this.closeMenuDrawer(); }">Analytics</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openAttendanceSubTab('settings'); this.closeMenuDrawer(); }">Settings</div>
+                    </div>
+                    <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('leave')">
+                        <i class="fa fa-suitcase kd-menu-drawer-icon"/><span>Leave</span>
+                        <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.leave ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+                    </div>
+                    <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.leave">
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openLeaveSubTab('logs'); this.closeMenuDrawer(); }">Logs</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openLeaveSubTab('rules'); this.closeMenuDrawer(); }">Rules</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openLeaveSubTab('balance'); this.closeMenuDrawer(); }">Balance</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openLeaveSubTab('analytics'); this.closeMenuDrawer(); }">Analytics</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openLeaveSubTab('settings'); this.closeMenuDrawer(); }">Settings</div>
+                    </div>
+                    <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('payroll')">
+                        <i class="fa fa-money kd-menu-drawer-icon"/><span>Payroll</span>
+                        <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.payroll ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+                    </div>
+                    <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.payroll">
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openPayrollTab('run'); this.closeMenuDrawer(); }">Run Payroll</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openPayrollTab('setup'); this.closeMenuDrawer(); }">Setup Payroll</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openPayrollTab('declaration'); this.closeMenuDrawer(); }">Declaration</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openPayrollTab('advanced'); this.closeMenuDrawer(); }">Advanced Settings</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openPayrollTab('audit'); this.closeMenuDrawer(); }">Audit History</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openPayrollTab('statutory'); this.closeMenuDrawer(); }">Statutory</div>
+                    </div>
+                    <div class="kd-menu-drawer-item"><i class="fa fa-credit-card kd-menu-drawer-icon"/><span>Expense Payout</span></div>
+                    <div class="kd-menu-drawer-item"><i class="fa fa-sitemap kd-menu-drawer-icon"/><span>Organization Chart</span></div>
+                    <div class="kd-menu-drawer-item kd-menu-drawer-item-active" t-on-click="closeMenuDrawer"><i class="fa fa-calendar-o kd-menu-drawer-icon"/><span>Holiday Calendar</span></div>
+                    <div class="kd-menu-drawer-item"><i class="fa fa-wifi kd-menu-drawer-icon"/><span>Konnect</span></div>
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('rewards'); this.closeMenuDrawer(); }"><i class="fa fa-gift kd-menu-drawer-icon"/><span>Rewards</span></div>
+                    <div class="kd-menu-drawer-item"><i class="fa fa-cog kd-menu-drawer-icon"/><span>Settings</span></div>
+                </div>
+            </nav>
+        </t>
+
+        <div class="kredily-directory-container" style="flex:1; height:100%; min-width:0; display:flex; flex-direction:column;">
+            <!-- Topbar -->
+            <header class="atb-topbar">
+              <div style="display: flex; align-items: center;">
+                <i class="fa fa-bars atb-hamburger-icon" t-on-click="toggleMenuDrawer"/>
+              </div>
+              <div class="atb-logo" t-on-click="openAppLauncher" style="cursor: pointer;">
+                <svg class="atb-logo-svg-sm" viewBox="0 0 210 50" xmlns="http://www.w3.org/2000/svg">
+                  <text x="8" y="35" font-family="'Open Sans', sans-serif" font-weight="800" font-size="28" fill="#1b2559" letter-spacing="4">K<tspan fill="#e53935">₹</tspan>EDILY</text>
+                </svg>
+              </div>
+              <div class="atb-search atb-search-sm">
+                <i class="fa fa-search atb-search-icon"/>
+                <input type="text" class="atb-search-input" placeholder="Search Employees"/>
+              </div>
+              <div class="atb-topbar-right">
+                <div class="atb-notif-wrapper">
+                  <i class="fa fa-bell atb-bell-icon"/>
+                  <span class="atb-notif-badge">1</span>
+                </div>
+                <div class="atb-avatar">
+                  <span class="atb-avatar-initials" t-esc="userInitials"/>
+                  <i class="fa fa-chevron-down atb-avatar-arrow"/>
+                </div>
+              </div>
+            </header>
+
+            <!-- Subheader -->
+            <div class="subheader">
+                <div class="subheader-content">
+                    <div class="subheader-left">
+                        <div class="title-row">
+                            <h1 t-esc="employeeName"/>
+                        </div>
+                        <div class="tabs">
+                            <div t-attf-class="tab {{ state.tab === 'calendar' ? 'active' : '' }}" t-on-click="() => this.setTab('calendar')">
+                                Holiday Calendar <div t-if="state.tab === 'calendar'" class="active-line"/>
+                            </div>
+                            <div t-attf-class="tab {{ state.tab === 'list' ? 'active' : '' }}" t-on-click="() => this.setTab('list')">
+                                Holiday List <div t-if="state.tab === 'list'" class="active-line"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CALENDAR TAB -->
+            <main class="kd-hol-main" t-if="state.tab === 'calendar'">
+                <div class="kd-hol-cal-card">
+                    <div class="kd-hol-cal-toolbar">
+                        <span class="kd-hol-today-link" t-on-click="goToday">TODAY</span>
+                        <div class="kd-hol-month-nav">
+                            <i class="fa fa-chevron-left kd-hol-nav-arrow" t-on-click="prevMonth"/>
+                            <span class="kd-hol-month-label" t-esc="monthLabel"/>
+                            <i class="fa fa-chevron-right kd-hol-nav-arrow" t-on-click="nextMonth"/>
+                        </div>
+                        <div class="kd-hol-view-toggle">
+                            <span t-attf-class="kd-hol-view-opt {{ state.calView === 'month' ? 'active' : '' }}" t-on-click="() => this.setCalView('month')">MONTH</span>
+                            <span t-attf-class="kd-hol-view-opt {{ state.calView === 'day' ? 'active' : '' }}" t-on-click="() => this.setCalView('day')">DAY</span>
+                        </div>
+                    </div>
+
+                    <t t-if="state.calView === 'month'">
+                        <div class="kd-hol-weekday-row">
+                            <div class="kd-hol-weekday" t-foreach="weekdayHeaders" t-as="wd" t-key="wd" t-esc="wd"/>
+                        </div>
+                        <div class="kd-hol-week-row" t-foreach="calendarWeeks" t-as="week" t-key="week_index">
+                            <div t-foreach="week" t-as="cell" t-key="cell.iso"
+                                 t-attf-class="kd-hol-day-cell {{ !cell.inMonth ? 'kd-hol-out' : '' }} {{ cell.isSelected ? 'kd-hol-selected' : '' }} {{ cell.holiday ? 'kd-hol-has-' + cell.holiday.holiday_type : '' }}"
+                                 t-on-click="() => this.selectDay(cell)">
+                                <span class="kd-hol-day-num" t-esc="cell.day"/>
+                                <span class="kd-hol-day-holiday-name" t-if="cell.holiday" t-esc="cell.holiday.name"/>
+                            </div>
+                        </div>
+                        <div class="kd-hol-legend">
+                            <div class="kd-hol-legend-item"><span class="kd-hol-legend-swatch kd-hol-swatch-optional"/> Optional Holiday</div>
+                            <div class="kd-hol-legend-item"><span class="kd-hol-legend-swatch kd-hol-swatch-mandatory"/> Mandatory Holiday</div>
+                        </div>
+                    </t>
+
+                    <t t-elif="state.calView === 'day'">
+                        <div class="kd-hol-day-view">
+                            <div class="kd-hol-day-view-date" t-esc="selectedDateInfo and selectedDateInfo.label"/>
+                            <t t-if="selectedDateInfo and selectedDateInfo.holiday">
+                                <div t-attf-class="kd-hol-day-view-holiday kd-hol-has-{{ selectedDateInfo.holiday.holiday_type }}">
+                                    <div class="kd-hol-day-view-holiday-name" t-esc="selectedDateInfo.holiday.name"/>
+                                    <div class="kd-hol-day-view-holiday-type" t-esc="selectedDateInfo.holiday.holiday_type === 'optional' ? 'Optional Holiday' : 'Mandatory Holiday'"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="kd-hol-day-view-empty">No holiday on this day.</div>
+                            </t>
+                        </div>
+                    </t>
+                </div>
+
+                <div class="kd-hol-details-panel">
+                    <div class="kd-hol-details-title">Details</div>
+                    <div class="kd-hol-details-date" t-esc="selectedDateInfo and selectedDateInfo.label"/>
+                    <t t-if="selectedDateInfo and selectedDateInfo.holiday">
+                        <div class="kd-hol-details-holiday">
+                            <div class="kd-hol-details-holiday-name" t-esc="selectedDateInfo.holiday.name"/>
+                            <div t-attf-class="kd-hol-details-holiday-badge kd-hol-has-{{ selectedDateInfo.holiday.holiday_type }}"
+                                 t-esc="selectedDateInfo.holiday.holiday_type === 'optional' ? 'Optional Holiday' : 'Mandatory Holiday'"/>
+                            <div class="kd-hol-details-holiday-location" t-if="selectedDateInfo.holiday.location" t-esc="selectedDateInfo.holiday.location"/>
+                        </div>
+                    </t>
+                </div>
+            </main>
+
+            <!-- HOLIDAY LIST TAB -->
+            <main class="kd-hol-list-main" t-if="state.tab === 'list'">
+                <div class="kd-hol-list-toolbar">
+                    <div class="kd-hol-import-btn" t-on-click="onImportClick">
+                        <i class="fa fa-arrow-circle-down kd-hol-import-icon"/>
+                        <span>Import</span>
+                    </div>
+                    <button class="kd-hol-add-btn" t-on-click="openAddHolidayModal">
+                        <i class="fa fa-plus"/> ADD HOLIDAY
+                    </button>
+                </div>
+                <div class="kd-hol-table-wrap">
+                    <table class="kd-hol-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Date</th>
+                                <th>Location(s)</th>
+                                <th class="kd-hol-action-col">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="sortedHolidays" t-as="h" t-key="h.id">
+                                <td t-esc="h.name"/>
+                                <td t-esc="h.date"/>
+                                <td t-esc="h.location || 'Location not specified'"/>
+                                <td class="kd-hol-action-col">
+                                    <i class="fa fa-pencil kd-hol-action-icon" t-on-click="() => this.openEditHolidayModal(h)"/>
+                                    <i class="fa fa-trash-o kd-hol-action-icon" t-on-click="() => this.askDeleteHoliday(h.id)"/>
+                                </td>
+                            </tr>
+                            <tr t-if="!sortedHolidays.length">
+                                <td colspan="4" class="kd-hol-empty-row">No holidays added yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </main>
+        </div>
+
+        <!-- Add/Edit Modal -->
+        <t t-if="state.modalOpen">
+            <div class="kd-hol-modal-overlay" t-on-click="closeModal">
+                <div class="kd-hol-modal" t-on-click.stop="">
+                    <div class="kd-hol-modal-header">
+                        <span t-esc="state.modalMode === 'add' ? 'Add Holiday' : 'Edit Holiday'"/>
+                        <i class="fa fa-times" t-on-click="closeModal"/>
+                    </div>
+                    <div class="kd-hol-modal-body">
+                        <div class="kd-hol-field">
+                            <label>Holiday Name</label>
+                            <input type="text" t-model="state.modalForm.name"/>
+                        </div>
+                        <div class="kd-hol-field">
+                            <label>Date</label>
+                            <input type="date" lang="en-GB" t-model="state.modalForm.date"/>
+                        </div>
+                        <div class="kd-hol-field">
+                            <label>Location(s)</label>
+                            <input type="text" placeholder="e.g. All Offices" t-model="state.modalForm.location"/>
+                        </div>
+                        <div class="kd-hol-field">
+                            <label>Type</label>
+                            <select t-model="state.modalForm.holiday_type">
+                                <option value="mandatory">Mandatory Holiday</option>
+                                <option value="optional">Optional Holiday</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="kd-hol-modal-actions">
+                        <span class="kd-hol-modal-cancel" t-on-click="closeModal">CANCEL</span>
+                        <button class="kd-hol-modal-save" t-on-click="saveHolidayModal" t-att-disabled="state.saving">SAVE</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <!-- Delete Confirm -->
+        <t t-if="state.deleteConfirmId">
+            <div class="kd-hol-modal-overlay" t-on-click="cancelDeleteHoliday">
+                <div class="kd-hol-confirm-modal" t-on-click.stop="">
+                    <div class="kd-hol-confirm-text">Are you sure you want to delete this holiday?</div>
+                    <div class="kd-hol-modal-actions">
+                        <span class="kd-hol-modal-cancel" t-on-click="cancelDeleteHoliday">CANCEL</span>
+                        <button class="kd-hol-modal-save kd-hol-modal-delete" t-on-click="confirmDeleteHoliday">DELETE</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        </div>
+    </t>
+</templates>

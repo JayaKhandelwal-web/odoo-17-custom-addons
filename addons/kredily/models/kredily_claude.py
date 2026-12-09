@@ -37,6 +37,7 @@ class KredilyClaude(models.AbstractModel):
         cfg = self._config()
         if not cfg['key']:
             return None, 'not_configured'
+        resp = None
         try:
             resp = requests.post(
                 API_URL,
@@ -58,7 +59,8 @@ class KredilyClaude(models.AbstractModel):
             text = ''.join(b.get('text', '') for b in blocks if b.get('type') == 'text').strip()
             return text, None
         except Exception as exc:
-            _logger.warning('Claude API call failed: %s', exc)
+            body = (resp.text or '')[:300] if resp is not None else ''
+            _logger.warning('Claude API call failed: %s | response: %s', exc, body)
             return None, 'api_error'
 
     @api.model

@@ -204,11 +204,23 @@ class KredilyController(http.Controller):
                     continue  # archived with no recorded date: not counted as headcount
                 n += 1
             headcount.append({'label': mo['label'], 'value': n})
+        # One payroll query and one grouped sum for all six months (was 12 queries + full row loads).
+        month_starts = [datetime.date(mo['year'], mo['month'], 1) for mo in months]
+        done_runs = {}
+        for p in env['kredily.payroll'].search([
+                ('period_start', 'in', month_starts), ('state', '=', 'done')]):
+            done_runs.setdefault(p.period_start, p)
+        totals = {}
+        if done_runs:
+            for grp in env['kredily.pay.register'].read_group(
+                    [('payroll_id', 'in', [p.id for p in done_runs.values()])],
+                    ['net_pay:sum'], ['payroll_id']):
+                if grp['payroll_id']:
+                    totals[grp['payroll_id'][0]] = grp['net_pay'] or 0
         spend = []
-        for mo in months:
-            rec = env['kredily.payroll'].search([
-                ('period_start', '=', datetime.date(mo['year'], mo['month'], 1)), ('state', '=', 'done')], limit=1)
-            total = sum(env['kredily.pay.register'].search([('payroll_id', '=', rec.id)]).mapped('net_pay')) if rec else 0
+        for mo, start in zip(months, month_starts):
+            rec = done_runs.get(start)
+            total = totals.get(rec.id, 0) if rec else 0
             spend.append({'label': mo['label'], 'value': total or 0})
         return {'headcount': headcount, 'payroll_spend': spend}
 
@@ -1070,6 +1082,255 @@ class KredilyController(http.Controller):
                 return {'reply': text, 'actions': actions}
         return None
 
+    _KAI_MONTHS = {'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
+                   'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12}
+
+    def _kai_parse_dates(self, text):
+        """Dates in the order written: 2026-12-10, 10-12-2026, 10/12/26, 10 Dec 2026, Dec 10."""
+        today = fields.Date.context_today(request.env.user)
+        found = []
+
+        def add(pos, year, month, day):
+            try:
+                found.append((pos, datetime.date(int(year), int(month), int(day))))
+            except (TypeError, ValueError):
+                pass
+
+        low = (text or '').lower()
+        for m in re.finditer(r'\b(\d{4})-(\d{1,2})-(\d{1,2})\b', low):
+            add(m.start(), m.group(1), m.group(2), m.group(3))
+        for m in re.finditer(r'\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b', low):
+            year = m.group(3)
+            year = int(year) + 2000 if len(year) == 2 else int(year)
+            add(m.start(), year, m.group(2), m.group(1))
+        mon = r'(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*'
+        for m in re.finditer(r'\b(\d{1,2})(?:st|nd|rd|th)?\s+%s\.?(?:\s+(\d{4}))?\b' % mon, low):
+            add(m.start(), m.group(3) or today.year, self._KAI_MONTHS[m.group(2)], m.group(1))
+        for m in re.finditer(r'\b%s\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b' % mon, low):
+            add(m.start(), m.group(3) or today.year, self._KAI_MONTHS[m.group(1)], m.group(2))
+        out = []
+        for _pos, value in sorted(found, key=lambda t: t[0]):
+            if value not in out:
+                out.append(value)
+        return out
+
+    @staticmethod
+    def _kai_hhmm(match):
+        if not match:
+            return ''
+        hour, minute = int(match.group(1)), int(match.group(2))
+        if hour > 23 or minute > 59:
+            return None
+        return '%02d:%02d' % (hour, minute)
+
+    def _kai_leave_proposal(self, message, employee):
+        env = request.env
+        dates = self._kai_parse_dates(message)
+        if not dates:
+            return {'reply': 'Tell me the dates, for example "apply casual leave from 10-12-2026 to 12-12-2026".', 'actions': []}
+        start, end = dates[0], dates[-1]
+        if end < start:
+            return {'reply': 'The end date is before the start date. Please check the dates.', 'actions': []}
+        names = [r.name for r in env['kredily.leave.rule.type'].sudo().search([
+            ('assigned_employee_ids', 'in', employee.id), ('disabled', '=', False)]) if r.name]
+        low = message.lower()
+        matched = [n for n in names if n.lower() in low]
+        if matched:
+            leave_type = matched[0]
+        elif len(names) == 1:
+            leave_type = names[0]
+        else:
+            return {'reply': 'Which leave type? Your options are: %s.' % (', '.join(names) or 'none assigned yet'),
+                    'actions': []}
+        Leave = env['kredily.leave.application'].sudo()
+        rule = Leave._rule_type_for(employee, leave_type)
+        days = Leave._count_days(rule, start, 'first_half', end, 'second_half')
+        if days <= 0:
+            return {'reply': 'Those dates have no leave days to count (weekends or holidays). Pick different dates.',
+                    'actions': []}
+        # Same checks the confirm step runs (balance, overlaps, limits), so the user hears it before confirming.
+        error = Leave._validate(employee, rule, start, 'first_half', end, 'second_half', days)
+        if error:
+            return {'reply': error, 'actions': []}
+        payload = {'kind': 'leave', 'leave_type': leave_type,
+                   'start_date': start.isoformat(), 'end_date': end.isoformat()}
+        text = 'I will apply %s from %s to %s (%g day%s). It goes to your manager for approval.' % (
+            leave_type, start.strftime('%d %b %Y'), end.strftime('%d %b %Y'), days, '' if days == 1 else 's')
+        return {'reply': text, 'actions': [{'label': 'Confirm & apply', 'confirm': {'payload': payload}}]}
+
+    def _kai_regularise_proposal(self, message, employee):
+        dates = self._kai_parse_dates(message)
+        if not dates:
+            return {'reply': 'Which attendance date? For example "regularise attendance for 10-12-2026 in 09:30 out 18:00".',
+                    'actions': []}
+        day = dates[0]
+        low = message.lower()
+        t_in = re.search(r'\bin\s*(?:time\s*)?(?:at\s*)?(\d{1,2})[:.](\d{2})\b', low)
+        t_out = re.search(r'\bout\s*(?:time\s*)?(?:at\s*)?(\d{1,2})[:.](\d{2})\b', low)
+        if not t_in and not t_out:
+            return {'reply': 'Give the in time, the out time, or both, for example "in 09:30 out 18:00".', 'actions': []}
+        in_time, out_time = self._kai_hhmm(t_in), self._kai_hhmm(t_out)
+        if in_time is None or out_time is None:
+            return {'reply': 'That time is not valid. Use 24-hour time, for example 09:30 or 18:00.', 'actions': []}
+        limit_error = self._regularisation_limit_error(employee, [day])
+        if limit_error:
+            return {'reply': limit_error, 'actions': []}
+        payload = {'kind': 'regularise', 'attendance_date': day.isoformat(), 'in': in_time, 'out': out_time}
+        shown = ', '.join(filter(None, ['in %s' % in_time if in_time else '', 'out %s' % out_time if out_time else '']))
+        text = 'I will send a regularisation request for %s (%s). Your manager will review it.' % (
+            day.strftime('%d %b %Y'), shown)
+        return {'reply': text, 'actions': [{'label': 'Confirm & send', 'confirm': {'payload': payload}}]}
+
+    def _kai_payslip_answer(self, employee):
+        regs = request.env['kredily.pay.register'].sudo().search([
+            ('employee_id', '=', employee.id), ('payroll_status', '=', 'completed')])
+        if not regs:
+            return {'reply': 'No released payslip yet. Your payslip appears here once payroll for your month is completed.',
+                    'actions': []}
+        reg = regs.sorted(key=lambda r: r.payroll_id.period_start or datetime.date(1900, 1, 1), reverse=True)[0]
+        reply = ('Your latest payslip is %s.\n- Gross: ₹%s\n- Net pay: ₹%s\n- Working days: %s' % (
+            reg.payroll_id.name, '{:,.0f}'.format(reg.gross or 0), '{:,.0f}'.format(reg.net_pay or 0),
+            reg.working_days or 0))
+        return {'reply': reply, 'actions': [{'label': 'Open my profile', 'go': 'profile'}]}
+
+    def _kai_attendance_history_answer(self):
+        data = self.attendance_my_monthly_log()
+        if data.get('error'):
+            return {'reply': data['error'], 'actions': []}
+        summary = data['summary']
+        lines = ['This month so far: %d day(s) present.' % summary['present']]
+        if summary['present']:
+            lines[0] += ' Average %s per day.' % summary['avg_work']
+        recent = [r for r in data['rows'] if r['status'] == 'Present'][:5]
+        for r in recent:
+            lines.append('- %s: in %s, out %s (%s)' % (r['date'], r['in_time'], r['out_time'], r['work_duration']))
+        if not recent:
+            lines.append('No attendance recorded this month yet.')
+        return {'reply': '\n'.join(lines), 'actions': [{'label': 'Open attendance', 'go': 'attendance'}]}
+
+    def _kai_leave_balance_answer(self, employee):
+        env = request.env
+        Ledger = env['kredily.leave.ledger'].sudo()
+        rules = env['kredily.leave.rule.type'].sudo().search([
+            ('assigned_employee_ids', 'in', employee.id), ('disabled', '=', False)], order='id asc')
+        if not rules:
+            return {'reply': 'No leave types are assigned to you yet.', 'actions': []}
+        lines = ['Your leave balance:']
+        for rule in rules:
+            bal = Ledger.balance(employee, rule)
+            lines.append('- %s: %g left of %g (used %g)' % (rule.name, bal['remaining'], bal['total'], bal['used']))
+        return {'reply': '\n'.join(lines), 'actions': [{'label': 'Open my leave', 'go': 'leave'}]}
+
+    def _kai_profile_proposal(self, message, employee):
+        phone = re.search(r'\b(?:phone|mobile|contact number)\b[^\d]*(\d{10})\b', message, flags=re.I)
+        if phone:
+            number = phone.group(1)
+            dup = self._employee_duplicate_messages(
+                request.env, number, '', exclude_id=employee.id,
+                phone_message='That mobile number is already used by another employee.', email_message='')
+            if dup:
+                return {'reply': ' '.join(dup), 'actions': []}
+            payload = {'kind': 'profile_phone', 'mobile_phone': number}
+            return {'reply': 'I will change your mobile number to %s. Confirm to save it.' % number,
+                    'actions': [{'label': 'Confirm & save', 'confirm': {'payload': payload}}]}
+        addr = re.search(r'\baddress\b\s*(?:to|as|:|is)?\s*(.+)$', message, flags=re.I)
+        if addr:
+            text = addr.group(1).strip().rstrip('.')
+            pin = re.search(r'\b(\d{6})\b', text)
+            if not pin:
+                return {'reply': 'Please include the 6-digit pincode, for example "update my address to 12 MG Road, '
+                                 'Bhopal, Madhya Pradesh 462001".', 'actions': []}
+            text = (text[:pin.start()] + ' ' + text[pin.end():]).strip().rstrip(',').strip()
+            parts = [p.strip() for p in text.split(',') if p.strip()]
+            if len(parts) < 2:
+                return {'reply': 'Please give the street, the city and the state, separated by commas, plus the pincode.',
+                        'actions': []}
+            if len(parts) >= 3:
+                line1, city, state = ', '.join(parts[:-2]), parts[-2], parts[-1]
+            else:
+                line1, city, state = parts[0], parts[1], ''
+            payload = {'kind': 'profile_address', 'line1': line1, 'city': city, 'state': state,
+                       'pincode': pin.group(1)}
+            shown = ', '.join(filter(None, [line1, city, state])) + ' - ' + pin.group(1)
+            return {'reply': 'I will set your permanent address to: %s. Confirm to save it.' % shown,
+                    'actions': [{'label': 'Confirm & save', 'confirm': {'payload': payload}}]}
+        return {'reply': 'Tell me what to change, for example "update my address to 12 MG Road, Bhopal, Madhya Pradesh '
+                         '462001" or "change my mobile to 9876543210".', 'actions': []}
+
+    @http.route('/kredily/kai/confirm', type='json', auth='user')
+    def kai_confirm(self, payload=None):
+        """Runs an action the user confirmed in Kai. Always acts on the logged-in user's own employee record."""
+        payload = payload or {}
+        env = request.env
+        employee = env.user.employee_id
+        if not employee:
+            return {'reply': 'No employee record is linked to your user, so I cannot act for you.'}
+        kind = payload.get('kind')
+        try:
+            if kind == 'leave':
+                leave_type = (payload.get('leave_type') or '').strip()
+                start = fields.Date.to_date(payload.get('start_date'))
+                end = fields.Date.to_date(payload.get('end_date'))
+                if not start or not end:
+                    return {'reply': 'The leave dates are missing. Please ask again.'}
+                Leave = env['kredily.leave.application'].sudo()
+                if not Leave._rule_type_for(employee, leave_type):
+                    return {'reply': 'The leave type "%s" is not assigned to you.' % leave_type}
+                res = Leave.apply({
+                    'employee_id': employee.id, 'leave_type': leave_type,
+                    'start_date': start, 'end_date': end,
+                    'start_half': 'first_half', 'end_half': 'second_half',
+                    'reason': 'Applied via Kai',
+                })
+                if not res.get('success'):
+                    return {'reply': res.get('error') or 'The leave could not be applied.'}
+                return {'reply': 'Leave applied: %s from %s to %s. It is pending with your manager.' % (
+                    leave_type, start.strftime('%d %b %Y'), end.strftime('%d %b %Y'))}
+            if kind == 'regularise':
+                day = fields.Date.to_date(payload.get('attendance_date'))
+                if not day:
+                    return {'reply': 'The attendance date is missing. Please ask again.'}
+                limit_error = self._regularisation_limit_error(employee, [day])
+                if limit_error:
+                    return {'reply': limit_error}
+                in_time = payload.get('in') or ''
+                out_time = payload.get('out') or ''
+                if (in_time and not re.match(r'^\d{2}:\d{2}$', in_time)) or \
+                        (out_time and not re.match(r'^\d{2}:\d{2}$', out_time)):
+                    return {'reply': 'The times are not valid.'}
+                env['kredily.regularisation.request'].create({
+                    'employee_id': employee.id, 'attendance_date': day,
+                    'requested_in_time': in_time, 'requested_out_time': out_time,
+                    'reason': 'Requested via Kai',
+                })
+                return {'reply': 'Regularisation request sent for %s. Your manager will review it.' % day.strftime('%d %b %Y')}
+            if kind == 'profile_phone':
+                number = (payload.get('mobile_phone') or '').strip()
+                if not re.match(r'^\d{10}$', number):
+                    return {'reply': 'That mobile number is not valid.'}
+                dup = self._employee_duplicate_messages(
+                    env, number, '', exclude_id=employee.id,
+                    phone_message='That mobile number is already used by another employee.', email_message='')
+                if dup:
+                    return {'reply': ' '.join(dup)}
+                employee.sudo().write({'mobile_phone': number})
+                return {'reply': 'Your mobile number is now %s.' % number}
+            if kind == 'profile_address':
+                line1 = (payload.get('line1') or '').strip()
+                pincode = (payload.get('pincode') or '').strip()
+                if not line1 or not re.match(r'^\d{6}$', pincode):
+                    return {'reply': 'The address is incomplete. Please ask again with the pincode.'}
+                employee.sudo().write({
+                    'kredily_perm_address_line1': line1,
+                    'kredily_perm_city': (payload.get('city') or '').strip() or False,
+                    'kredily_perm_state': (payload.get('state') or '').strip() or False,
+                    'kredily_perm_pincode': pincode,
+                })
+                return {'reply': 'Your permanent address has been updated.'}
+        except (TypeError, ValueError):
+            return {'reply': 'Something in that request was not valid. Please ask again.'}
+        return {'reply': 'I could not tell what to confirm.'}
+
     @http.route('/kredily/kai/chat', type='json', auth='user')
     def kai_chat(self, message=''):
         message = (message or '').strip()
@@ -1081,6 +1342,33 @@ class KredilyController(http.Controller):
                 return {'reply': 'Added %d %s to the overview. Review them, then press Save Changes.'
                         % (len(people), 'person' if len(people) == 1 else 'people'), 'people': people}
         low = message.lower()
+        if re.search(r'\b(apply|take|book|request)\s+(?:for\s+)?(?:(?:a|my)\s+)?(?:[a-z]+\s+){0,4}?leave\b', low):
+            employee = request.env.user.employee_id
+            if not employee:
+                return {'reply': 'No employee record is linked to your user, so I cannot apply leave for you.'}
+            return self._kai_leave_proposal(message, employee)
+        if re.search(r'\bregulari[sz](e|ation)\b', low):
+            employee = request.env.user.employee_id
+            if not employee:
+                return {'reply': 'No employee record is linked to your user, so I cannot regularise for you.'}
+            return self._kai_regularise_proposal(message, employee)
+        if re.search(r'\bleaves?\b.*\bbalance\b|\bbalance\b.*\bleaves?\b|\b(casual|sick|earned)\s+leaves?\b|how many (leaves?|leave days)', low):
+            employee = request.env.user.employee_id
+            if not employee:
+                return {'reply': 'No employee record is linked to your user.'}
+            return self._kai_leave_balance_answer(employee)
+        if re.search(r'\b(update|change|set|edit)\b.*\b(address|phone|mobile|contact number)\b', low):
+            employee = request.env.user.employee_id
+            if not employee:
+                return {'reply': 'No employee record is linked to your user, so I cannot update your profile.'}
+            return self._kai_profile_proposal(message, employee)
+        if re.search(r'\bpay\s?slip\b|\bsalary slip\b|\bmy salary\b|\blast salary\b', low):
+            employee = request.env.user.employee_id
+            if not employee:
+                return {'reply': 'No employee record is linked to your user.'}
+            return self._kai_payslip_answer(employee)
+        if re.search(r'\bmy attendance\b|\battendance history\b|\bdays present\b|\bpresent days\b', low) and 'today' not in low:
+            return self._kai_attendance_history_answer()
         nav = re.match(r"^\s*(please\s+)?(open|go to|take me to|show me|show)\s+(the\s+)?(.+)$", low)
         if nav:
             for pat, label, go in [
@@ -1108,6 +1396,15 @@ class KredilyController(http.Controller):
                         actions.append(a)
         if parts:
             return {'reply': '\n\n'.join(parts), 'actions': actions[:3]}
+        # Only Kredily topics: anything else gets a short scope reply (with or without AI)
+        if not re.search(
+                r"^\s*(hi|hello|hey|thanks|thank you|help)\b|kredily|employee|people|staff|team|leave|attendance|"
+                r"present|absent|late|payroll|payslip|salary|salaries|\bpf\b|\besi\b|\bpt\b|tds|\btax\b|gratuity|"
+                r"compliance|expense|claim|timesheet|holiday|letter|profile|setup|set up|onboard|\badd\b|insurance|"
+                r"voucher|reward|performance|headcount|birthday|anniversary|pending|approve|shift|bonus|loan|hold|"
+                r"cycle|invoice|company|policy", low):
+            return {'reply': "I can only help with Kredily: employees, attendance, leave, payroll, compliance, "
+                             "expenses and setup. Try asking about one of those.", 'actions': []}
         # Open-ended question: AI (if a key is set) with a snapshot of the company's numbers
         snapshot = {}
         try:
@@ -1120,15 +1417,6 @@ class KredilyController(http.Controller):
                 'compliance_score': self._compliance_data()['score'],
             }
         except Exception:
-        # Only Kredily topics: anything else gets a short scope reply (with or without AI)
-        if not re.search(
-                r"^\s*(hi|hello|hey|thanks|thank you|help)\b|kredily|employee|people|staff|team|leave|attendance|"
-                r"present|absent|late|payroll|payslip|salary|salaries|\bpf\b|\besi\b|\bpt\b|tds|\btax\b|gratuity|"
-                r"compliance|expense|claim|timesheet|holiday|letter|profile|setup|set up|onboard|\badd\b|insurance|"
-                r"voucher|reward|performance|headcount|birthday|anniversary|pending|approve|shift|bonus|loan|hold|"
-                r"cycle|invoice|company|policy", low):
-            return {'reply': "I can only help with Kredily: employees, attendance, leave, payroll, compliance, "
-                             "expenses and setup. Try asking about one of those.", 'actions': []}
             _logger.exception('Kai snapshot failed')
         text, err = request.env['kredily.claude'].ask(
             "You are KAI, an HR and payroll assistant inside Kredily for an Indian company. "

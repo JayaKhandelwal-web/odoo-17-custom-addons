@@ -4936,7 +4936,7 @@
                           <tr>
                             <th>Date</th>
                             <th>Description</th>
-                            <th>Type <i class="fa fa-filter" style="font-size:10px;color:#aaa;margin-left:3px;"/></th>
+                            <th>Type <i class="fa fa-filter" style="font-size:11px;color:#aaa;margin-left:3px;"/></th>
                             <th>Credit</th>
                             <th>Debit</th>
                             <th>Balance</th>

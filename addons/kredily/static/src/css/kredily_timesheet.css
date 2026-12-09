@@ -13,14 +13,14 @@
 .ts-desc { flex: 0 1 310px; min-width: 180px; }
 .ts-time { width: 176px; }
 .ts-dash { color: #6b7280; }
-.ts-total-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 108px; height: 52px; padding: 0 14px; box-sizing: border-box; border-radius: 14px; background: rgba(91,91,255,.1); border: 0; font-size: 15px; font-weight: 700; color: #4b4bd6; }
-.ts-weekbar { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 10px; font-size: 12.5px; }
-.ts-muted { color: rgba(14,17,22,.6); font-size: 12.5px; }
+.ts-total-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 108px; height: 52px; padding: 0 14px; box-sizing: border-box; border-radius: 14px; background: rgba(91,91,255,.1); border: 0; font-size: 16px; font-weight: 700; color: #4b4bd6; }
+.ts-weekbar { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 10px; font-size: 12px; }
+.ts-muted { color: rgba(14,17,22,.6); font-size: 12px; }
 .ts-weekhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .ts-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
 .ts-day-card { padding: 12px 10px; border-radius: 14px; text-align: center; cursor: pointer; background: linear-gradient(rgba(255,255,255,.82), rgba(255,255,255,.56)); border: 1px solid rgba(255,255,255,.92); box-shadow: 0 1px 0 rgba(255,255,255,.85) inset, 0 6px 14px -4px rgba(15,18,30,.1); }
 .ts-day-card.active { border-color: #5b5bff; box-shadow: 0 0 0 1px #5b5bff inset; }
-.ts-day-lbl { font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: rgba(14,17,22,.52); }
+.ts-day-lbl { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: rgba(14,17,22,.52); }
 .ts-day-hrs { font-size: 18px; font-weight: 800; margin-top: 6px; }
 .ts-top .t-role-grp { margin-left: auto; }
 .ts-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }

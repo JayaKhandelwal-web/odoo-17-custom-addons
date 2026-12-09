@@ -1,0 +1,410 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+<t t-name="kredily.ExpenseAdmin" owl="1">
+  <div class="kex">
+    <!-- Header -->
+    <div class="kex-head">
+      <h1 class="kex-title">Expense Admin</h1>
+      <span class="kex-badge">REIMAGINED</span>
+      <span class="kex-cycle"><i class="kex-dot"/> Cycle &#183; <t t-esc="monthLabel"/> &#183; reimburse with payroll
+        <span class="kex-pending" t-if="state.hub and state.hub.pipeline.pending"><t t-esc="state.hub.pipeline.pending"/> pending</span></span>
+      <div class="kex-head-r">
+        <button type="button" class="kex-pill" t-on-click="() => this.shiftMonth(-1)">&#8249; Prev</button>
+        <div class="kex-monthwrap">
+          <button type="button" class="kex-pill" t-on-click="toggleMonthPicker"><t t-esc="monthLabel"/> &#9662;</button>
+          <div class="kex-menu" t-if="state.monthPickerOpen">
+            <div t-foreach="monthOptions" t-as="o" t-key="o.label"
+                 t-att-class="'kex-menu-item' + ((o.year === state.year and o.month === state.month) ? ' on' : '')"
+                 t-on-click="() => this.pickMonth(o)" t-esc="o.label"/>
+          </div>
+        </div>
+        <button type="button" class="kex-pill" t-on-click="() => this.shiftMonth(1)">Next &#8250;</button>
+        <button type="button" class="kex-primary" t-on-click="runReimbursement">&#9654; Run reimbursement</button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="kex-tabs">
+      <button type="button" t-foreach="[['hub','✦ Hub'],['claims','All Claims'],['reimbursement','Reimbursement'],['categories','Categories'],['analytics','Analytics'],['settings','Settings']]"
+              t-as="t" t-key="t[0]" t-att-class="'kex-tab' + (state.tab === t[0] ? ' on' : '')"
+              t-on-click="() => this.setTab(t[0])" t-esc="t[1]"/>
+    </div>
+
+    <div class="kex-alert" t-if="state.error"><span t-esc="state.error"/><button type="button" t-on-click="() => { this.state.error = ''; }">&#215;</button></div>
+    <div class="kex-toast" t-if="state.toast" t-esc="state.toast"/>
+
+    <!-- ═════════ HUB ═════════ -->
+    <t t-if="state.tab === 'hub' and state.hub">
+      <div class="kex-stats">
+        <div class="kex-card kex-stat"><div class="kex-stat-l">OPEN CLAIMS</div><div class="kex-stat-v c-amber" t-esc="state.hub.open_count"/><div class="kex-stat-s"><t t-esc="inr(state.hub.open_value)"/> value</div></div>
+        <div class="kex-card kex-stat"><div class="kex-stat-l">APPROVED &#183; TO PAY</div><div class="kex-stat-v c-purple" t-esc="state.hub.approved_count"/><div class="kex-stat-s" t-esc="inr(state.hub.approved_value)"/></div>
+        <div class="kex-card kex-stat"><div class="kex-stat-l">REIMBURSED &#183; MTD</div><div class="kex-stat-v c-green" t-esc="inr(state.hub.reimbursed_value)"/><div class="kex-stat-s"><t t-esc="state.hub.reimbursed_count"/> claims</div></div>
+        <div class="kex-card kex-stat"><div class="kex-stat-l">AVG APPROVAL</div><div class="kex-stat-v c-green" t-esc="avgApprovalLabel"/><div class="kex-stat-s">processing time</div></div>
+      </div>
+      <div class="kex-hub-grid">
+        <div class="kex-col">
+          <div class="kex-card">
+            <h3 class="kex-h3">Approval pipeline</h3>
+            <div class="kex-pipe">
+              <div class="kex-pipe-step"><span class="kex-bub kex-bub-pending" t-esc="state.hub.pipeline.pending"/><div><b class="c-purple">Submitted</b><small>in approval chain</small></div></div>
+              <span class="kex-pipe-line"/>
+              <div class="kex-pipe-step"><span class="kex-bub kex-bub-hold" t-esc="state.hub.pipeline.on_hold"/><div><b>On hold</b><small>needs info</small></div></div>
+              <span class="kex-pipe-line"/>
+              <div class="kex-pipe-step"><span class="kex-bub kex-bub-approved" t-esc="state.hub.pipeline.approved"/><div><b>Approved</b><small>ready to pay</small></div></div>
+              <span class="kex-pipe-line kex-pipe-line-g"/>
+              <div class="kex-pipe-step"><span class="kex-bub kex-bub-approved" t-esc="state.hub.pipeline.reimbursed"/><div><b>Reimbursed</b><small>paid</small></div></div>
+            </div>
+          </div>
+          <div class="kex-card">
+            <h3 class="kex-h3">Recent claims</h3>
+            <table class="kex-table kex-table-plain">
+              <thead><tr><th>ID</th><th>EMPLOYEE</th><th>CATEGORY</th><th>AMOUNT</th><th>STATUS</th></tr></thead>
+              <tbody>
+                <tr t-if="!state.hub.recent.length"><td colspan="5" class="kex-empty">No claims yet.</td></tr>
+                <tr t-foreach="state.hub.recent" t-as="r" t-key="r.id">
+                  <td t-esc="r.claim_number"/><td t-esc="r.emp_name"/><td t-esc="r.category"/><td t-esc="inr(r.amount)"/>
+                  <td><span t-att-class="'kex-st kex-st-' + r.status" t-esc="statusLabel(r.status)"/></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="kex-col">
+          <div class="kex-card">
+            <h3 class="kex-h3">This cycle</h3>
+            <div class="kex-kv"><span>Claims filed</span><b t-esc="state.hub.cycle.filed"/></div>
+            <div class="kex-kv"><span>Total value</span><b t-esc="inr(state.hub.cycle.total)"/></div>
+            <div class="kex-kv"><span>Avg / claim</span><b t-esc="inr(state.hub.cycle.avg)"/></div>
+            <div class="kex-kv"><span>With receipt</span><b><t t-esc="state.hub.cycle.receipt_pct"/>%</b></div>
+            <button type="button" class="kex-primary kex-wide" t-on-click="runReimbursement">Run reimbursement &#8594;</button>
+          </div>
+        </div>
+      </div>
+    </t>
+
+    <!-- ═════════ ALL CLAIMS ═════════ -->
+    <t t-if="state.tab === 'claims'">
+      <div class="kex-card kex-tablecard">
+        <div class="kex-toolbar">
+          <div class="kex-search">
+            <span class="kex-ai">&#10022;</span>
+            <input type="text" placeholder="Search by name, ID or merchant..." t-att-value="state.claims.search" t-on-input="onClaimsSearch"/>
+          </div>
+          <button type="button" class="kex-pill" t-on-click="toggleFilter">&#8744; Filter</button>
+          <button type="button" class="kex-pill" t-on-click="importClaims">&#8593; Import</button>
+          <button type="button" class="kex-pill" t-on-click="exportClaims">&#8595; Export</button>
+        </div>
+        <div class="kex-filter" t-if="state.claims.filterOpen">
+          <select t-model="state.claims.status" t-on-change="applyFilter">
+            <option value="">All statuses</option>
+            <option value="pending">Submitted</option><option value="on_hold">On hold</option>
+            <option value="approved">Approved</option><option value="rejected">Rejected</option><option value="reimbursed">Reimbursed</option>
+          </select>
+          <select t-model="state.claims.category_id" t-on-change="applyFilter">
+            <option value="">All categories</option>
+            <option t-foreach="state.categories" t-as="c" t-key="c.id" t-att-value="c.id" t-esc="c.name"/>
+          </select>
+          <select t-model="state.claims.department_id" t-on-change="applyFilter">
+            <option value="">All departments</option>
+            <option t-foreach="state.meta.departments" t-as="d" t-key="d.id" t-att-value="d.id" t-esc="d.name"/>
+          </select>
+          <select t-model="state.claims.receipt" t-on-change="applyFilter">
+            <option value="">Receipt: any</option><option value="yes">With receipt</option><option value="no">No receipt</option>
+          </select>
+          <button type="button" class="kex-link" t-on-click="clearFilter">Clear</button>
+        </div>
+        <div class="kex-bulk" t-if="state.claims.selected.length">
+          <b t-esc="state.claims.selected.length"/> selected
+          <button type="button" class="kex-mini ok" t-on-click="() => this.approveClaims(state.claims.selected)">Approve</button>
+          <button type="button" class="kex-mini" t-on-click="() => this.holdClaims(state.claims.selected)">Hold</button>
+          <button type="button" class="kex-mini bad" t-on-click="() => this.openReject(state.claims.selected)">Reject</button>
+        </div>
+        <div class="kex-scroll">
+          <table class="kex-table">
+            <thead>
+              <tr>
+                <th><input type="checkbox" t-on-change="toggleSelectAll"/></th>
+                <th t-foreach="[['emp_code','EMPLOYEE ID'],['emp_name','NAME'],['dept','DEPT'],['category','CATEGORY'],['expense_date','EXPENSE DATE'],['applied_date','APPLIED DATE'],['approved_date','APPROVED ON'],['amount','AMOUNT'],['has_receipt','RECEIPT'],['status','STATUS']]"
+                    t-as="h" t-key="h[0]" t-on-click="() => this.sortBy(h[0])" class="kex-sortable"><t t-esc="h[1]"/> <i>&#8645;</i></th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr t-if="!state.claims.rows.length"><td colspan="12" class="kex-empty">No claims for this view.</td></tr>
+              <tr t-foreach="sortedClaims" t-as="r" t-key="r.id">
+                <td><input type="checkbox" t-att-checked="state.claims.selected.includes(r.id)" t-on-change="() => this.toggleSelect(r.id)"/></td>
+                <td t-esc="r.emp_code"/>
+                <td><b t-esc="r.emp_name"/><div class="kex-sub" t-esc="r.claim_number"/></td>
+                <td t-esc="r.dept or '—'"/>
+                <td><t t-esc="r.category or '—'"/><div class="kex-sub" t-if="r.sub_category" t-esc="r.sub_category"/></td>
+                <td t-esc="fmtDate(r.expense_date)"/>
+                <td t-esc="fmtDate(r.applied_date)"/>
+                <td t-esc="fmtDate(r.approved_date)"/>
+                <td><b t-esc="inr(r.amount)"/></td>
+                <td t-esc="r.has_receipt ? '📎 Yes' : '—'"/>
+                <td><span t-att-class="'kex-st kex-st-' + r.status" t-esc="statusLabel(r.status)"/>
+                  <div class="kex-sub" t-if="r.stage === 'manager' and state.settings and state.settings.multilevel">Awaiting manager</div>
+                  <div class="kex-sub" t-if="r.stage === 'admin' and state.settings and state.settings.multilevel"><t t-esc="r.escalated ? 'Escalated · ' : ''"/>Awaiting HR</div></td>
+                <td class="kex-actions">
+                  <t t-if="r.status === 'pending' or r.status === 'on_hold'">
+                    <button type="button" class="kex-mini ok" t-on-click="() => this.approveClaims([r.id])">Approve</button>
+                    <button type="button" class="kex-mini" t-if="r.status === 'pending'" t-on-click="() => this.holdClaims([r.id])">Hold</button>
+                    <button type="button" class="kex-mini bad" t-on-click="() => this.openReject([r.id])">Reject</button>
+                  </t>
+                  <t t-elif="r.status === 'approved' or r.status === 'rejected'">
+                    <button type="button" class="kex-mini" t-on-click="() => this.reopenClaims([r.id])">Reopen</button>
+                  </t>
+                  <span t-else="" class="kex-sub">Paid <t t-esc="fmtDate(r.reimbursed_date)"/></span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="kex-foot">Showing <t t-esc="state.claims.rows.length"/> of <t t-esc="state.claims.total"/></div>
+      </div>
+    </t>
+
+    <!-- ═════════ REIMBURSEMENT ═════════ -->
+    <t t-if="state.tab === 'reimbursement' and state.reimb">
+      <div class="kex-stats">
+        <div class="kex-card kex-stat"><div class="kex-stat-l">READY TO PAY</div><div class="kex-stat-v c-purple" t-esc="state.reimb.ready_count"/><div class="kex-stat-s">approved claims</div></div>
+        <div class="kex-card kex-stat"><div class="kex-stat-l">BATCH VALUE</div><div class="kex-stat-v c-green" t-esc="inr(state.reimb.ready_value)"/><div class="kex-stat-s">this cycle</div></div>
+        <div class="kex-card kex-stat"><div class="kex-stat-l">NEXT PAY RUN</div><div class="kex-stat-v c-amber" t-esc="payRunLabel"/><div class="kex-stat-s" t-esc="daysAwayLabel"/></div>
+        <div class="kex-card kex-stat"><div class="kex-stat-l">PAID SO FAR</div><div class="kex-stat-v c-green" t-esc="inr(state.reimb.paid_value)"/><div class="kex-stat-s"><t t-esc="state.reimb.paid_count"/> entries</div></div>
+      </div>
+      <div class="kex-card kex-ready">
+        <div>
+          <h3 class="kex-h3">Ready to reimburse</h3>
+          <b><t t-esc="state.reimb.ready_count"/> approved claims &#183; <t t-esc="inr(state.reimb.ready_value)"/></b>
+        </div>
+        <div class="kex-ready-actions">
+          <button type="button" class="kex-pill" t-on-click="openAddExpense">+ Add Expense</button>
+          <button type="button" class="kex-pill" t-on-click="downloadBankFile">&#8595; Bank file</button>
+          <button type="button" t-att-class="'kex-primary' + (state.reimb.ready_count ? '' : ' disabled')" t-on-click="pushToPayroll">&#9654; Push to Payroll &#8594;</button>
+        </div>
+      </div>
+      <div class="kex-card kex-tablecard">
+        <div class="kex-toolbar">
+          <h3 class="kex-h3 kex-grow">Payout queue</h3>
+          <div class="kex-monthwrap">
+            <button type="button" class="kex-pill" t-on-click="toggleCols">&#9871; Columns</button>
+            <div class="kex-menu" t-if="state.colsOpen">
+              <label class="kex-menu-item"><input type="checkbox" t-model="state.reimbCols.mode"/> Mode</label>
+              <label class="kex-menu-item"><input type="checkbox" t-model="state.reimbCols.status"/> Status</label>
+            </div>
+          </div>
+          <button type="button" class="kex-pill" t-on-click="importClaims">&#128228; Import</button>
+          <button type="button" class="kex-pill" t-on-click="exportPayouts">&#128229; Export</button>
+          <button type="button" class="kex-primary" t-on-click="openAddExpense">+ Add Expense</button>
+        </div>
+        <div class="kex-sums">Paid: <b class="c-green" t-esc="inr(state.reimb.paid_value)"/> &#160; Awaiting payout: <b class="c-amber" t-esc="inr(state.reimb.awaiting_value)"/> &#160; Entries: <b t-esc="state.reimb.rows.length"/></div>
+        <div class="kex-scroll">
+          <table class="kex-table">
+            <thead><tr><th>EMPLOYEE</th><th>CATEGORY</th><th>AMOUNT</th><th t-if="state.reimbCols.mode">MODE</th><th t-if="state.reimbCols.status">STATUS</th><th>ACTION</th></tr></thead>
+            <tbody>
+              <tr t-if="!state.reimb.rows.length"><td colspan="6" class="kex-empty kex-empty-big">&#128184;<br/><b>No payout entries</b><br/><span>Approved claims ready for reimbursement show up here.</span></td></tr>
+              <tr t-foreach="state.reimb.rows" t-as="r" t-key="r.id">
+                <td><b t-esc="r.emp_name"/><div class="kex-sub" t-esc="r.claim_number"/></td>
+                <td t-esc="r.category or '—'"/>
+                <td><b t-esc="inr(r.amount)"/></td>
+                <td t-if="state.reimbCols.mode">
+                  <select t-if="r.status === 'approved'" t-att-value="r.payout_mode" t-on-change="(ev) => this.onPayoutMode(r, ev)">
+                    <option value="payroll" t-att-selected="r.payout_mode === 'payroll'">With payroll</option>
+                    <option value="bank_transfer" t-att-selected="r.payout_mode === 'bank_transfer'">Bank transfer</option>
+                    <option value="cash" t-att-selected="r.payout_mode === 'cash'">Cash</option>
+                  </select>
+                  <span t-else="" t-esc="modeLabel(r.payout_mode)"/>
+                </td>
+                <td t-if="state.reimbCols.status"><span t-att-class="'kex-st kex-st-' + r.status" t-esc="statusLabel(r.status)"/></td>
+                <td>
+                  <button type="button" class="kex-mini ok" t-if="r.status === 'approved'" t-on-click="() => this.markPaid(r)">Mark paid</button>
+                  <span class="kex-sub" t-else="">Paid <t t-esc="fmtDate(r.reimbursed_date)"/></span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </t>
+
+    <!-- ═════════ CATEGORIES ═════════ -->
+    <t t-if="state.tab === 'categories'">
+      <div class="kex-card kex-tablecard">
+        <div class="kex-toolbar">
+          <h3 class="kex-h3 kex-grow">Expense categories</h3>
+          <button type="button" class="kex-pill" t-on-click="downloadCategoryTemplate">&#8595; Template</button>
+          <button type="button" class="kex-pill" t-on-click="importCategories">&#8595; Import</button>
+          <button type="button" class="kex-primary" t-on-click="() => this.openCategoryModal(null)">+ Add category</button>
+        </div>
+        <p class="kex-hint">Categories &amp; sub-categories employees pick when filing a claim.</p>
+        <div class="kex-scroll">
+          <table class="kex-table">
+            <thead><tr><th>CATEGORY</th><th>SUB-CATEGORIES</th><th>ACTIONS</th></tr></thead>
+            <tbody>
+              <tr t-foreach="state.categories" t-as="c" t-key="c.id">
+                <td><span class="kex-ico" t-esc="c.icon"/> <b t-esc="c.name"/></td>
+                <td>
+                  <span t-if="!c.subs.length" class="kex-sub">&#8212;</span>
+                  <span t-foreach="c.subs" t-as="s" t-key="s_index" class="kex-chip" t-esc="s"/>
+                </td>
+                <td class="kex-actions">
+                  <button type="button" class="kex-mini" t-on-click="() => this.openCategoryModal(c)">&#9998; Edit</button>
+                  <button type="button" class="kex-mini bad" t-on-click="() => this.askDeleteCategory(c)">&#128465; Delete</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </t>
+
+    <!-- ═════════ ANALYTICS ═════════ -->
+    <t t-if="state.tab === 'analytics' and state.analytics">
+      <div class="kex-stats">
+        <div class="kex-card kex-stat"><div class="kex-stat-l">TOTAL SPEND &#183; YTD</div><div class="kex-stat-v c-purple" t-esc="inr(state.analytics.total)"/><div class="kex-stat-s"><t t-esc="state.analytics.count"/> claims</div></div>
+        <div class="kex-card kex-stat"><div class="kex-stat-l">AVG / CLAIM</div><div class="kex-stat-v c-purple" t-esc="inr(state.analytics.avg)"/><div class="kex-stat-s">across all categories</div></div>
+        <div class="kex-card kex-stat"><div class="kex-stat-l">TOP CATEGORY</div><div class="kex-stat-v kex-stat-text c-purple" t-esc="state.analytics.top_category or '—'"/><div class="kex-stat-s"><t t-esc="state.analytics.top_pct"/>% of spend</div></div>
+        <div class="kex-card kex-stat"><div class="kex-stat-l">REIMBURSEMENT RATE</div><div class="kex-stat-v c-green"><t t-esc="state.analytics.rate"/>%</div><div class="kex-stat-s"><t t-esc="state.analytics.rejected_pct"/>% rejected</div></div>
+      </div>
+      <div class="kex-an-grid">
+        <div class="kex-card">
+          <h3 class="kex-h3">Spend by category</h3>
+          <div class="kex-bars" t-if="categoryBars.length">
+            <div class="kex-bar" t-foreach="categoryBars" t-as="b" t-key="b.name">
+              <small t-esc="inr(b.value)"/><i t-att-style="'height:' + b.h + 'px'"/><span t-esc="b.name"/>
+            </div>
+          </div>
+          <p class="kex-empty" t-else="">No spend in the last 12 months.</p>
+        </div>
+        <div class="kex-card">
+          <h3 class="kex-h3">Top departments</h3>
+          <p class="kex-empty" t-if="!deptBars.length">No data yet.</p>
+          <div class="kex-hbar" t-foreach="deptBars" t-as="d" t-key="d.name">
+            <div class="kex-hbar-t"><b t-esc="d.name"/><span t-esc="inr(d.value)"/></div>
+            <div class="kex-hbar-track"><i t-att-style="'width:' + d.w + '%'"/></div>
+          </div>
+        </div>
+      </div>
+      <div class="kex-card">
+        <h3 class="kex-h3">Month-on-month spend</h3>
+        <div class="kex-bars kex-bars-m">
+          <div class="kex-bar" t-foreach="monthBars" t-as="m" t-key="m.label">
+            <small t-esc="inr(m.value)"/><i t-att-style="'height:' + m.h + 'px'"/><span t-esc="m.label"/>
+          </div>
+        </div>
+      </div>
+    </t>
+
+    <!-- ═════════ SETTINGS ═════════ -->
+    <t t-if="state.tab === 'settings' and state.settings">
+      <div class="kex-set-grid">
+        <div class="kex-card">
+          <h3 class="kex-h3">General</h3>
+          <div class="kex-set-row">
+            <div><b>Receipt OCR auto-fill</b><small>Extract merchant, amount and date from uploads</small></div>
+            <label class="kex-sw"><input type="checkbox" t-att-checked="state.settings.ocr" t-on-change="(ev) => this.onToggle('ocr', ev)"/><i/></label>
+          </div>
+        </div>
+        <div class="kex-card">
+          <h3 class="kex-h3">Approvals</h3>
+          <div class="kex-set-row">
+            <div><b>Restrict Manager Approval</b><small>Managers can't approve their own reports' claims</small></div>
+            <label class="kex-sw"><input type="checkbox" t-att-checked="state.settings.restrict_manager" t-on-change="(ev) => this.onToggle('restrict_manager', ev)"/><i/></label>
+          </div>
+          <div class="kex-set-row">
+            <div><b>Enable Skip Approval</b><small>Allow skipping an approver in the chain</small></div>
+            <label class="kex-sw"><input type="checkbox" t-att-checked="state.settings.skip_approval" t-on-change="(ev) => this.onToggle('skip_approval', ev)"/><i/></label>
+          </div>
+        </div>
+        <div class="kex-card">
+          <h3 class="kex-h3">Expense Multi-Level Approval</h3>
+          <div class="kex-set-row">
+            <div><b>Enable multi-level approval</b></div>
+            <label class="kex-sw"><input type="checkbox" t-att-checked="state.settings.multilevel" t-on-change="(ev) => this.onToggle('multilevel', ev)"/><i/></label>
+          </div>
+          <p class="kex-hint">Enable multi-level approval above to configure the options below.</p>
+          <div t-att-class="'kex-ml' + (state.settings.multilevel ? '' : ' off')">
+            <div class="kex-set-row">
+              <div><b>Approval threshold</b><small>at/below: Manager only; higher: all levels. Blank = all levels</small></div>
+              <input type="number" min="0" class="kex-num" t-att-disabled="!state.settings.multilevel" t-att-value="state.settings.threshold" t-on-change="(ev) => this.onSettingNumber('threshold', ev)"/>
+            </div>
+            <div class="kex-set-row">
+              <div><b>Auto-finalize after manager approval</b></div>
+              <label class="kex-sw"><input type="checkbox" t-att-disabled="!state.settings.multilevel" t-att-checked="state.settings.auto_finalize" t-on-change="(ev) => this.onToggle('auto_finalize', ev)"/><i/></label>
+            </div>
+            <div class="kex-set-row">
+              <div><b>Auto-escalation</b><small>escalate a pending claim to the next approver after N days (1&#8211;90)</small></div>
+              <span class="kex-inline">
+                <label class="kex-sw"><input type="checkbox" t-att-disabled="!state.settings.multilevel" t-att-checked="state.settings.auto_escalation" t-on-change="(ev) => this.onToggle('auto_escalation', ev)"/><i/></label>
+                <input type="number" min="1" max="90" class="kex-num kex-num-s" t-att-disabled="!state.settings.multilevel" t-att-value="state.settings.escalation_days" t-on-change="(ev) => this.onSettingNumber('escalation_days', ev)"/> days
+              </span>
+            </div>
+            <div class="kex-set-row">
+              <div><b>Mandatory rejection comment</b></div>
+              <label class="kex-sw"><input type="checkbox" t-att-checked="state.settings.mandatory_reject_comment" t-on-change="(ev) => this.onToggle('mandatory_reject_comment', ev)"/><i/></label>
+            </div>
+          </div>
+        </div>
+        <div class="kex-card">
+          <h3 class="kex-h3">Currency <small class="kex-sub kex-right">read-only &#183; editable rate config coming soon</small></h3>
+          <div class="kex-kv"><span>Display currency</span><b t-esc="state.settings.currency"/></div>
+          <div class="kex-kv"><span>Enabled</span><b t-esc="state.settings.currency"/></div>
+        </div>
+      </div>
+    </t>
+
+    <!-- ═════════ MODALS ═════════ -->
+    <div class="kex-overlay" t-if="state.expModal.open" t-on-click.self="closeAddExpense">
+      <div class="kex-modal">
+        <h3>Add expense</h3>
+        <div class="kex-form">
+          <label>Employee *<select t-model="state.expModal.form.employee_id"><option value="">Select employee</option><option t-foreach="state.meta.employees" t-as="e" t-key="e.id" t-att-value="e.id" t-esc="e.name"/></select></label>
+          <label>Category<select t-model="state.expModal.form.category_id"><option value="">Select category</option><option t-foreach="state.categories" t-as="c" t-key="c.id" t-att-value="c.id" t-esc="c.name"/></select></label>
+          <label t-if="selectedSub.length">Sub-category<select t-model="state.expModal.form.sub_category"><option value="">&#8212;</option><option t-foreach="selectedSub" t-as="s" t-key="s" t-att-value="s" t-esc="s"/></select></label>
+          <label>Expense date<input type="date" t-model="state.expModal.form.claim_date"/></label>
+          <label>Amount *<input type="number" min="0" step="0.01" t-model="state.expModal.form.amount"/></label>
+          <label>Merchant<input type="text" t-model="state.expModal.form.merchant"/></label>
+          <label>Payout mode<select t-model="state.expModal.form.payout_mode"><option value="payroll">With payroll</option><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option></select></label>
+          <label>Notes<input type="text" t-model="state.expModal.form.notes"/></label>
+          <label>Receipt <small t-if="state.settings and state.settings.ocr">(auto-fill is on)</small>
+            <input type="file" accept="image/*,application/pdf" t-on-change="onReceiptPicked"/>
+            <small class="kex-ocr" t-if="state.expModal.ocrNote" t-esc="state.expModal.ocrNote"/>
+          </label>
+        </div>
+        <div class="kex-alert" t-if="state.error"><span t-esc="state.error"/></div>
+        <div class="kex-modal-f"><button type="button" class="kex-pill" t-on-click="closeAddExpense">Cancel</button><button type="button" class="kex-primary" t-on-click="saveExpense">Save</button></div>
+      </div>
+    </div>
+
+    <div class="kex-overlay" t-if="state.catModal.open" t-on-click.self="closeCategoryModal">
+      <div class="kex-modal">
+        <h3><t t-esc="state.catModal.form.id ? 'Edit category' : 'Add category'"/></h3>
+        <div class="kex-form">
+          <label>Name *<input type="text" t-model="state.catModal.form.name"/></label>
+          <label>Icon (emoji)<input type="text" maxlength="4" t-model="state.catModal.form.icon"/></label>
+          <label>Sub-categories <small>(comma separated)</small><input type="text" t-model="state.catModal.subsText" placeholder="Flight, Train, Taxi"/></label>
+        </div>
+        <div class="kex-alert" t-if="state.error"><span t-esc="state.error"/></div>
+        <div class="kex-modal-f"><button type="button" class="kex-pill" t-on-click="closeCategoryModal">Cancel</button><button type="button" class="kex-primary" t-on-click="saveCategory">Save</button></div>
+      </div>
+    </div>
+
+    <div class="kex-overlay" t-if="state.rejectModal.open" t-on-click.self="closeReject">
+      <div class="kex-modal">
+        <h3>Reject <t t-esc="state.rejectModal.ids.length"/> claim(s)</h3>
+        <div class="kex-form"><label>Comment<input type="text" t-model="state.rejectModal.comment" placeholder="Reason for rejection"/></label></div>
+        <div class="kex-alert" t-if="state.error"><span t-esc="state.error"/></div>
+        <div class="kex-modal-f"><button type="button" class="kex-pill" t-on-click="closeReject">Cancel</button><button type="button" class="kex-primary" t-on-click="confirmReject">Reject</button></div>
+      </div>
+    </div>
+
+    <div class="kex-overlay" t-if="state.confirmDelete" t-on-click.self="cancelDelete">
+      <div class="kex-modal kex-modal-s">
+        <h3>Delete category?</h3>
+        <p>"<t t-esc="state.confirmDelete.name"/>" will be removed<t t-if="state.confirmDelete.claims"> and <t t-esc="state.confirmDelete.claims"/> existing claim(s) will become uncategorised</t>.</p>
+        <div class="kex-modal-f"><button type="button" class="kex-pill" t-on-click="cancelDelete">Cancel</button><button type="button" class="kex-primary kex-danger" t-on-click="deleteCategory">Delete</button></div>
+      </div>
+    </div>
+  </div>
+</t>
+</templates>
