@@ -108,3 +108,8 @@ access_kredily_rule_input_user,kredily_rule_input user,model_kredily_rule_input,
 access_kredily_rule_input_manager,kredily_rule_input manager,model_kredily_rule_input,base.group_system,1,1,1,1
 access_kredily_contribution_register_user,kredily_contribution_register user,model_kredily_contribution_register,base.group_user,1,0,0,0
 access_kredily_contribution_register_manager,kredily_contribution_register manager,model_kredily_contribution_register,base.group_system,1,1,1,1
+access_kredily_insurance_policy_user,kredily.insurance.policy user,model_kredily_insurance_policy,base.group_user,1,0,0,0
+access_kredily_insurance_policy_manager,kredily.insurance.policy manager,model_kredily_insurance_policy,hr.group_hr_manager,1,1,1,0
+access_kredily_insurance_policy_admin,kredily.insurance.policy admin,model_kredily_insurance_policy,base.group_system,1,1,1,1
+access_kredily_insurance_member_manager,kredily.insurance.member manager,model_kredily_insurance_member,hr.group_hr_manager,1,1,1,1
+access_kredily_insurance_member_admin,kredily.insurance.member admin,model_kredily_insurance_member,base.group_system,1,1,1,1

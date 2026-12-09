@@ -1449,18 +1449,30 @@ class KredilyController(http.Controller):
                     return 'You are %d m from %s. You must be within %d m to clock in or out.' % (round(dist), loc.name, radius)
         return None
 
+    def _office_hours_label(self, employee=None):
+        """'10:30 AM – 07:00 PM' from the employee's attendance rule (else the first rule)."""
+        rule = employee.kredily_attendance_rule_id if employee else False
+        if not rule:
+            rule = request.env['kredily.attendance.rule'].search([], order='id', limit=1)
+        if rule and rule.in_time and rule.out_time:
+            return '%s \u2013 %s' % (rule.in_time, rule.out_time)
+        return ''
+
     @http.route('/kredily/attendance/clock_status', type='json', auth='user')
     def attendance_clock_status(self):
         employee = request.env.user.employee_id
+        office_hours = self._office_hours_label(employee)
         if not employee:
-            return {'error': 'No employee record linked to this user.'}
+            return {'error': 'No employee record linked to this user.', 'office_hours': office_hours}
         open_att = request.env['hr.attendance'].search([
             ('employee_id', '=', employee.id), ('check_out', '=', False),
         ], limit=1)
         requirements = self._clock_requirements(employee)
         if open_att:
-            return {'checked_in': True, 'check_in_iso': open_att.check_in.isoformat() + 'Z', 'requirements': requirements}
-        return {'checked_in': False, 'check_in_iso': None, 'requirements': requirements}
+            return {'checked_in': True, 'check_in_iso': open_att.check_in.isoformat() + 'Z',
+                    'requirements': requirements, 'office_hours': office_hours}
+        return {'checked_in': False, 'check_in_iso': None, 'requirements': requirements,
+                'office_hours': office_hours}
 
     @http.route('/kredily/attendance/clock_toggle', type='json', auth='user')
     def attendance_clock_toggle(self, photo=None, latitude=None, longitude=None):

@@ -60,3 +60,5 @@ from . import kredily_claude
 from . import kredily_timesheet
 
 from . import kredily_peoplexp
+from . import kredily_insurance
+from . import kredily_performance

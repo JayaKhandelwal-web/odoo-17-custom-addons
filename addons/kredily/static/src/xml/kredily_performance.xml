@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+<t t-name="kredily.Performance">
+  <div class="kin-page kpf-page">
+    <t t-if="state.loading"><div class="kin-empty">Loading performance&#8230;</div></t>
+    <t t-elif="state.error"><div class="kpf-msg"><div class="kpf-err" t-esc="state.error"/></div></t>
+    <t t-elif="!state.enabled">
+      <div class="kpf-msg">
+        <div class="kpf-err">Failed to load performance data.</div>
+        <div class="kpf-sub">PMS 2.0 is not enabled for this company.</div>
+      </div>
+    </t>
+    <t t-else="">
+      <div class="kpf-msg"><div class="kpf-sub">PMS 2.0 is enabled for this company.</div></div>
+    </t>
+  </div>
+</t>
+</templates>
