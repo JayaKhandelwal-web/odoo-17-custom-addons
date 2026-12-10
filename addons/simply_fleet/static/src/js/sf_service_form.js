@@ -87,7 +87,7 @@ class SfServiceFormView extends Component {
 
             <div class="sf-form-field">
                 <label class="sf-form-label">Comments</label>
-                <input class="sf-form-input" type="text" placeholder="Comments" t-att-value="state.newTask.comments" t-on-input="(ev) => state.newTask.comments = ev.target.value"/>
+                <textarea class="sf-form-input sf-tk-comments" rows="2" placeholder="Comments" t-att-value="state.newTask.comments" t-on-input="(ev) => state.newTask.comments = ev.target.value"/>
             </div>
 
             <div class="sf-standalone-task-body">
@@ -130,8 +130,7 @@ class SfServiceFormView extends Component {
                         </table>
                     </t>
                     <a class="sf-tpl-new-task-link sf-task-select-part-link" t-on-click="onOpenTaskPartsModal">+ Add Suggested Parts</a>
-                </div>
-
+                    <div class="sf-tk-divider"/>
                 <div class="sf-form-field">
                     <label class="sf-form-label">Est. Labor Time</label>
                     <div class="sf-labor-time-row">
@@ -148,6 +147,7 @@ class SfServiceFormView extends Component {
                         </select>
                         <span>min</span>
                     </div>
+                </div>
                 </div>
             </div>
         </div>

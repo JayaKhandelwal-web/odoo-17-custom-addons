@@ -953,12 +953,12 @@ class SfServiceShellView extends Component {
                         <thead>
                             <tr class="sf-col-row">
                                 <th class="sf-th-chk"><input type="checkbox" t-ref="tasksSelectAllChk" t-att-checked="isAllTasksPagedSelected" t-on-change="onToggleTasksSelectAll"/></th>
-                                <th class="sf-th-veh sf-th-date" style="cursor:pointer;" t-on-click="onTasksSort">
-                                    Asset
+                                <th class="sf-th-veh sf-th-date">Asset</th>
+                                <th class="sf-th-task" style="cursor:pointer;" t-on-click="onTasksSort">
+                                    Service Task Name
                                     <t t-if="state.tasksSortAsc"> &#8743;</t>
                                     <t t-else=""> &#8744;</t>
                                 </th>
-                                <th class="sf-th-task">Service Task Name</th>
                                 <th class="sf-th-station">Category</th>
                                 <th class="sf-th-cost">Recurring</th>
                                 <th class="sf-th-chk"></th>
@@ -999,7 +999,7 @@ class SfServiceShellView extends Component {
                                         </div>
                                     </td>
                                     <td class="sf-td-task"><t t-esc="tk.name"/></td>
-                                    <td class="sf-td-station"><t t-esc="tk.category_name || 'Uncategorized'"/></td>
+                                    <td class="sf-td-station"><span class="sf-tk-cat"><t t-esc="tk.category_name || 'Uncategorized'"/></span></td>
                                     <td class="sf-td-cost">
                                         <t t-if="tk.is_recurring">
                                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#28a745" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
@@ -1418,7 +1418,7 @@ class SfServiceShellView extends Component {
             this.state.tasksCategories = categories;
             this.state.tasksList = records.map(r => ({
                 ...r,
-                category_name: Array.isArray(r.category_id) ? r.category_id[1] : "-",
+                category_name: Array.isArray(r.category_id) ? r.category_id[1] : "",
                 category_id_val: Array.isArray(r.category_id) ? r.category_id[0] : r.category_id,
             }));
             if (!this.state.logVehicles.length) {
