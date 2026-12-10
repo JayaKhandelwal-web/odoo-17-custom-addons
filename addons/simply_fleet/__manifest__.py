@@ -1,6 +1,6 @@
 {
     'name': 'Simply Fleet',
-    'version': '17.0.1.0.130',
+    'version': '17.0.1.0.131',
     'category': 'Fleet',
     'summary': 'Vehicle Fleet Management System with Advanced Document Tracking',
     'sequence': 1,
