@@ -933,14 +933,14 @@ class SfServiceShellView extends Component {
                     </t>
                 </div>
                 <div class="sf-table-wrapper sf-desktop-only">
-                    <table class="sf-tbl">
+                    <table class="sf-tbl sf-tasks-tbl">
                         <colgroup>
-                            <col style="width:44px"/>
-                            <col style="width:150px"/>
+                            <col style="width:11%"/>
+                            <col style="width:12.5%"/>
+                            <col style="width:33%"/>
+                            <col style="width:17.5%"/>
                             <col/>
-                            <col style="width:220px"/>
-                            <col style="width:110px"/>
-                            <col style="width:50px"/>
+                            <col style="width:8%"/>
                         </colgroup>
                         <thead>
                             <tr class="sf-col-row">

@@ -25016,3 +25016,13 @@ body.knk_night_mode .sf-busy-spinner {
 #sf_service_form_root .sf-tk-divider { border-top: 1px solid #e5e8ee; margin: 14px 0 10px; }
 #sf_service_form_root .sf-form-card.sf-desktop-only .sf-form-label { font-weight: 400; font-size: 12px; color: #333; }
 #sf_service_form_root .sf-form-card.sf-desktop-only > .sf-form-field { max-width: 800px; border: 0; }
+
+/* Service Tasks list: column spacing like the original (checkbox | asset | name | category | recurring | menu) */
+#sf_service_shell_root .sf-tasks-tbl { table-layout: fixed; width: 100%; }
+#sf_service_shell_root .sf-tasks-tbl .sf-th-station,
+#sf_service_shell_root .sf-tasks-tbl .sf-td-station,
+#sf_service_shell_root .sf-tasks-tbl .sf-th-cost,
+#sf_service_shell_root .sf-tasks-tbl .sf-td-cost { width: auto !important; min-width: 0 !important; max-width: none !important; }
+#sf_service_shell_root .sf-tasks-tbl .sf-th-chk,
+#sf_service_shell_root .sf-tasks-tbl .sf-td-chk { padding-left: 32px; }
+#sf_service_shell_root .sf-tasks-tbl .sf-td-chk:last-child, #sf_service_shell_root .sf-tasks-tbl .sf-th-chk:last-child { text-align: center; padding: 0; }
