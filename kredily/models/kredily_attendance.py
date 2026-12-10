@@ -1,5 +1,7 @@
 from odoo import models, fields, api
+from datetime import timedelta
 import calendar
+from .kredily_salary_formula import cycle_dates
 
 LEAVE_TYPES = ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Comp Off', 'LOP']
 
@@ -39,16 +41,24 @@ class KredilyAttendanceEntry(models.Model):
         records = super().create(vals_list)
         for rec in records:
             if not rec.entry_id:
-                rec.entry_id = f"AT{rec.id}"
+                rec.entry_id = f"AT{rec.employee_id.id}" if rec.employee_id else f"AT{rec.id}"
         return records
 
-    def _to_dict(self):
+    def _to_dict(self, present=0):
+        paid_days = present
+        working_days = present + self.total_lop
         return {
             'id': self.id,
-            'entry_id': self.entry_id,
+            'entry_id': self.employee_id._payroll_id(self.entry_id),
+            'emp_code': self.employee_id._payroll_id(),
+            'emp_id': self.employee_id.id if self.employee_id else None,
             'employee_name': self.employee_name,
             'absent_dates': self.absent_dates or '',
             'absent_days': self.absent_days,
+            'working_days': working_days,
+            'anomalies': 0,
+            'present': present,
+            'paid_days': paid_days,
             'penalty_deduction': self.penalty_deduction,
             'total_lop': self.total_lop,
         }
@@ -58,27 +68,65 @@ class KredilyAttendanceEntry(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1}
-        if not self.search([('payroll_id', '=', payroll_id)], limit=1):
-            self._seed_data(payroll)
-        domain = [('payroll_id', '=', payroll_id)]
+        self._seed_data(payroll)
+        domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
             domain += [('employee_name', 'ilike', search)]
         total = self.search_count(domain)
         offset = (page - 1) * per_page
         records = self.search(domain, offset=offset, limit=per_page)
         pages = max(1, -(-total // per_page))
-        return {'rows': [r._to_dict() for r in records], 'total': total, 'page': page, 'pages': pages}
+
+        presence_by_emp = {}
+        ps, pe = self._input_cycle(payroll)
+        emp_ids = records.mapped('employee_id').ids
+        if emp_ids and ps and pe:
+            attendances = self.env['hr.attendance'].search_read([
+                ('employee_id', 'in', emp_ids),
+                ('check_in', '>=', fields.Datetime.to_datetime(ps)),
+                ('check_in', '<', fields.Datetime.to_datetime(pe) + timedelta(days=1)),
+            ], ['employee_id', 'check_in'])
+            days_by_emp = {}
+            for a in attendances:
+                emp_id = a['employee_id'][0]
+                day = fields.Datetime.context_timestamp(self, a['check_in']).date()
+                days_by_emp.setdefault(emp_id, set()).add(day)
+            presence_by_emp = {emp_id: len(days) for emp_id, days in days_by_emp.items()}
+
+        rows = [r._to_dict(present=presence_by_emp.get(r.employee_id.id, 0)) for r in records]
+        return {'rows': rows, 'total': total, 'page': page, 'pages': pages}
+
+    @api.model
+    def _input_cycle(self, payroll):
+        """Date range attendance/leave is counted over, from the company's
+        "Attendance & Leave Input Cycle" setting."""
+        if not payroll.period_start:
+            return payroll.period_start, payroll.period_end
+        settings = self.env['kredily.payroll.settings'].get_settings()
+        return cycle_dates(payroll.period_start, settings.get('leave_cycle_from') or 1)
 
     @api.model
     def update_entry(self, record_id, total_lop):
         record = self.browse(record_id)
-        if record.exists():
-            record.write({'total_lop': total_lop})
-            return record._to_dict()
-        return False
+        if not record.exists():
+            return False
+        record.write({'total_lop': total_lop})
+        present = 0
+        ps, pe = self._input_cycle(record.payroll_id)
+        if record.employee_id and ps and pe:
+            attendances = self.env['hr.attendance'].search_read([
+                ('employee_id', '=', record.employee_id.id),
+                ('check_in', '>=', fields.Datetime.to_datetime(ps)),
+                ('check_in', '<', fields.Datetime.to_datetime(pe) + timedelta(days=1)),
+            ], ['check_in'])
+            present = len({fields.Datetime.context_timestamp(self, a['check_in']).date() for a in attendances})
+        return record._to_dict(present=present)
 
     def _seed_data(self, payroll):
-        employees = self.env['hr.employee'].search([], order='id asc')
+        existing_emp_ids = self.search([('payroll_id', '=', payroll.id)]).mapped('employee_id').ids
+        employees = self.env['hr.employee'].search([('id', 'not in', existing_emp_ids)], order='id asc')
+        if not employees:
+            return
         ps = payroll.period_start
         month_name = ps.strftime('%B')[:3] if ps else 'Jan'
         last_day = calendar.monthrange(ps.year, ps.month)[1] if ps else 31
@@ -116,13 +164,15 @@ class KredilyLeaveEntry(models.Model):
         records = super().create(vals_list)
         for rec in records:
             if not rec.entry_id:
-                rec.entry_id = f"AT{rec.id}"
+                rec.entry_id = f"AT{rec.employee_id.id}" if rec.employee_id else f"AT{rec.id}"
         return records
 
     def _to_dict(self):
         return {
             'id': self.id,
-            'entry_id': self.entry_id,
+            'entry_id': self.employee_id._payroll_id(self.entry_id),
+            'emp_code': self.employee_id._payroll_id(),
+            'emp_id': self.employee_id.id if self.employee_id else None,
             'employee_name': self.employee_name,
             'date': self.date or '',
             'total_days': self.total_days,
@@ -131,7 +181,7 @@ class KredilyLeaveEntry(models.Model):
 
     @api.model
     def get_list(self, payroll_id, page=1, per_page=50, search=''):
-        domain = [('payroll_id', '=', payroll_id)]
+        domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
             domain += [('employee_name', 'ilike', search)]
         total = self.search_count(domain)
@@ -164,13 +214,15 @@ class KredilyOvertimeEntry(models.Model):
         records = super().create(vals_list)
         for rec in records:
             if not rec.entry_id:
-                rec.entry_id = f"AT{rec.id}"
+                rec.entry_id = f"AT{rec.employee_id.id}" if rec.employee_id else f"AT{rec.id}"
         return records
 
     def _to_dict(self):
         return {
             'id': self.id,
-            'entry_id': self.entry_id,
+            'entry_id': self.employee_id._payroll_id(self.entry_id),
+            'emp_code': self.employee_id._payroll_id(),
+            'emp_id': self.employee_id.id if self.employee_id else None,
             'employee_name': self.employee_name,
             'overtime_pay': round(self.overtime_pay, 2),
             'overtime_hours': round(self.overtime_hours, 1),
@@ -182,9 +234,8 @@ class KredilyOvertimeEntry(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1}
-        if not self.search([('payroll_id', '=', payroll_id)], limit=1):
-            self._seed_data(payroll)
-        domain = [('payroll_id', '=', payroll_id)]
+        self._seed_data(payroll)
+        domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
             domain += [('employee_name', 'ilike', search)]
         total = self.search_count(domain)
@@ -202,7 +253,8 @@ class KredilyOvertimeEntry(models.Model):
         return False
 
     def _seed_data(self, payroll):
-        employees = self.env['hr.employee'].search([], order='id asc')
+        existing_emp_ids = self.search([('payroll_id', '=', payroll.id)]).mapped('employee_id').ids
+        employees = self.env['hr.employee'].search([('id', 'not in', existing_emp_ids)], order='id asc')
         for emp in employees:
             self.create({
                 'payroll_id': payroll.id,

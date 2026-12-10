@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Loan products: what can be borrowed, on what terms -->
+    <record id="view_kredily_loan_product_tree" model="ir.ui.view">
+        <field name="name">kredily.loan.product.tree</field>
+        <field name="model">kredily.loan.product</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+                <field name="max_amount"/>
+                <field name="annual_rate"/>
+                <field name="max_tenure_months"/>
+                <field name="min_tenure_to_qualify"/>
+                <field name="active"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_kredily_loan_product_form" model="ir.ui.view">
+        <field name="name">kredily.loan.product.form</field>
+        <field name="model">kredily.loan.product</field>
+        <field name="arch" type="xml">
+            <form string="Loan Product">
+                <group>
+                    <group>
+                        <field name="name"/>
+                        <field name="max_amount"/>
+                        <field name="annual_rate"/>
+                    </group>
+                    <group>
+                        <field name="max_tenure_months"/>
+                        <field name="min_tenure_to_qualify"/>
+                        <field name="active"/>
+                    </group>
+                </group>
+            </form>
+        </field>
+    </record>
+
+    <!-- Loans: one per employee loan; EMIs recover through payroll -->
+    <record id="view_kredily_loan_tree" model="ir.ui.view">
+        <field name="name">kredily.loan.tree</field>
+        <field name="model">kredily.loan</field>
+        <field name="arch" type="xml">
+            <tree decoration-muted="state == 'closed'">
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="product_id"/>
+                <field name="principal"/>
+                <field name="emi"/>
+                <field name="outstanding"/>
+                <field name="start_month"/>
+                <field name="state"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_kredily_loan_form" model="ir.ui.view">
+        <field name="name">kredily.loan.form</field>
+        <field name="model">kredily.loan</field>
+        <field name="arch" type="xml">
+            <form string="Loan">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="active,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="employee_id"/>
+                            <field name="product_id"/>
+                            <field name="principal"/>
+                            <field name="annual_rate"/>
+                        </group>
+                        <group>
+                            <field name="tenure_months"/>
+                            <field name="start_month"/>
+                            <field name="emi"/>
+                            <field name="outstanding"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Repayment Schedule" name="schedule">
+                            <field name="line_ids" readonly="1">
+                                <tree>
+                                    <field name="period"/>
+                                    <field name="emi"/>
+                                    <field name="interest_part"/>
+                                    <field name="principal_part"/>
+                                    <field name="state"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kredily_loans" model="ir.actions.act_window">
+        <field name="name">Loans</field>
+        <field name="res_model">kredily.loan</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No loans yet</p>
+            <p>Create a loan for an employee. Its EMIs are deducted from payroll in the months they fall due.</p>
+        </field>
+    </record>
+
+    <record id="action_kredily_loan_products" model="ir.actions.act_window">
+        <field name="name">Loan Products</field>
+        <field name="res_model">kredily.loan.product</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No loan products yet</p>
+            <p>A product defines what can be borrowed, on what terms.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_kredily_loans_root"
+              name="Loans &amp; Advances"
+              parent="menu_kredily_root"
+              sequence="40"/>
+    <menuitem id="menu_kredily_loans"
+              name="Loans"
+              parent="menu_kredily_loans_root"
+              action="action_kredily_loans"
+              sequence="10"/>
+    <menuitem id="menu_kredily_loan_products"
+              name="Products"
+              parent="menu_kredily_loans_root"
+              action="action_kredily_loan_products"
+              sequence="20"/>
+
+</odoo>

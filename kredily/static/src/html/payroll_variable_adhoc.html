@@ -80,7 +80,7 @@
   .step .sdot { width: 7px; height: 7px; border-radius: 50%; background: #e84040; }
 
   /* content area */
-  .content { padding: 20px; flex: 1; overflow-y: auto; }
+  .content { padding: 20px; flex: 1; }
 
   /* inner tabs (Variable / Adhoc) */
   .inner-tabs { display: flex; gap: 0; border-bottom: 2px solid #dee3ec; margin-bottom: 16px; }
@@ -112,10 +112,9 @@
   .show-select select { border: 1.5px solid #d0d7e3; border-radius: 4px; padding: 5px 8px; font-size: 12px; outline: none; }
 
   /* table */
-  .data-table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-  .data-table thead { position: sticky; top: 0; z-index: 10; }
+  .data-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
   .data-table thead tr { background: #f4f5f7; }
-  .data-table th { padding: 10px 14px; text-align: left; font-size: 12px; font-weight: 600; color: #444; border-bottom: 1.5px solid #dee3ec; white-space: nowrap; position: sticky; top: 0; background: #f4f5f7; z-index: 10; }
+  .data-table th { padding: 10px 14px; text-align: left; font-size: 12px; font-weight: 600; color: #444; border-bottom: 1.5px solid #dee3ec; white-space: nowrap; }
   .data-table th .th-inner { display: flex; align-items: center; gap: 4px; }
   .data-table th .filter-icon { color: #aaa; font-size: 10px; cursor: pointer; }
   .data-table td { padding: 10px 14px; font-size: 12px; color: #333; border-bottom: 1px solid #f0f2f5; vertical-align: middle; }

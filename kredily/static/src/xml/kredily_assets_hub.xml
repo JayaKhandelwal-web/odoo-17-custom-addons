@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kredily.AssetsHub" owl="1">
+        <div t-attf-class="kda-shell {{ props.embedded ? 'kda-embedded' : '' }}">
+            <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap"/>
+            <!-- ============ SIDEBAR (standalone only; embedded uses the dashboard sidebar) ============ -->
+            <aside t-if="!props.embedded" id="sidebar" class="kda-sidebar">
+                <div class="s-logo">
+                    <img class="s-mark-img" alt="annapurnatravels" src="https://s3-us-west-2.amazonaws.com/kredily-companies-media/kredily1-1d7c455f-d2bf-4274-8895-813dd3493216/company_logo_cbca4fd2a6c111ec92ce0a58a9feac0291615.png"/>
+                    <div class="s-name-wrap">
+                        <span class="s-name">annapurnatravels</span>
+                        <span class="s-client-sub">Powered by Kredily</span>
+                    </div>
+                </div>
+                <nav class="s-nav">
+                    <t t-foreach="railSections" t-as="sec" t-key="sec.title">
+                        <div>
+                            <div class="s-sec" t-esc="sec.title"/>
+                            <t t-foreach="sec.items" t-as="item" t-key="item.label">
+                                <a t-att-class="item.active ? 's-item active' : 's-item'" href="#" t-on-click.prevent="() => this.openSidebarItem(item)">
+                                    <span class="s-item-ic" t-out="item.icon"/>
+                                    <span class="s-item-text" t-esc="item.label"/>
+                                    <span t-if="item.badge" class="s-badge" t-esc="item.badge"/>
+                                </a>
+                            </t>
+                        </div>
+                    </t>
+                </nav>
+                <div class="s-footer">
+                    <div class="s-user">
+                        <span class="s-av" t-esc="initials"/>
+                        <div class="s-user-txt">
+                            <div class="s-user-name" t-esc="me.name"/>
+                            <div class="s-user-role" t-esc="me.role"/>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <div id="main">
+                <!-- ============ TOPBAR (live Kredily structure) ============ -->
+                <div t-if="!props.embedded" id="topbar">
+                    <div class="t-search">
+                        <span class="t-search-ph">Search employees, payslip…</span>
+                        <kbd>⌘K</kbd>
+                    </div>
+                    <div class="t-role-grp">
+                        <button type="button" class="t-role-btn active">Manager</button>
+                        <button type="button" class="t-role-btn">Employee</button>
+                    </div>
+                    <div class="t-icon-btn t-wide">🌤 <span class="t-caret">▾</span></div>
+                    <div class="t-notif-wrap">
+                        <button type="button" class="t-icon-btn" title="Notifications" aria-label="Notifications">
+                            🔔
+                            <span t-if="state.data and state.data.pending_requests" class="t-notif-dot" t-esc="state.data.pending_requests"/>
+                        </button>
+                    </div>
+                    <div class="t-av" t-esc="initials"/>
+                </div>
+
+                <div id="content">
+                    <!-- ============ HEADER + SUB-TABS ============ -->
+                    <div class="p2-hdr">
+                        <div class="p2-hdr-top">
+                            <div class="p2-title">
+                                <h2>Team Assets</h2>
+                                <div class="p2-sub"><p>What your team holds</p></div>
+                            </div>
+                        </div>
+                        <div class="p2-subtabs">
+                            <button type="button" t-att-class="state.tab === 'hub' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setTab('hub')">✦ Hub</button>
+                            <button type="button" t-att-class="state.tab === 'register' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setTab('register')">
+                                Team Assets <span class="p2-stab-n" t-if="state.data" t-esc="state.data.assigned"/>
+                            </button>
+                            <button type="button" t-att-class="state.tab === 'requests' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setTab('requests')">Approvals</button>
+                        </div>
+                    </div>
+
+                    <div t-if="state.loading" class="kda-empty">Loading assets…</div>
+                    <div t-if="state.error" class="kda-empty" t-esc="state.error"/>
+
+                    <!-- ============ HUB ============ -->
+                    <t t-if="state.tab === 'hub' and state.data and !state.loading">
+                        <div class="p2-kpi">
+                            <div class="p2-kpi-tile">
+                                <div class="p2-kpi-lbl">Team assets</div>
+                                <div class="p2-kpi-val v-brand" t-esc="state.data.total"/>
+                                <div class="p2-kpi-sub" t-esc="money(state.data.assigned_value) + ' in custody'"/>
+                            </div>
+                            <div class="p2-kpi-tile">
+                                <div class="p2-kpi-lbl">Team members</div>
+                                <div class="p2-kpi-val v-green" t-esc="teamMembers"/>
+                                <div class="p2-kpi-sub">holding assets</div>
+                            </div>
+                            <div class="p2-kpi-tile">
+                                <div class="p2-kpi-lbl">Team dues</div>
+                                <div class="p2-kpi-val v-amber" t-esc="money(state.data.team_dues)"/>
+                                <div class="p2-kpi-sub">pending recovery</div>
+                            </div>
+                        </div>
+
+                        <div class="p2-card">
+                            <div class="p2-card-title">
+                                Team assets
+                                <span class="p2-link" t-on-click="() => this.setTab('register')">View all →</span>
+                            </div>
+                            <div class="p2-tbl">
+                                <table class="no-std">
+                                    <thead><tr><th>Asset</th><th>Member</th><th>Since</th></tr></thead>
+                                    <tbody>
+                                        <tr t-if="!state.teamRows.length"><td colspan="3" class="p2-empty">No team assets</td></tr>
+                                        <tr t-foreach="state.teamRows.slice(0, 5)" t-as="t" t-key="t.id">
+                                            <td t-esc="t.name"/><td t-esc="t.employee || '—'"/><td t-esc="t.assigned_date || '—'"/>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ============ TEAM ASSETS (register) ============ -->
+                    <t t-if="state.tab === 'register'">
+                        <div class="p2-card">
+                            <div class="p2-card-title">
+                                Team Assets
+                                <span class="p2-count"><t t-esc="state.regTotal"/> assets</span>
+                            </div>
+                            <div class="uni-bar">
+                                <span class="uni-ic">✦</span>
+                                <input type="text" class="uni-search" placeholder="Search asset or team member…"
+                                       t-model="state.regSearch" t-on-keyup="(ev) => ev.key === 'Enter' and this.onRegisterFilter()"/>
+                                <span class="uni-hint">⌘K</span>
+                            </div>
+                            <div class="p2-tbl">
+                                <table class="tbl-std">
+                                    <thead>
+                                        <tr>
+                                            <th class="std-sort">
+                                                <span class="std-th-inner">
+                                                    <span class="std-th-lbl">Category<span class="std-sind">⇅</span></span>
+                                                    <select class="std-funnel" t-model="state.regCategory" t-on-change="onRegisterFilter" title="Filter Category">
+                                                        <option value="">▾</option>
+                                                        <t t-foreach="state.categoryOptions" t-as="c" t-key="c.id">
+                                                            <option t-att-value="c.id" t-esc="c.name"/>
+                                                        </t>
+                                                    </select>
+                                                </span>
+                                            </th>
+                                            <th class="std-sort"><span class="std-th-inner"><span class="std-th-lbl">Device Name<span class="std-sind">⇅</span></span></span></th>
+                                            <th class="std-sort"><span class="std-th-inner"><span class="std-th-lbl">Serial Number<span class="std-sind">⇅</span></span></span></th>
+                                            <th class="std-sort"><span class="std-th-inner"><span class="std-th-lbl">Team Member<span class="std-sind">⇅</span></span></span></th>
+                                            <th class="std-sort"><span class="std-th-inner"><span class="std-th-lbl">Since<span class="std-sind">⇅</span></span></span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-if="!state.regRows.length"><td colspan="5" class="p2-empty">No team assets</td></tr>
+                                        <tr t-foreach="state.regRows" t-as="r" t-key="r.id">
+                                            <td t-esc="r.category"/>
+                                            <td t-esc="r.name"/>
+                                            <td t-esc="r.serial_number"/>
+                                            <td><t t-esc="r.employee || '—'"/></td>
+                                            <td t-esc="r.assigned_date || '—'"/>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ============ APPROVALS ============ -->
+                    <t t-if="state.tab === 'requests'">
+                        <div class="p2-card">
+                            <div class="p2-card-title">
+                                Team Approvals
+                                <span class="p2-count"><t t-esc="visibleRequests.length"/> requests</span>
+                            </div>
+                            <div class="p2-tbl kda-scroll-visible">
+                                <table class="tbl-std">
+                                    <thead><tr>
+                                        <th class="std-sort"><span class="std-th-inner"><span class="std-th-lbl">Requester<span class="std-sind">⇅</span></span></span></th>
+                                        <th class="std-sort"><span class="std-th-inner"><span class="std-th-lbl">Category<span class="std-sind">⇅</span></span></span></th>
+                                        <th class="std-sort"><span class="std-th-inner"><span class="std-th-lbl">Reason</span></span></th>
+                                        <th class="std-sort"><span class="std-th-inner"><span class="std-th-lbl">Raised<span class="std-sind">⇅</span></span></span></th>
+                                        <th class="std-sort kda-th-pop">
+                                            <span class="std-th-inner">
+                                                <span class="std-th-lbl">Status<span class="std-sind">⇅</span></span>
+                                                <button type="button" class="std-funnel" title="Filter Status" t-on-click="toggleStatusFilter">▾</button>
+                                            </span>
+                                            <div t-if="state.statusOpen" class="kda-popover">
+                                                <div class="kda-pop-body">
+                                                    <div t-if="!statusOptions.length" class="kda-pop-empty">No values</div>
+                                                    <t t-foreach="statusOptions" t-as="s" t-key="s.value">
+                                                        <label class="kda-pop-row">
+                                                            <input type="checkbox" t-att-checked="!!state.statusChecked[s.value]" t-on-change="(ev) => this.toggleStatusValue(s.value, ev)"/>
+                                                            <span t-esc="s.label"/>
+                                                        </label>
+                                                    </t>
+                                                </div>
+                                                <div class="kda-pop-foot">
+                                                    <button type="button" class="kda-mini" t-on-click="clearStatusFilter">Clear</button>
+                                                    <button type="button" class="kda-btn kda-btn-primary kda-apply" t-on-click="applyStatusFilter">Apply</button>
+                                                </div>
+                                            </div>
+                                        </th>
+                                        <th class="std-sort"><span class="std-th-inner"><span class="std-th-lbl">Action</span></span></th>
+                                    </tr></thead>
+                                    <tbody>
+                                        <tr t-if="!visibleRequests.length"><td colspan="6" class="p2-empty">No requests</td></tr>
+                                        <tr t-foreach="visibleRequests" t-as="q" t-key="q.id">
+                                            <td t-esc="q.employee"/>
+                                            <td t-esc="q.category"/>
+                                            <td t-esc="q.reason || '—'"/>
+                                            <td t-esc="q.request_date"/>
+                                            <td><span t-attf-class="kda-badge kda-badge-{{ q.state }}" t-esc="q.state_label"/></td>
+                                            <td class="kda-actions">
+                                                <button type="button" class="kda-mini" t-if="q.state === 'pending'" t-on-click="() => this.requestAction(q, 'approve')">Approve</button>
+                                                <button type="button" class="kda-mini kda-mini-danger" t-if="q.state === 'pending'" t-on-click="() => this.requestAction(q, 'reject')">Reject</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ============ CATEGORIES (opened from Team Assets toolbar) ============ -->
+                    <t t-if="state.tab === 'categories'">
+                        <div class="p2-card">
+                            <div class="p2-card-title">Categories</div>
+                            <div class="kda-toolbar">
+                                <input type="text" class="kda-input" placeholder="New category name…" t-model="state.newCategory"
+                                       t-on-keyup="(ev) => ev.key === 'Enter' and this.addCategory()"/>
+                                <button type="button" class="kda-btn kda-btn-primary" t-on-click="addCategory">Add category</button>
+                            </div>
+                            <div t-if="!state.catRows.length" class="kda-empty">No categories yet — add your first category.</div>
+                            <div class="kda-row" t-foreach="state.catRows" t-as="c" t-key="c.id">
+                                <span t-esc="c.name"/><b t-esc="c.asset_count + ' asset(s)'"/>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ============ MODALS ============ -->
+            <div t-if="state.modal" class="kda-overlay" t-on-click="closeModal">
+                <div class="kda-modal" t-on-click.stop="noop">
+                    <div class="kda-modal-head">
+                        <b t-if="state.modal === 'add'">Add Asset</b>
+                        <b t-if="state.modal === 'assign'">Assign asset</b>
+                        <b t-if="state.modal === 'import'">Import assets</b>
+                        <button type="button" class="kda-close" t-on-click="closeModal">×</button>
+                    </div>
+
+                    <!-- Add asset -->
+                    <div t-if="state.modal === 'add'" class="kda-form">
+                        <label>Asset Name *<input class="kda-input" type="text" placeholder="e.g. MacBook Pro 14" t-model="state.form.name"/></label>
+                        <label>Category *
+                            <select class="kda-input" t-model="state.form.category_id">
+                                <option value="">Select a category</option>
+                                <t t-foreach="state.categoryOptions" t-as="c" t-key="c.id">
+                                    <option t-att-value="c.id" t-esc="c.name"/>
+                                </t>
+                            </select>
+                        </label>
+                        <label>Serial Number *<input class="kda-input" type="text" placeholder="Serial / IMEI / tag" t-model="state.form.serial_number"/></label>
+                        <label>Purchase Cost (₹)<input class="kda-input" type="number" min="0" t-model="state.form.purchase_cost"/></label>
+                        <label>Purchase Date<input class="kda-input" type="date" t-model="state.form.purchase_date"/></label>
+                        <label>Warranty Until<input class="kda-input" type="date" t-model="state.form.warranty_until"/></label>
+                        <label>Condition
+                            <select class="kda-input" t-model="state.form.condition">
+                                <option value="new">New</option>
+                                <option value="good">Good</option>
+                                <option value="fair">Fair</option>
+                                <option value="poor">Poor</option>
+                            </select>
+                        </label>
+                        <label>Location<input class="kda-input" type="text" placeholder="e.g. HQ · Floor 3" t-model="state.form.location"/></label>
+                        <div class="kda-error" t-if="state.formError" t-esc="state.formError"/>
+                        <div class="kda-modal-foot">
+                            <button type="button" class="kda-btn" t-on-click="closeModal">Cancel</button>
+                            <button type="button" class="kda-btn kda-btn-primary" t-on-click="saveAsset">Save Asset</button>
+                        </div>
+                    </div>
+
+                    <!-- Assign -->
+                    <div t-if="state.modal === 'assign'" class="kda-form">
+                        <div class="kda-muted">Asset: <b t-esc="state.assignAsset.name"/> · <span t-esc="state.assignAsset.serial_number"/></div>
+                        <label>Search employee
+                            <input class="kda-input" type="text" placeholder="Type a name…" t-model="state.assignTerm"
+                                   t-on-input="searchEmployees"/>
+                        </label>
+                        <select class="kda-input" size="6" t-model="state.assignEmployeeId">
+                            <t t-foreach="state.assignEmployees" t-as="e" t-key="e.id">
+                                <option t-att-value="e.id" t-esc="e.name"/>
+                            </t>
+                        </select>
+                        <div class="kda-error" t-if="state.formError" t-esc="state.formError"/>
+                        <div class="kda-modal-foot">
+                            <button type="button" class="kda-btn" t-on-click="closeModal">Cancel</button>
+                            <button type="button" class="kda-btn kda-btn-primary" t-on-click="confirmAssign">Assign</button>
+                        </div>
+                    </div>
+
+                    <!-- Import -->
+                    <div t-if="state.modal === 'import'" class="kda-form">
+                        <div class="kda-muted">CSV columns: name, category, serial_number, purchase_cost, purchase_date, warranty_until, condition, location.</div>
+                        <input type="file" accept=".csv,text/csv" t-on-change="onImportFile"/>
+                        <div t-if="state.importMsg" class="kda-muted" t-esc="state.importMsg"/>
+                        <div class="kda-error" t-if="state.formError" t-esc="state.formError"/>
+                        <div class="kda-modal-foot">
+                            <button type="button" class="kda-btn" t-on-click="closeModal">Cancel</button>
+                            <button type="button" class="kda-btn kda-btn-primary" t-on-click="confirmImport" t-att-disabled="!state.importRows.length">Import</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
