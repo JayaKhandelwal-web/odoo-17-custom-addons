@@ -1,5 +1,3 @@
 ﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 50" width="120" height="30">
-    <text x="10" y="35" font-family="Arial, sans-serif" font-weight="900" font-size="28" fill="#1b2559" letter-spacing="2">K</text>
-    <text x="35" y="35" font-family="Arial, sans-serif" font-weight="900" font-size="28" fill="#e53935">₹</text>
-    <text x="60" y="35" font-family="Arial, sans-serif" font-weight="900" font-size="28" fill="#1b2559" letter-spacing="2">EDILY</text>
+    <text x="8" y="35" font-family="'Open Sans', sans-serif" font-weight="800" font-size="28" fill="#1b2559" letter-spacing="4">K<tspan fill="#e53935">₹</tspan>EDILY</text>
 </svg>

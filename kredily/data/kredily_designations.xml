@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="job_accountant" model="hr.job">
+            <field name="name">Accountant</field>
+        </record>
+        <record id="job_bus_helpers" model="hr.job">
+            <field name="name">Bus Helpers</field>
+        </record>
+        <record id="job_ceo" model="hr.job">
+            <field name="name">CEO</field>
+        </record>
+        <record id="job_conductor" model="hr.job">
+            <field name="name">Conductor</field>
+        </record>
+        <record id="job_digital_marketing_executives" model="hr.job">
+            <field name="name">Digital Marketing Executives</field>
+        </record>
+        <record id="job_director" model="hr.job">
+            <field name="name">Director</field>
+        </record>
+        <record id="job_driver" model="hr.job">
+            <field name="name">Driver</field>
+        </record>
+        <record id="job_front_office" model="hr.job">
+            <field name="name">FRONT OFFICE</field>
+        </record>
+        <record id="job_head_office" model="hr.job">
+            <field name="name">head office</field>
+        </record>
+        <record id="job_helper" model="hr.job">
+            <field name="name">Helper</field>
+        </record>
+        <record id="job_hr_admin" model="hr.job">
+            <field name="name">HR Admin</field>
+        </record>
+        <record id="job_maintainence" model="hr.job">
+            <field name="name">MAINTAINENCE</field>
+        </record>
+        <record id="job_office_staff" model="hr.job">
+            <field name="name">Office Staff</field>
+        </record>
+        <record id="job_receptionist" model="hr.job">
+            <field name="name">Receptionist</field>
+        </record>
+        <record id="job_software_developer" model="hr.job">
+            <field name="name">SOFTWARE DEVELOPER</field>
+        </record>
+        <record id="job_supervisor" model="hr.job">
+            <field name="name">Supervisor</field>
+        </record>
+        <record id="job_workshop" model="hr.job">
+            <field name="name">WORKSHOP</field>
+        </record>
+        <record id="job_workshop_helper" model="hr.job">
+            <field name="name">WORKSHOP HELPER</field>
+        </record>
+        <record id="job_workshop_store" model="hr.job">
+            <field name="name">Workshop Store</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="dept_aristo_pharma_mandideep" model="hr.department">
+            <field name="name">Aristo Pharma , Mandideep</field>
+        </record>
+        <record id="dept_crompton_greaves_mandideep" model="hr.department">
+            <field name="name">Crompton Greaves , Mandideep</field>
+        </record>
+        <record id="dept_dbl" model="hr.department">
+            <field name="name">dbl</field>
+        </record>
+        <record id="dept_head_office" model="hr.department">
+            <field name="name">Head Office</field>
+        </record>
+        <record id="dept_human_resource" model="hr.department">
+            <field name="name">Human Resource</field>
+        </record>
+        <record id="dept_pg_bus" model="hr.department">
+            <field name="name">P&amp;G Bus</field>
+        </record>
+        <record id="dept_pg_cabs" model="hr.department">
+            <field name="name">P&amp;G Cabs</field>
+        </record>
+        <record id="dept_sanskaar_valley_school" model="hr.department">
+            <field name="name">Sanskaar Valley School</field>
+        </record>
+        <record id="dept_sanskar_vally_school_caps" model="hr.department">
+            <field name="name">SANSKAR VALLY SCHOOL</field>
+        </record>
+        <record id="dept_sintex_cab_driver" model="hr.department">
+            <field name="name">SINTEX CAB DRIVER</field>
+        </record>
+        <record id="dept_sintex_company" model="hr.department">
+            <field name="name">SINTEX COMPANY</field>
+        </record>
+        <record id="dept_spare_staff" model="hr.department">
+            <field name="name">Spare Staff</field>
+        </record>
+        <record id="dept_tourist_bus" model="hr.department">
+            <field name="name">tourist bus</field>
+        </record>
+        <record id="dept_transport" model="hr.department">
+            <field name="name">Transport</field>
+        </record>
+        <record id="dept_welspun_cab" model="hr.department">
+            <field name="name">WELSPUN CAB</field>
+        </record>
+        <record id="dept_welspun_corp" model="hr.department">
+            <field name="name">Welspun Corp</field>
+        </record>
+        <record id="dept_workshop" model="hr.department">
+            <field name="name">WORKSHOP</field>
+        </record>
+        <record id="dept_workshop_helper" model="hr.department">
+            <field name="name">WORKSHOP HELPER</field>
+        </record>
+    </data>
+</odoo>

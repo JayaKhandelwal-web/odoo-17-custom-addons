@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_kredily_effective_date_log_tree" model="ir.ui.view">
+        <field name="name">kredily.effective.date.log.tree</field>
+        <field name="model">kredily.effective.date.log</field>
+        <field name="arch" type="xml">
+            <tree string="Effective Date Log" default_order="effective_date desc" create="false" edit="false">
+                <field name="employee_id"/>
+                <field name="category"/>
+                <field name="description"/>
+                <field name="effective_date"/>
+                <field name="synced_at"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_kredily_effective_date_log_search" model="ir.ui.view">
+        <field name="name">kredily.effective.date.log.search</field>
+        <field name="model">kredily.effective.date.log</field>
+        <field name="arch" type="xml">
+            <search string="Effective Date Log">
+                <field name="employee_id"/>
+                <field name="description"/>
+                <filter string="Salary Revision" name="filter_salary" domain="[('category','=','salary_revision')]"/>
+                <filter string="Designation Change" name="filter_designation" domain="[('category','=','designation_change')]"/>
+                <filter string="Employee Lifecycle" name="filter_lifecycle" domain="[('category','=','employee_lifecycle')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Category" name="group_category" context="{'group_by': 'category'}"/>
+                    <filter string="Employee" name="group_employee" context="{'group_by': 'employee_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_kredily_effective_date_log" model="ir.actions.act_window">
+        <field name="name">Effective Date Log</field>
+        <field name="res_model">kredily.effective.date.log</field>
+        <field name="view_mode">tree</field>
+        <field name="search_view_id" ref="view_kredily_effective_date_log_search"/>
+    </record>
+
+    <menuitem
+        id="menu_kredily_effective_date_log"
+        name="Effective Date Log"
+        sequence="96"
+        parent="menu_kredily_root"
+        action="action_kredily_effective_date_log"
+    />
+
+</odoo>
