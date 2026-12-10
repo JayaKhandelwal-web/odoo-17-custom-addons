@@ -19,10 +19,16 @@ const VEHICLE_STATUS_META = {
 };
 
 const SF_CAL_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-function sfCalYearOptions(centerYear) {
+function sfCalYearOptions() {
+    /* Future dates are not allowed (like the reference app), so years stop at the current one. */
     const years = [];
-    for (let y = centerYear - 5; y <= centerYear + 10; y++) years.push(y);
+    const cur = new Date().getFullYear();
+    for (let y = cur - 10; y <= cur; y++) years.push(y);
     return years;
+}
+const SF_FILE_ACCEPT = "image/*, .doc, .docx, .pdf";
+function sfIso(y, m, d) {
+    return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
 let _attachSeq = 1;
@@ -94,12 +100,31 @@ class SfTimesheetFormView extends Component {
                 <t t-if="state.form.vehicle_id">
                     <div class="sf-form-field sf-form-field-vehicle">
                         <label class="sf-form-label">Driver/Operator</label>
-                        <select class="sf-form-select" t-att-class="state.attemptedSave and !state.form.employee_id ? 'sf-input-invalid' : ''" t-on-change="(ev) => this.onField('employee_id', ev.target.value)">
-                            <option value="">Select driver/operator</option>
-                            <t t-foreach="state.employees" t-as="e" t-key="e.id">
-                                <option t-att-value="e.id" t-att-selected="this.isSel(e.id, state.form.employee_id)"><t t-esc="e.name"/></option>
+                        <div class="sf-dd-wrap">
+                            <button type="button" class="sf-form-select sf-dd-toggle" t-att-class="state.attemptedSave and !state.form.employee_id ? 'sf-input-invalid' : ''" t-on-click="onToggleDriverDropdown">
+                                <span><t t-esc="selectedDriver ? selectedDriver.name : 'Select driver/operator'"/></span>
+                            </button>
+                            <t t-if="state.showDriverDropdown">
+                                <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                    <div class="sf-dd-search">
+                                        <input type="text" t-att-value="state.driverSearchText" t-on-input="onDriverSearchInput" placeholder="Search" autofocus="autofocus"/>
+                                        <t t-if="state.driverSearchText">
+                                            <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearDriverSearch" aria-label="Clear search">&#10005;</button>
+                                        </t>
+                                    </div>
+                                    <div class="sf-dd-list">
+                                        <t t-foreach="filteredDrivers" t-as="e" t-key="e.id">
+                                            <div class="sf-dd-item" t-att-class="this.isSel(e.id, state.form.employee_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectDriver(e.id)">
+                                                <t t-esc="e.name"/>
+                                            </div>
+                                        </t>
+                                        <t t-if="filteredDrivers.length === 0">
+                                            <div class="sf-dd-empty">No matches</div>
+                                        </t>
+                                    </div>
+                                </div>
                             </t>
-                        </select>
+                        </div>
                         <t t-if="state.attemptedSave and !state.form.employee_id">
                             <div class="sf-required-msg">This is required</div>
                         </t>
@@ -120,7 +145,9 @@ class SfTimesheetFormView extends Component {
                                 <div class="sf-cal-panel" t-on-click.stop="() => {}">
                                     <div class="sf-cal-header">
                                         <span class="sf-cal-title"><t t-esc="timesheetDateCalendarLabel"/></span>
-                                        <button type="button" class="sf-cal-nav" t-on-click="onTimesheetDateCalendarNextMonth">&#8250;</button>
+                                        <t t-if="timesheetDateCalendarCanGoNext">
+                                            <button type="button" class="sf-cal-nav" t-on-click="onTimesheetDateCalendarNextMonth">&#8250;</button>
+                                        </t>
                                     </div>
                                     <div class="sf-cal-dropdown-row">
                                         <select class="sf-cal-select" t-on-change="onTimesheetDateCalendarMonthSelect">
@@ -184,7 +211,7 @@ class SfTimesheetFormView extends Component {
                             </div>
                         </t>
                     </div>
-                    <input type="file" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInput" t-on-change="onAttachmentFileChange" style="display:none;"/>
+                    <input type="file" multiple="multiple" accept="image/*, .doc, .docx, .pdf" class="sf-attach-file-input" t-ref="attachmentInput" t-on-change="onAttachmentFileChange" style="display:none;"/>
                     <t t-if="state.attemptedSave and !state.form.attachments.length">
                         <div class="sf-required-msg">Atleast one document is required</div>
                     </t>
@@ -203,6 +230,7 @@ class SfTimesheetFormView extends Component {
         useExternalListener(window, "click", (ev) => {
             if (!ev.target.closest(".sf-dd-wrap")) {
                 this.state.showVehicleDropdown = false;
+                this.state.showDriverDropdown = false;
             }
             if (!ev.target.closest(".sf-cal-wrap")) this.state.showTimesheetDateCalendar = false;
         });
@@ -215,6 +243,8 @@ class SfTimesheetFormView extends Component {
             employees: [],
             showVehicleDropdown: false,
             vehicleSearchText: "",
+            showDriverDropdown: false,
+            driverSearchText: "",
             attemptedSave: false,
             showTimesheetDateCalendar: false,
             timesheetDateCalendarMonth: new Date(),
@@ -322,15 +352,28 @@ class SfTimesheetFormView extends Component {
         return SF_CAL_MONTH_NAMES.map((name, i) => ({ value: i, label: name }));
     }
     get timesheetDateCalendarYearOptions() {
-        return sfCalYearOptions(this.state.timesheetDateCalendarMonth.getFullYear());
+        return sfCalYearOptions();
+    }
+    get timesheetDateCalendarCanGoNext() {
+        const m = this.state.timesheetDateCalendarMonth;
+        const now = new Date();
+        return m.getFullYear() < now.getFullYear() ||
+            (m.getFullYear() === now.getFullYear() && m.getMonth() < now.getMonth());
+    }
+    _clampMonth(year, month) {
+        const now = new Date();
+        if (year > now.getFullYear() || (year === now.getFullYear() && month > now.getMonth())) {
+            return new Date(now.getFullYear(), now.getMonth(), 1);
+        }
+        return new Date(year, month, 1);
     }
     onTimesheetDateCalendarMonthSelect(ev) {
         const m = this.state.timesheetDateCalendarMonth;
-        this.state.timesheetDateCalendarMonth = new Date(m.getFullYear(), parseInt(ev.target.value), 1);
+        this.state.timesheetDateCalendarMonth = this._clampMonth(m.getFullYear(), parseInt(ev.target.value));
     }
     onTimesheetDateCalendarYearSelect(ev) {
         const m = this.state.timesheetDateCalendarMonth;
-        this.state.timesheetDateCalendarMonth = new Date(parseInt(ev.target.value), m.getMonth(), 1);
+        this.state.timesheetDateCalendarMonth = this._clampMonth(parseInt(ev.target.value), m.getMonth());
     }
     get timesheetDateCalendarDays() {
         const view = this.state.timesheetDateCalendarMonth;
@@ -339,13 +382,24 @@ class SfTimesheetFormView extends Component {
         const firstDay = new Date(year, month, 1);
         const startOffset = firstDay.getDay();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const todayIso = this._todayLocal();
         const cells = [];
-        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
-        for (let d = 1; d <= daysInMonth; d++) {
-            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-            cells.push({ day: d, muted: false, iso });
+        /* Days of the neighbouring months fill the week rows (selectable unless in the future). */
+        for (let i = startOffset; i > 0; i--) {
+            const dt = new Date(year, month, 1 - i);
+            const iso = sfIso(dt.getFullYear(), dt.getMonth(), dt.getDate());
+            cells.push({ day: dt.getDate(), muted: iso > todayIso, iso });
         }
-        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = sfIso(year, month, d);
+            cells.push({ day: d, muted: iso > todayIso, iso });
+        }
+        let nextDay = 1;
+        while (cells.length % 7 !== 0) {
+            const dt = new Date(year, month + 1, nextDay++);
+            const iso = sfIso(dt.getFullYear(), dt.getMonth(), dt.getDate());
+            cells.push({ day: dt.getDate(), muted: iso > todayIso, iso });
+        }
         return cells;
     }
     onToggleTimesheetDateCalendar(ev) {
@@ -361,13 +415,35 @@ class SfTimesheetFormView extends Component {
         this.state.timesheetDateCalendarMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1);
     }
     onSelectTimesheetDate(iso) {
-        if (!iso) return;
+        if (!iso || iso > this._todayLocal()) return;
         this.onField("date", iso);
         this.state.showTimesheetDateCalendar = false;
     }
 
+    get selectedDriver() {
+        return this.state.employees.find(e => this.isSel(e.id, this.state.form.employee_id));
+    }
+    get filteredDrivers() {
+        const kw = (this.state.driverSearchText || "").toLowerCase().trim();
+        if (!kw) return this.state.employees;
+        return this.state.employees.filter(e => (e.name || "").toLowerCase().includes(kw));
+    }
+    onToggleDriverDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showDriverDropdown = !this.state.showDriverDropdown;
+        this.state.showVehicleDropdown = false;
+        this.state.driverSearchText = "";
+    }
+    onDriverSearchInput(ev) { this.state.driverSearchText = ev.target.value; }
+    onClearDriverSearch() { this.state.driverSearchText = ""; }
+    onSelectDriver(id) {
+        this.state.form.employee_id = id;
+        this.state.showDriverDropdown = false;
+    }
+
     onToggleVehicleDropdown(ev) {
         if (ev) ev.stopPropagation();
+        this.state.showDriverDropdown = false;
         this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
         this.state.vehicleSearchText = "";
     }
@@ -389,6 +465,7 @@ class SfTimesheetFormView extends Component {
     }
     _addAttachmentFiles(fileList) {
         Array.from(fileList).forEach(file => {
+            if (!/^image\//.test(file.type) && !/\.(doc|docx|pdf)$/i.test(file.name)) return;
             const reader = new FileReader();
             reader.onload = () => {
                 this.state.form.attachments.push({

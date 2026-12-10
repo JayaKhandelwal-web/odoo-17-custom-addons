@@ -6,6 +6,8 @@ import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 import { KredilyExpenseAdmin } from "./kredily_expense_admin";
 import { KredilyAssetsHub } from "./kredily_assets_hub";
+import { KredilyInsurance } from "./kredily_insurance";
+import { KredilyPerformance } from "./kredily_performance";
 import { KredilyTimesheet } from "./kredily_timesheet";
 import { KredilyPeopleXP } from "./kredily_peoplexp";
 import { KredilyHiringHub } from "@kredily_hiring/js/hiring_hub";
@@ -403,7 +405,7 @@ function generateTillMonths(fromYear, fromMonth) {
 
 export class KredilyDashboard extends Component {
     static template = "kredily.Dashboard";
-    static components = { KredilyExpenseAdmin, KredilyAssetsHub, KredilyTimesheet, KredilyPeopleXP, KredilyHiringHub };
+    static components = { KredilyExpenseAdmin, KredilyAssetsHub, KredilyTimesheet, KredilyPeopleXP, KredilyHiringHub, KredilyInsurance, KredilyPerformance };
 
     setup() {
         _ensureKredilyFont();
@@ -486,8 +488,11 @@ export class KredilyDashboard extends Component {
             mobileNotVerifiedCount: 2,
             clockedIn: false,
             clockLoading: false,
+            clockOfficeHours: '',
+            clockNoEmployee: false,
             attV2Tab: 'hub',
             attClockInIso: null,
+            clockLockUntil: 0,
             attElapsedSeconds: 0,
             attCalMonth: new Date().getMonth(),
             attCalYear: new Date().getFullYear(),
@@ -688,7 +693,7 @@ export class KredilyDashboard extends Component {
                     const v = JSON.parse(localStorage.getItem('kd_qa_pinned') || 'null');
                     if (Array.isArray(v)) return v;
                 } catch (e) { /* ignore */ }
-                return ['attendance', 'leave', 'payroll', 'directory', 'id_card', 'expense', 'timesheet'];
+                return ['attendance', 'leave', 'payroll', 'directory', 'performance', 'id_card', 'insurance', 'expense', 'konnect', 'timesheet'];
             })(),
             companyProfileTab: 'overview',
             companyProfile: null,
@@ -1446,6 +1451,7 @@ export class KredilyDashboard extends Component {
                 form: { id: null, kind: 'holiday', name: '', date: '', picks: {} },
             },
             upcomingBirthdays: [],
+            upcomingAnniversaries: [],
             aiInsightDismissed: false,
             compliance: null,
             lastCycle: null,
@@ -2113,7 +2119,7 @@ export class KredilyDashboard extends Component {
             clearInterval(this._attCCTickId);
         });
 
-        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'leave_v2', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2', 'holiday_v2', 'expense_v2', 'assets_v2', 'timesheet_v2', 'peoplexp_v2', 'hiring_v2', 'learn_v2', 'idstudio'];
+        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'leave_v2', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2', 'holiday_v2', 'expense_v2', 'assets_v2', 'timesheet_v2', 'peoplexp_v2', 'insurance_v2', 'performance_v2', 'hiring_v2', 'learn_v2', 'idstudio'];
         this._SWITCHABLE_APPS = SWITCHABLE_APPS;
         this._activateAppFromHash = (target) => {
             this._applyActiveApp(target);
@@ -2353,6 +2359,10 @@ export class KredilyDashboard extends Component {
     async loadClockStatus() {
         try {
             const res = await this.rpc('/kredily/attendance/clock_status', {});
+            if (res) {
+                this.state.clockOfficeHours = res.office_hours || '';
+                this.state.clockNoEmployee = !!res.error;
+            }
             if (res && !res.error) {
                 this.state.clockedIn = res.checked_in;
                 this.state.clockReq = res.requirements || this.state.clockReq;
@@ -2360,6 +2370,7 @@ export class KredilyDashboard extends Component {
                 this.state.attElapsedSeconds = res.check_in_iso
                     ? Math.max(0, Math.floor((Date.now() - new Date(res.check_in_iso).getTime()) / 1000))
                     : 0;
+                this.state.clockLockUntil = res.lock_seconds ? Date.now() + res.lock_seconds * 1000 : 0;
             }
         } catch (e) {
             console.error('Error loading clock status:', e);
@@ -2367,6 +2378,8 @@ export class KredilyDashboard extends Component {
     }
 
     async toggleClock() {
+        // After clocking in, clock-out stays locked for 1 minute (the server enforces it too).
+        if (this.state.clockedIn && this.clockLockLeft > 0) return;
         if (!this.state.clockReq.ask_selfie) {
             await this.confirmClockIn();
             return;
@@ -2467,11 +2480,13 @@ export class KredilyDashboard extends Component {
                 longitude,
             });
             if (res.error) {
+                if (res.lock_seconds) this.state.clockLockUntil = Date.now() + res.lock_seconds * 1000;
                 alert(res.error);
                 this.closeSelfieModal();
                 return;
             }
             this.state.clockedIn = res.checked_in;
+            this.state.clockLockUntil = res.checked_in && res.lock_seconds ? Date.now() + res.lock_seconds * 1000 : 0;
             this.state.attClockInIso = res.check_in_iso || null;
             this.state.attElapsedSeconds = res.check_in_iso
                 ? Math.max(0, Math.floor((Date.now() - new Date(res.check_in_iso).getTime()) / 1000))
@@ -10649,9 +10664,7 @@ export class KredilyDashboard extends Component {
         this.state.dashboardSearchDropdownResults = [];
         this.state.dashboardSearchDropdownOpen = false;
         this.state.cmdPaletteOpen = false;
-        this.action.doAction('kredily.action_kredily_directory', {
-            additionalContext: { employee_id: empId },
-        });
+        this.openEmployeeProfileV2(empId);
     }
 
     searchEmployees() {
@@ -10763,6 +10776,16 @@ export class KredilyDashboard extends Component {
         if (module === 'hiring') {
             this._applyActiveApp('hiring_v2');
             this._syncAppHash('hiring_v2');
+            return;
+        }
+        if (module === 'insurance') {
+            this._applyActiveApp('insurance_v2');
+            this._syncAppHash('insurance_v2');
+            return;
+        }
+        if (module === 'performance') {
+            this._applyActiveApp('performance_v2');
+            this._syncAppHash('performance_v2');
             return;
         }
         if (module === 'peoplexp') {
@@ -12937,6 +12960,7 @@ export class KredilyDashboard extends Component {
         this.loadP2Activity();
         this.loadHolidays();
         this.loadUpcomingBirthdays();
+        this.loadUpcomingAnniversaries();
         if (!this.state.headcountTrend.length) this.loadDashboardTrends();
         this.loadAttendanceSnapshot();
         this.loadCompliance();
@@ -13417,6 +13441,35 @@ export class KredilyDashboard extends Component {
             const soon = withNextDate.filter((r) => (r.sortKey - now) / 86400000 <= 30).slice(0, 3);
             this.state.upcomingBirthdays = soon.length ? soon : withNextDate.slice(0, 1);
         } catch (e) { console.error('Birthday load error:', e); }
+    }
+
+    // Work Anniversaries: staff completing 1+ years within the next 30 days (same window as birthdays).
+    async loadUpcomingAnniversaries() {
+        try {
+            const rows = await this.orm.searchRead(
+                'hr.employee', [['active', '=', true], ['kredily_date_of_joining', '!=', false]],
+                ['name', 'kredily_date_of_joining']
+            );
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const list = [];
+            for (const r of rows) {
+                const jd = new Date(r.kredily_date_of_joining);
+                let next = new Date(today.getFullYear(), jd.getMonth(), jd.getDate());
+                if (next < today) next = new Date(today.getFullYear() + 1, jd.getMonth(), jd.getDate());
+                const years = next.getFullYear() - jd.getFullYear();
+                const days = Math.round((next - today) / 86400000);
+                if (years < 1 || days > 30) continue;
+                list.push({
+                    name: r.name, years, days,
+                    yearsLabel: years + (years === 1 ? ' year' : ' years'),
+                    dateLabel: next.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+                    sortKey: next,
+                });
+            }
+            list.sort((a, b) => (a.sortKey - b.sortKey) || a.name.localeCompare(b.name));
+            this.state.upcomingAnniversaries = list.slice(0, 10);
+        } catch (e) { console.error('Anniversary load error:', e); }
     }
 
     get complianceCaption() {
@@ -14208,6 +14261,23 @@ export class KredilyDashboard extends Component {
         k.loading = false;
     }
 
+    async kaiConfirm(action) {
+        // Runs an action Kai proposed; the server re-checks everything and acts only for the logged-in user.
+        const k = this.state.kai;
+        if (!action || action.done || k.loading) return;
+        action.done = true;
+        this.kaiPush('user', action.label);
+        k.loading = true;
+        try {
+            const res = await this.rpc('/kredily/kai/confirm', { payload: action.confirm.payload });
+            this.kaiPush('assistant', res.reply || 'Done.');
+        } catch (e) {
+            action.done = false;
+            this.kaiPush('assistant', 'Something went wrong. Please try again.');
+        }
+        k.loading = false;
+    }
+
     kaiGo(action) {
         const go = action && action.go;
         if (go === 'people') this.openPeopleDiscover();
@@ -14451,9 +14521,9 @@ export class KredilyDashboard extends Component {
                 this.orm.searchRead('hr.job', [], ['id', 'name']).catch(() => []),
                 this.orm.searchRead('hr.work.location', [], ['id', 'name']).catch(() => []),
                 this.orm.searchCount('kredily.attendance.rule', []).catch(() => 0),
-                this.orm.searchCount('hr.leave.type', []).catch(() => 0),
+                this.orm.searchCount('kredily.leave.rule.type', []).catch(() => 0),
                 this.orm.searchCount('kredily.holiday', []).catch(() => 0),
-                this.orm.searchCount('kredily.biometric.device', []).catch(() => 0),
+                this.orm.searchCount('zk.device', []).catch(() => 0),
                 this.orm.searchCount('ir.mail_server', []).catch(() => 0),
             ]);
             this.state.onbDesignations = designationRows;
@@ -16328,6 +16398,15 @@ export class KredilyDashboard extends Component {
         } else {
             alert(res.error || 'Failed to add device.');
         }
+    }
+
+    openAttCCDevice(id) {
+        // Opens the full device form (configuration, employee sync, commands) as a popup over the dashboard.
+        this.action.doAction({
+            type: 'ir.actions.act_window', name: 'Biometric Device', res_model: 'zk.device', res_id: id,
+            views: [[false, 'form']], target: 'new',
+            context: { dialog_size: 'extra-large' },
+        }, { onClose: () => { this.state.attCCDevices.loaded = false; this.loadAttCCDevices(); } });
     }
 
     async deleteAttCCDevice(id) {
@@ -18564,6 +18643,19 @@ export class KredilyDashboard extends Component {
         const weeks = [];
         for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
         return weeks;
+    }
+
+    // Seconds left before Clock Out unlocks (0 when free). Re-evaluated every second because the
+    // dashboard timer updates attElapsedSeconds while clocked in.
+    get clockLockLeft() {
+        void this.state.attElapsedSeconds;
+        if (!this.state.clockedIn || !this.state.clockLockUntil) return 0;
+        return Math.max(0, Math.ceil((this.state.clockLockUntil - Date.now()) / 1000));
+    }
+
+    get clockLockLabel() {
+        const s = this.clockLockLeft;
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     }
 
     get attElapsedLabel() {

@@ -3,6 +3,7 @@
 import { Component, useState, useRef, onMounted, onPatched, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { SfImportWizard } from "./sf_import_wizard";
 
 /* Content-only page for Service Log / Service Tasks.
    The persistent sidebar + top bar are injected once, globally, by
@@ -79,7 +80,7 @@ const LOG_COLUMN_DEFS = [
 ];
 
 class SfServiceShellView extends Component {
-    static components = {};
+    static components = { SfImportWizard };
 
     static template = xml`
 <div class="sf-inspection-page" id="sf_service_shell_root">
@@ -199,7 +200,16 @@ class SfServiceShellView extends Component {
                         </div>
                     </t>
                 </div>
-                <button class="sf-morebtn">&#8942;</button>
+                <div class="sf-more-menu-wrap">
+                    <button class="sf-morebtn" t-on-click.stop="onToggleLogMenu">&#8942;</button>
+                    <t t-if="state.showLogMenu">
+                        <div class="sf-more-menu" t-on-click.stop="() => {}">
+                            <button class="sf-more-menu-item" t-on-click="onExportLogPdf">Export PDF</button>
+                            <button class="sf-more-menu-item" t-on-click="onExportLogCsv">Export CSV</button>
+                            <button class="sf-more-menu-item" t-on-click="() => this.onOpenImport('log')">Import</button>
+                        </div>
+                    </t>
+                </div>
                 </t>
             </div>
 
@@ -397,9 +407,6 @@ class SfServiceShellView extends Component {
                 <div class="sf-log-detail-hdr">
                     <span class="sf-log-detail-title">Service Details</span>
                     <div class="sf-log-detail-actions">
-                        <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditService(state.logDetail.id)">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                        </span>
                         <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                         </span>
@@ -476,24 +483,23 @@ class SfServiceShellView extends Component {
                         </div>
                     </div>
 
-                    <div class="sf-log-detail-field">
-                        <div class="sf-log-detail-label">Comments</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.logDetail.notes || '-'"/></div>
-                    </div>
+                    <t t-if="state.logDetail.notes">
+                        <div class="sf-log-detail-field">
+                            <div class="sf-log-detail-label">Comments</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.logDetail.notes"/></div>
+                        </div>
+                    </t>
 
-                    <div class="sf-log-detail-field">
-                        <div class="sf-log-detail-label">Attachments</div>
-                        <t t-if="state.logDetail.attachments.length">
+                    <t t-if="state.logDetail.attachments.length">
+                        <div class="sf-log-detail-field">
+                            <div class="sf-log-detail-label">Attachments</div>
                             <div class="sf-log-detail-thumb-grid">
                                 <t t-foreach="state.logDetail.attachments" t-as="att" t-key="att.id">
                                     <img class="sf-log-detail-thumb" t-att-src="att.thumbUrl" t-att-alt="att.name" t-on-click="() => this.onOpenAttachment(att)"/>
                                 </t>
                             </div>
-                        </t>
-                        <t t-else="">
-                            <div class="sf-log-detail-value">-</div>
-                        </t>
-                    </div>
+                        </div>
+                    </t>
                 </div>
             </div>
             </t>
@@ -902,7 +908,6 @@ class SfServiceShellView extends Component {
                         <option t-att-value="c.id"><t t-esc="c.name"/></option>
                     </t>
                 </select>
-                <button class="sf-morebtn">&#8942;</button>
                 </t>
             </div>
 
@@ -928,24 +933,24 @@ class SfServiceShellView extends Component {
                     </t>
                 </div>
                 <div class="sf-table-wrapper sf-desktop-only">
-                    <table class="sf-tbl">
+                    <table class="sf-tbl sf-tasks-tbl">
                         <colgroup>
-                            <col style="width:44px"/>
-                            <col style="width:150px"/>
+                            <col style="width:11%"/>
+                            <col style="width:12.5%"/>
+                            <col style="width:33%"/>
+                            <col style="width:17.5%"/>
                             <col/>
-                            <col style="width:220px"/>
-                            <col style="width:110px"/>
-                            <col style="width:50px"/>
+                            <col style="width:8%"/>
                         </colgroup>
                         <thead>
                             <tr class="sf-col-row">
                                 <th class="sf-th-chk"><input type="checkbox" t-ref="tasksSelectAllChk" t-att-checked="isAllTasksPagedSelected" t-on-change="onToggleTasksSelectAll"/></th>
-                                <th class="sf-th-veh sf-th-date" style="cursor:pointer;" t-on-click="onTasksSort">
-                                    Asset
+                                <th class="sf-th-veh sf-th-date">Asset</th>
+                                <th class="sf-th-task" style="cursor:pointer;" t-on-click="onTasksSort">
+                                    Service Task Name
                                     <t t-if="state.tasksSortAsc"> &#8743;</t>
                                     <t t-else=""> &#8744;</t>
                                 </th>
-                                <th class="sf-th-task">Service Task Name</th>
                                 <th class="sf-th-station">Category</th>
                                 <th class="sf-th-cost">Recurring</th>
                                 <th class="sf-th-chk"></th>
@@ -986,7 +991,7 @@ class SfServiceShellView extends Component {
                                         </div>
                                     </td>
                                     <td class="sf-td-task"><t t-esc="tk.name"/></td>
-                                    <td class="sf-td-station"><t t-esc="tk.category_name || 'Uncategorized'"/></td>
+                                    <td class="sf-td-station"><span class="sf-tk-cat"><t t-esc="tk.category_name || 'Uncategorized'"/></span></td>
                                     <td class="sf-td-cost">
                                         <t t-if="tk.is_recurring">
                                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#28a745" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
@@ -1005,7 +1010,7 @@ class SfServiceShellView extends Component {
                 <t t-if="state.tasksKebabOpenId">
                     <div class="sf-task-kebab-menu" t-att-style="'top:' + state.tasksKebabPos.top + 'px; left:' + state.tasksKebabPos.left + 'px;'" t-on-click.stop="() => {}">
                         <div class="sf-task-kebab-item" t-on-click="(ev) => this.onEditTask(state.tasksKebabOpenId, ev)">Edit</div>
-                        <div class="sf-task-kebab-item sf-task-kebab-item-danger" t-on-click="() => this.onOpenTaskDeleteConfirm(state.tasksKebabOpenId)">Delete</div>
+                        <div class="sf-task-kebab-item" t-on-click="() => this.onOpenTaskDeleteConfirm(state.tasksKebabOpenId)">Delete</div>
                     </div>
                 </t>
 
@@ -1088,6 +1093,17 @@ class SfServiceShellView extends Component {
         </t>
     </t>
 
+    <t t-if="state.importFor === 'log'">
+        <SfImportWizard title="'Import Services into Simply Fleet'" noun="'services'" model="'simply.fleet.vehicle.service'"
+            previewMethod="'sf_service_import_preview'" importMethod="'sf_service_import'"
+            sampleName="'service_sample.csv'" sampleCsv="logSampleCsv" dateFields="['date']" onClose="(done) => this.onCloseImport(done)"/>
+    </t>
+    <t t-if="state.importFor === 'tasks'">
+        <SfImportWizard title="'Import Service Tasks into Simply Fleet'" noun="'service tasks'" model="'simply.fleet.service.task'"
+            previewMethod="'sf_task_import_preview'" importMethod="'sf_task_import'"
+            sampleName="'service_task_sample.csv'" sampleCsv="tasksSampleCsv" dateFields="[]" onClose="(done) => this.onCloseImport(done)"/>
+    </t>
+
     <!-- ═══════════════ IMAGE VIEWER (attachment preview) ═══════════════ -->
     <t t-if="state.imageViewer">
         <div class="sf-imgv-overlay" t-on-click="onCloseImageViewer">
@@ -1128,6 +1144,8 @@ class SfServiceShellView extends Component {
         this.logTableColRef = useRef("logTableCol");
         useExternalListener(window, "click", (ev) => {
             this.state.tasksKebabOpenId = false;
+            this.state.showLogMenu = false;
+            this.state.showTasksMenu = false;
             if (!ev.target.closest(".sf-dd-wrap")) {
                 this.state.showLogGroupDropdown = false;
                 this.state.showLogVehicleDropdown = false;
@@ -1192,6 +1210,9 @@ class SfServiceShellView extends Component {
             logDetail: null,
             showDeleteConfirm: false,
             logSelectedIds: [],
+            showLogMenu: false,
+            showTasksMenu: false,
+            importFor: null,
             showDeleteSelectedLogConfirm: false,
             imageViewer: null,
 
@@ -1267,6 +1288,55 @@ class SfServiceShellView extends Component {
     }
 
     /* ── Service Log data ─────────────────────────────────────── */
+    /* ── ⋮ menu: export / import ─────────────────────────────── */
+    onToggleLogMenu() { this.state.showLogMenu = !this.state.showLogMenu; }
+    onToggleTasksMenu() { this.state.showTasksMenu = !this.state.showTasksMenu; }
+    _download(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    _todayStamp() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    async onExportLogCsv() {
+        this.state.showLogMenu = false;
+        const text = await this.orm.call("simply.fleet.vehicle.service", "sf_service_export_csv",
+            [this.logFiltered.map(r => r.id)]);
+        this._download(new Blob([text], { type: "text/csv;charset=utf-8" }), `sf_services_${this._todayStamp()}.csv`);
+    }
+    async onExportLogPdf() {
+        this.state.showLogMenu = false;
+        const b64 = await this.orm.call("simply.fleet.vehicle.service", "sf_service_export_pdf",
+            [this.logFiltered.map(r => r.id), new Date().toString()]);
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        this._download(new Blob([bytes], { type: "application/pdf" }), `sf_services_${this._todayStamp()}.pdf`);
+    }
+    get logSampleCsv() {
+        return "Asset,Service Date,Odometer,Service Station,Service Tasks,Parts Cost,Labor Cost,Discount,Tax,Transaction Type,Comments\n"
+            + "MP04XX1234,12/27/2026,45500,City Garage,\"Oil Change, AC Service\",500,1200,0,0,Cash,Regular service\n";
+    }
+    get tasksSampleCsv() {
+        return "Service Task Name,Service Task Category,Comments,Recurring Task\n"
+            + "Oil Change,Engine,Change engine oil,Yes\n"
+            + "Wheel Alignment,Tyres,,No\n";
+    }
+    onOpenImport(which) {
+        this.state.showLogMenu = false;
+        this.state.showTasksMenu = false;
+        this.state.importFor = which;
+    }
+    onCloseImport(done) {
+        const which = this.state.importFor;
+        this.state.importFor = null;
+        if (done) { if (which === "log") this._loadLog(); else this._loadTasks(); }
+    }
+
     async _loadLog() {
         this.state.logLoading = true;
         try {
@@ -1340,7 +1410,7 @@ class SfServiceShellView extends Component {
             this.state.tasksCategories = categories;
             this.state.tasksList = records.map(r => ({
                 ...r,
-                category_name: Array.isArray(r.category_id) ? r.category_id[1] : "-",
+                category_name: Array.isArray(r.category_id) ? r.category_id[1] : "",
                 category_id_val: Array.isArray(r.category_id) ? r.category_id[0] : r.category_id,
             }));
             if (!this.state.logVehicles.length) {
@@ -1383,6 +1453,15 @@ class SfServiceShellView extends Component {
         return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     }
 
+    /* Plain 2-decimal number (the original shows the currency only on the Grand Total). */
+    _formatNum(val) {
+        return (val || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    /* "06:44 PM" -> "06:44:00 PM": the original always shows seconds. */
+    _timeWithSeconds(t) {
+        if (!t) return "-";
+        return /^\d{1,2}:\d{2}\s*[AP]M$/i.test(t.trim()) ? t.trim().replace(/^(\d{1,2}:\d{2})\s*/, "$1:00 ") : t;
+    }
     _formatMoney(val, currency) {
         return val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + (currency || "INR");
     }
@@ -1931,9 +2010,9 @@ class SfServiceShellView extends Component {
             lines = lineRecs.map(l => ({
                 id: l.id,
                 name: Array.isArray(l.task_id) ? l.task_id[1] : "-",
-                parts_display: this._formatMoney(l.parts_cost || 0, currencyName),
-                labor_display: this._formatMoney(l.labor_cost || 0, currencyName),
-                total_display: this._formatMoney(l.total_cost || 0, currencyName),
+                parts_display: this._formatNum(l.parts_cost),
+                labor_display: this._formatNum(l.labor_cost),
+                total_display: this._formatNum(l.total_cost),
             }));
         }
 
@@ -1953,14 +2032,14 @@ class SfServiceShellView extends Component {
             id,
             vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
             date_display: this._formatDate(rec.service_date),
-            time_display: rec.service_time || "-",
+            time_display: this._timeWithSeconds(rec.service_time),
             odo_display: rec.odometer_at_service ? (rec.odometer_at_service.toLocaleString("en-IN") + " Km") : "-",
             lines,
-            parts_total_display: this._formatMoney(rec.parts_total || 0, currencyName),
-            labor_total_display: this._formatMoney(rec.labor_total || 0, currencyName),
-            total_display: this._formatMoney((rec.parts_total || 0) + (rec.labor_total || 0), currencyName),
-            discount_display: rec.discount ? this._formatMoney(rec.discount, currencyName) : "-",
-            tax_display: rec.tax_amount ? this._formatMoney(rec.tax_amount, currencyName) : "-",
+            parts_total_display: this._formatNum(rec.parts_total),
+            labor_total_display: this._formatNum(rec.labor_total),
+            total_display: this._formatNum((rec.parts_total || 0) + (rec.labor_total || 0)),
+            discount_display: rec.discount ? this._formatNum(rec.discount) : "-",
+            tax_display: rec.tax_amount ? this._formatNum(rec.tax_amount) : "-",
             grand_total_display: this._formatMoney(rec.grand_total || 0, currencyName),
             transaction_type_label: txType ? txType.label : "-",
             serviced_by_name: Array.isArray(rec.serviced_by_id) ? rec.serviced_by_id[1] : "-",

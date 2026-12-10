@@ -3,7 +3,7 @@
     'version': '17.0.1.0.0',
     'category': 'Human Resources/Payroll',
     'summary': 'Payroll Audit History page styled like Kredily',
-    'depends': ['hr_payroll_community', 'web'],
+    'depends': ['kredily', 'web'],
     'data': [
         'security/ir.model.access.csv',
         'data/audit_history_data.xml',

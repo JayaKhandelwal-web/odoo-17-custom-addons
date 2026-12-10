@@ -20397,6 +20397,15 @@ body.knk_night_mode .sf-log-detail-edit-btn:hover {
     border: 1px dashed #d8dfe9; background: #f2f4f7; border-radius: 5px; height: 120px; padding: 0 8px;
     display: flex; align-items: center; justify-content: center; font-size: 12px; color: #000;
 }
+.sf-attach-dropzone.sf-attach-dropzone-fu.sf-fu-has-files { justify-content: flex-start; align-items: center; padding: 10px 12px; cursor: default; }
+.sf-fu-thumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.sf-fu-thumb { position: relative; width: 96px; height: 64px; }
+.sf-fu-thumb-img { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; border: 1px solid #d8dfe9; background: #fff; cursor: pointer; display: block; }
+.sf-fu-thumb-file { width: 100%; height: 100%; border-radius: 3px; border: 1px solid #d8dfe9; background: #fff; cursor: pointer; font-size: 10px; padding: 4px; overflow: hidden; word-break: break-all; display: flex; align-items: center; justify-content: center; text-align: center; }
+.sf-fu-thumb-x { position: absolute; top: -8px; right: -8px; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 1px solid #8a94a6; color: #555; font-size: 9px; line-height: 14px; text-align: center; cursor: pointer; }
+.sf-fu-thumb-x:hover { background: #fdecea; color: #c62828; border-color: #c62828; }
+.sf-fu-thumb-add { background: none; border: 0; color: #555; cursor: pointer; padding: 0; display: flex; }
+.sf-fu-thumb-add:hover { color: #2a6fa8; }
 .sf-attach-dropzone-fu .sf-attach-browse-link { color: #2b7fff; text-decoration: none; font-size: 12px; }
 
 /* ============================================================
@@ -24837,7 +24846,7 @@ body.knk_night_mode .sf-busy-spinner {
     font-size: 12px; font-weight: 400; color: #000; cursor: pointer; white-space: nowrap;
 }
 #sf_timesheet_shell_root .sf-more-menu-item:hover { background: #f2f4f7; }
-#sf_timesheet_shell_root .sf-td-actions { text-align: right; padding-right: 24px; }
+#sf_timesheet_shell_root .sf-td-actions { text-align: right; padding-right: 24px; overflow: visible !important; }
 #sf_timesheet_shell_root .sf-row-menu-wrap { position: relative; display: inline-block; }
 #sf_timesheet_shell_root .sf-row-menu-btn {
     width: 32px; height: 32px; border: 1px solid #d8dfe9; border-radius: 4px; background: #fff;
@@ -24867,3 +24876,153 @@ body.knk_night_mode .sf-busy-spinner {
     position: absolute; top: -7px; right: -7px; width: 14px; height: 14px; border-radius: 50%;
     background: #fff; border: 1px solid #8a94a6; line-height: 12px; text-align: center; font-size: 9px;
 }
+
+/* Fill-up form: the "Are you sure?" dialog (remove attachment) also on desktop */
+#sf_fillup_form_root .sf-fu-delete-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1700;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+#sf_fillup_form_root .sf-fu-delete-dialog {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 28px 22px 22px;
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+#sf_fillup_form_root .sf-fu-delete-icon {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 14px;
+}
+#sf_fillup_form_root .sf-fu-delete-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #112b3c;
+    margin-bottom: 10px;
+}
+#sf_fillup_form_root .sf-fu-delete-text {
+    font-size: 13.5px;
+    color: #545458;
+    line-height: 1.5;
+    margin-bottom: 22px;
+}
+#sf_fillup_form_root .sf-fu-delete-actions {
+    display: flex;
+    gap: 12px;
+}
+#sf_fillup_form_root .sf-fu-delete-btn-no,
+#sf_fillup_form_root .sf-fu-delete-btn-yes {
+    padding: 12px 0;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+}
+#sf_fillup_form_root .sf-fu-delete-btn-no {
+    flex: 0 0 auto;
+    width: 30%;
+    background: #ffffff;
+    color: #112b3c;
+    border: 1px solid #c8ccd4;
+}
+#sf_fillup_form_root .sf-fu-delete-btn-yes {
+    flex: 1 1 auto;
+    background: #14325c;
+    color: #ffffff;
+}
+
+/* Reusable CSV import wizard (Service Log, Service Tasks) */
+.sf-iw-overlay { position: fixed; inset: 0; z-index: 1700; background: rgba(0,0,0,.5); display: flex; align-items: flex-start; justify-content: center; padding-top: 25px; }
+.sf-import-wizard {
+    width: 698px; max-width: 94vw; max-height: 90vh; overflow: auto; background: #fff; border-radius: 6px;
+    padding: 0 14px 14px; text-align: left; position: relative; color: #212529;
+}
+.sf-iw-head { display: flex; align-items: center; justify-content: space-between; height: 50px; border-bottom: 1px solid #e5e7eb; margin: 0 -14px 12px; padding: 0 14px; }
+.sf-iw-title { font-size: 14px; font-weight: 500; color: #000; }
+.sf-iw-close { border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: #555; }
+.sf-iw-steps { display: flex; margin-bottom: 14px; }
+.sf-iw-step { flex: 1; position: relative; text-align: center; padding-top: 14px; border-top: 2px solid #8ab8e6; font-size: 14px; font-weight: 300; color: #555; }
+.sf-iw-step .sf-iw-dot { position: absolute; left: 50%; top: -7px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; border: 1px solid #8ab8e6; }
+.sf-iw-step-on { font-weight: 500; color: #000; }
+.sf-iw-step-on .sf-iw-dot { background: #205375; border-color: #205375; }
+.sf-iw-help { font-size: 12px; margin-bottom: 8px; }
+.sf-iw-help a { color: #2b7fff; }
+.sf-iw-drop {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    height: 276px; background: #f1f2f4; border: 1px solid #e5e7eb; border-radius: 4px;
+}
+.sf-iw-drop-text { font-size: 12px; font-weight: 500; color: #000; }
+.sf-iw-drop-link { font-size: 12px; color: #2b7fff; }
+.sf-iw-table-wrap { max-height: 480px; overflow: auto; }
+.sf-iw-table { width: 100%; border-collapse: collapse; }
+.sf-iw-table th { text-align: left; font-size: 14px; font-weight: 500; color: #000; padding: 10px 6px; border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; background: #fff; }
+.sf-iw-table td { padding: 6px; border-bottom: 1px solid #eee; vertical-align: middle; }
+.sf-iw-colname { font-size: 14px; font-weight: 400; color: #000; }
+.sf-iw-colsample { font-size: 12px; font-weight: 300; color: #555; }
+.sf-iw-fieldcell { display: flex; gap: 8px; }
+.sf-iw-select { flex: 1; min-width: 0; height: 32px; padding: 0 8px; font-size: 14px; border: 1px solid #d8dfe9; border-radius: 5px; background: #fff; color: #000; }
+.sf-iw-select:disabled { background: #f1f2f4; color: #999; }
+.sf-iw-foot { display: flex; justify-content: space-between; margin-top: 12px; }
+.sf-iw-btn-back,
+.sf-iw-btn-go { height: 32px; min-width: 86px; padding: 0 14px; font-size: 14px; font-weight: 500; border-radius: 5px; cursor: pointer; }
+.sf-iw-btn-back { background: #fff; border: 1px solid #d8dfe9; color: #000; }
+.sf-iw-btn-go { background: #205375; border: 1px solid #205375; color: #fff; }
+.sf-iw-btn-go:disabled { opacity: .6; cursor: default; }
+.sf-iw-msg { font-size: 12px; margin: 8px 0; }
+.sf-iw-err { color: #c0392b; }
+.sf-iw-ok { color: #1e8e3e; }
+.sf-iw-result { padding: 24px 6px; font-size: 13px; }
+.sf-iw-result-big { font-size: 16px; font-weight: 500; margin-bottom: 8px; }
+.sf-iw-result ul { margin: 8px 0 0 18px; padding: 0; max-height: 240px; overflow: auto; }
+
+/* Service Log / Service Tasks: ⋮ menu (Export PDF / Export CSV / Import) */
+#sf_service_shell_root .sf-more-menu-wrap { position: relative; display: inline-block; }
+#sf_service_shell_root .sf-more-menu {
+    position: absolute; right: 0; top: 36px; z-index: 50; min-width: 130px; padding: 4px 0;
+    background: #fff; border: 1px solid #d8dfe9; border-radius: 5px; box-shadow: 0 4px 12px rgba(0,0,0,.12);
+}
+#sf_service_shell_root .sf-more-menu-item {
+    display: block; width: 100%; padding: 7px 14px; border: 0; background: none; text-align: left;
+    font-size: 12px; font-weight: 400; color: #000; cursor: pointer; white-space: nowrap;
+}
+#sf_service_shell_root .sf-more-menu-item:hover { background: #f2f4f7; }
+
+/* Add Service: plain task name + count badge */
+#sf_service_form_root .sf-task-plain-name { font-size: 13px; color: #000; padding: 6px 0; }
+#sf_service_form_root .sf-task-count-badge {
+    display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: 9px;
+    background: #e8edf5; color: #1a3a6c; font-size: 11px; font-weight: 600; text-align: center; line-height: 18px;
+}
+
+#sf_service_shell_root .sf-tk-cat { font-size: 11.5px; color: #6b7280; }
+
+/* Add/Edit Service Task page: compact, same proportions as the original */
+#sf_service_form_root .sf-standalone-task-body ~ * { }
+#sf_service_form_root .sf-form-card.sf-desktop-only .sf-form-grid { max-width: 800px; gap: 20px; }
+#sf_service_form_root .sf-tk-comments { width: 100%; max-width: 800px; min-height: 36px; resize: vertical; font-size: 12px; padding: 8px; }
+#sf_service_form_root .sf-standalone-task-body .sf-form-label,
+#sf_service_form_root .sf-form-card .sf-form-grid .sf-form-label { font-weight: 400; font-size: 12px; color: #333; }
+#sf_service_form_root .sf-standalone-task-body .sf-task-parts-box { background: #f7f8fa; border: 1px solid #e5e8ee; border-radius: 4px; padding: 12px; }
+#sf_service_form_root .sf-standalone-task-body .sf-tpl-lib-empty { padding: 0; text-align: left; font-size: 12px; color: #555; margin: 4px 0; }
+#sf_service_form_root .sf-tk-divider { border-top: 1px solid #e5e8ee; margin: 14px 0 10px; }
+#sf_service_form_root .sf-form-card.sf-desktop-only .sf-form-label { font-weight: 400; font-size: 12px; color: #333; }
+#sf_service_form_root .sf-form-card.sf-desktop-only > .sf-form-field { max-width: 800px; border: 0; }
+
+/* Service Tasks list: column spacing like the original (checkbox | asset | name | category | recurring | menu) */
+#sf_service_shell_root .sf-tasks-tbl { table-layout: fixed; width: 100%; }
+#sf_service_shell_root .sf-tasks-tbl .sf-th-station,
+#sf_service_shell_root .sf-tasks-tbl .sf-td-station,
+#sf_service_shell_root .sf-tasks-tbl .sf-th-cost,
+#sf_service_shell_root .sf-tasks-tbl .sf-td-cost { width: auto !important; min-width: 0 !important; max-width: none !important; }
+#sf_service_shell_root .sf-tasks-tbl .sf-th-chk,
+#sf_service_shell_root .sf-tasks-tbl .sf-td-chk { padding-left: 32px; }
+#sf_service_shell_root .sf-tasks-tbl .sf-td-chk:last-child, #sf_service_shell_root .sf-tasks-tbl .sf-th-chk:last-child { text-align: center; padding: 0; }

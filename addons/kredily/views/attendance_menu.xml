@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The Odoo Attendances screens live inside Kredily now, not as a separate app. -->
+    <menuitem id="menu_kredily_attendance_root" name="Attendance Records" parent="menu_kredily_root" sequence="47"
+              groups="hr_attendance.group_hr_attendance_officer"/>
+    <menuitem id="menu_kredily_attendance_overview" name="Overview" parent="menu_kredily_attendance_root"
+              action="hr_attendance.hr_attendance_action" sequence="5"
+              groups="hr_attendance.group_hr_attendance_officer"/>
+    <menuitem id="menu_kredily_attendance_kiosk" name="Kiosk Mode" parent="menu_kredily_attendance_root"
+              action="hr_attendance.open_kiosk_url" sequence="10"
+              groups="hr_attendance.group_hr_attendance_manager"/>
+    <menuitem id="menu_kredily_attendance_reporting" name="Reporting" parent="menu_kredily_attendance_root"
+              action="hr_attendance.hr_attendance_reporting" sequence="15"
+              groups="hr_attendance.group_hr_attendance_officer"/>
+    <menuitem id="menu_kredily_attendance_devices" name="Biometric Devices" parent="menu_kredily_attendance_root"
+              action="zk_iclock_attendance.action_zk_device" sequence="20"
+              groups="hr_attendance.group_hr_attendance_officer"/>
+    <menuitem id="menu_kredily_attendance_settings" name="Configuration" parent="menu_kredily_attendance_root"
+              action="hr_attendance.action_hr_attendance_settings" sequence="99"
+              groups="hr_attendance.group_hr_attendance_manager"/>
+
+    <!-- Hide the old stand-alone "Attendances" app (its screens are reachable from Kredily above). -->
+    <record id="hr_attendance.menu_hr_attendance_root" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+</odoo>

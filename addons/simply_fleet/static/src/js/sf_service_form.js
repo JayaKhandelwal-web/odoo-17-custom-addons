@@ -62,7 +62,7 @@ class SfServiceFormView extends Component {
                 </div>
                 <div class="sf-form-col">
                     <div class="sf-form-field">
-                        <label class="sf-form-label">Service Task Category <span class="sf-standalone-new-badge">NEW</span></label>
+                        <label class="sf-form-label">Service Task Category</label>
                         <div class="sf-tpl-select-wrap sf-part-category-wrap">
                             <button type="button" class="sf-form-select sf-tpl-select-btn" t-on-click="onToggleTaskCategoryDropdown">
                                 <span><t t-esc="taskCategoryName"/></span>
@@ -87,7 +87,7 @@ class SfServiceFormView extends Component {
 
             <div class="sf-form-field">
                 <label class="sf-form-label">Comments</label>
-                <input class="sf-form-input" type="text" placeholder="Comments" t-att-value="state.newTask.comments" t-on-input="(ev) => state.newTask.comments = ev.target.value"/>
+                <textarea class="sf-form-input sf-tk-comments" rows="2" placeholder="Comments" t-att-value="state.newTask.comments" t-on-input="(ev) => state.newTask.comments = ev.target.value"/>
             </div>
 
             <div class="sf-standalone-task-body">
@@ -130,8 +130,7 @@ class SfServiceFormView extends Component {
                         </table>
                     </t>
                     <a class="sf-tpl-new-task-link sf-task-select-part-link" t-on-click="onOpenTaskPartsModal">+ Add Suggested Parts</a>
-                </div>
-
+                    <div class="sf-tk-divider"/>
                 <div class="sf-form-field">
                     <label class="sf-form-label">Est. Labor Time</label>
                     <div class="sf-labor-time-row">
@@ -148,6 +147,7 @@ class SfServiceFormView extends Component {
                         </select>
                         <span>min</span>
                     </div>
+                </div>
                 </div>
             </div>
         </div>
@@ -484,6 +484,13 @@ class SfServiceFormView extends Component {
                 <div class="sf-form-col">
                     <t t-if="state.form.vehicle_id">
                     <div class="sf-form-field">
+                        <label class="sf-form-label">Odometer</label>
+                        <div class="sf-input-suffix-wrap">
+                            <input class="sf-form-input" type="number" placeholder="Odometer" t-att-value="state.form.odometer_at_service" t-on-input="(ev) => this.onField('odometer_at_service', ev.target.value)"/>
+                            <span class="sf-input-suffix">Km</span>
+                        </div>
+                    </div>
+                    <div class="sf-form-field">
                         <label class="sf-form-label">Service Date</label>
                         <div class="sf-cal-wrap">
                             <button type="button" class="sf-form-input sf-cal-toggle" t-on-click="onToggleServiceDateCalendar">
@@ -537,13 +544,7 @@ class SfServiceFormView extends Component {
                 </div>
                 <div class="sf-form-col">
                     <t t-if="state.form.vehicle_id">
-                    <div class="sf-form-field">
-                        <label class="sf-form-label">Odometer</label>
-                        <div class="sf-input-suffix-wrap">
-                            <input class="sf-form-input" type="number" placeholder="Odometer" t-att-value="state.form.odometer_at_service" t-on-input="(ev) => this.onField('odometer_at_service', ev.target.value)"/>
-                            <span class="sf-input-suffix">Km</span>
-                        </div>
-                    </div>
+                    <div class="sf-form-field sf-desktop-only" style="visibility:hidden;pointer-events:none;height:59px" aria-hidden="true"><label class="sf-form-label">&#160;</label><div class="sf-form-input">&#160;</div></div>
                     <div class="sf-form-field">
                         <label class="sf-form-label">Service Time</label>
                         <input class="sf-form-input" type="time" t-att-value="state.form.service_time" t-on-input="(ev) => this.onField('service_time', ev.target.value)"/>
@@ -558,7 +559,7 @@ class SfServiceFormView extends Component {
 
             <t t-if="state.form.vehicle_id or isMobileView">
             <div class="sf-tasks-box">
-                <div class="sf-form-section-title sf-desktop-only">Service Tasks</div>
+                <div class="sf-form-section-title sf-desktop-only">Service Tasks <span class="sf-task-count-badge" t-if="state.lines.length"><t t-esc="state.lines.length"/></span></div>
 
                 <div class="sf-mob-svc-tasks-row sf-mob-only">
                     <span class="sf-mob-svc-tasks-label">Service Tasks (<t t-esc="state.lines.length"/>)</span>
@@ -605,12 +606,15 @@ class SfServiceFormView extends Component {
                         <t t-foreach="state.lines" t-as="line" t-key="line.key">
                             <tr>
                                 <td class="sf-task-name-cell">
+                                    <t t-if="line.task_id"><div class="sf-task-plain-name"><t t-esc="this.taskNameById(line.task_id)"/></div></t>
+                                    <t t-else="">
                                     <select class="sf-form-select" t-on-change="(ev) => this.onLineTask(line, ev.target.value)">
                                         <option value="">Select task</option>
                                         <t t-foreach="state.tasks" t-as="tk" t-key="tk.id">
                                             <option t-att-value="tk.id" t-att-selected="this.isSel(tk.id, line.task_id)"><t t-esc="tk.name"/></option>
                                         </t>
                                     </select>
+                                    </t>
                                     <div class="sf-task-details-toggle" t-on-click="() => this.onToggleLineDetails(line)">
                                         <svg t-att-class="line.showDetails ? 'sf-tpl-lib-group-arrow sf-tpl-lib-group-arrow-open' : 'sf-tpl-lib-group-arrow'" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
                                         <span>Parts &amp; Notes</span>
@@ -783,8 +787,8 @@ class SfServiceFormView extends Component {
                 </div>
                 <div class="sf-form-col">
                     <div class="sf-form-field">
-                        <label class="sf-form-label"><t t-esc="state.form.transaction_type === 'credit_card' or state.form.transaction_type === 'debit_card' ? 'Card Number (Last 4 digits)' : 'Check Number'"/></label>
-                        <input class="sf-form-input" type="tel" inputmode="numeric" t-att-placeholder="state.form.transaction_type === 'credit_card' or state.form.transaction_type === 'debit_card' ? 'Card Number' : 'Check Number'" t-att-maxlength="state.form.transaction_type === 'credit_card' or state.form.transaction_type === 'debit_card' ? 4 : null" t-att-value="state.form.card_number" t-on-input="onCardNumberInput"/>
+                        <label class="sf-form-label"><t t-esc="state.form.transaction_type === 'credit_card' or state.form.transaction_type === 'debit_card' ? 'Card Number' : 'Check Number'"/></label>
+                        <input class="sf-form-input" type="tel" inputmode="numeric" t-att-placeholder="state.form.transaction_type === 'credit_card' or state.form.transaction_type === 'debit_card' ? 'Last 4 digits' : 'Check Number'" t-att-maxlength="state.form.transaction_type === 'credit_card' or state.form.transaction_type === 'debit_card' ? 4 : null" t-att-value="state.form.card_number" t-on-input="onCardNumberInput"/>
                     </div>
                 </div>
             </div>
@@ -2102,7 +2106,7 @@ class SfServiceFormView extends Component {
                 odometer_at_service: "",
                 service_station: "",
                 total_duration: "",
-                transaction_type: "cash",
+                transaction_type: "credit_card",
                 card_number: "",
                 discount: "",
                 tax_amount: "",
@@ -2460,7 +2464,8 @@ class SfServiceFormView extends Component {
         const subtotal = parts + labor;
         const grand = subtotal - (parseFloat(this.state.form.discount) || 0) + (parseFloat(this.state.form.tax_amount) || 0);
         const fmt = (v) => v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        return { parts: fmt(parts), labor: fmt(labor), subtotal: fmt(subtotal), grand: fmt(grand) };
+        const f2 = (v) => (this.state.lines.length ? fmt(v) : "-");
+        return { parts: f2(parts), labor: f2(labor), subtotal: f2(subtotal), grand: f2(grand) };
     }
 
     onField(key, value) { this.state.form[key] = value; }
@@ -2714,7 +2719,7 @@ class SfServiceFormView extends Component {
         return this.state.form.transaction_type === "credit_card" || this.state.form.transaction_type === "debit_card" || this.state.form.transaction_type === "check";
     }
     get mobCardNumberLabel() {
-        return (this.state.form.transaction_type === "credit_card" || this.state.form.transaction_type === "debit_card") ? "Card Number (Last 4 digits)" : "Check Number";
+        return (this.state.form.transaction_type === "credit_card" || this.state.form.transaction_type === "debit_card") ? "Card Number" : "Check Number";
     }
     get selectedServicedByName() {
         const u = this.state.users.find(u => this.isSel(u.id, this.state.form.serviced_by_id));

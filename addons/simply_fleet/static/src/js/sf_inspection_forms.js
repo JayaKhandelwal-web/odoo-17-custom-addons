@@ -161,25 +161,6 @@ class SfInspectionFormsView extends Component {
                 </a>
             </div>
 
-            <!-- Services Group -->
-            <div t-att-class="state.expandedGroups.services ? 'sf-menu-item sf-menu-group sf-menu-group-active' : 'sf-menu-item sf-menu-group'">
-                <div class="sf-menu-group-title" t-on-click="() => this.toggleGroup('services')">
-                    <svg class="sf-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-                    </svg>
-                    Services
-                    <span class="sf-menu-arrow"><t t-if="state.expandedGroups.services">&#9662;</t><t t-else="">&#9656;</t></span>
-                </div>
-                <div class="sf-sub-menu" t-if="state.expandedGroups.services">
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToServiceLog">Service Log</a>
-                    </div>
-                    <div class="sf-sub-menu-item">
-                        <a t-on-click="goToServiceTasks">Service Tasks</a>
-                    </div>
-                </div>
-            </div>
-
             <!-- Other Expenses Group -->
             <div t-att-class="state.expandedGroups.expenses ? 'sf-menu-item sf-menu-group sf-menu-group-active' : 'sf-menu-item sf-menu-group'">
                 <div class="sf-menu-group-title" t-on-click="() => this.toggleGroup('expenses')">

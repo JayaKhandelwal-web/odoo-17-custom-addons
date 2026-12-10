@@ -18,6 +18,7 @@ from . import kredily_employee_document
 from . import kredily_employee_file
 from . import kredily_payroll
 from . import kredily_payroll_settings
+from . import kredily_payroll_core
 from . import kredily_payroll_structure
 from . import kredily_component
 from . import kredily_adhoc
@@ -25,7 +26,6 @@ from . import kredily_attendance
 from . import kredily_attendance_rule
 from . import kredily_roster
 from . import kredily_leave_rule
-from . import kredily_leave_type_ext
 from . import kredily_leave_application
 from . import kredily_pay_register
 from . import kredily_salary_revision
@@ -59,3 +59,5 @@ from . import kredily_claude
 from . import kredily_timesheet
 
 from . import kredily_peoplexp
+from . import kredily_insurance
+from . import kredily_performance

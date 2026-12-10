@@ -181,26 +181,6 @@
             action="action_document_agent"
             sequence="21"/>
 
-        <menuitem
-            id="menu_simply_fleet_services"
-            name="Services"
-            parent="menu_simply_fleet_root"
-            sequence="22"/>
-
-        <menuitem
-            id="menu_simply_fleet_service_log"
-            name="Service Log"
-            parent="menu_simply_fleet_services"
-            action="action_sf_service_log_client"
-            sequence="10"/>
-
-        <menuitem
-            id="menu_simply_fleet_service_tasks"
-            name="Service Tasks"
-            parent="menu_simply_fleet_services"
-            action="action_sf_service_tasks_client"
-            sequence="20"/>
-
         <!-- Inspections Menu Group -->
         <menuitem
             id="menu_simply_fleet_inspections"

@@ -478,7 +478,7 @@ class ZKiClockController(http.Controller):
                                 request.env.cr.commit()
                                 
                                 # Verify update
-                                existing.sudo().invalidate_cache()
+                                existing.sudo().invalidate_recordset()
                                 refreshed = attendance_obj.browse(existing.id)
                                 
                                 if refreshed.check_out:

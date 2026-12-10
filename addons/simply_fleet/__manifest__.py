@@ -1,6 +1,6 @@
 {
     'name': 'Simply Fleet',
-    'version': '17.0.1.0.123',
+    'version': '17.0.1.0.131',
     'category': 'Fleet',
     'summary': 'Vehicle Fleet Management System with Advanced Document Tracking',
     'sequence': 1,
@@ -141,6 +141,7 @@
             '/simply_fleet/static/src/js/sf_fillup_form.js',
             '/simply_fleet/static/src/js/sf_mileage_shell.js',
             '/simply_fleet/static/src/js/sf_mileage_form.js',
+            '/simply_fleet/static/src/js/sf_import_wizard.js',
             '/simply_fleet/static/src/js/sf_trip_shell.js',
             '/simply_fleet/static/src/js/sf_trip_form.js',
             '/simply_fleet/static/src/js/sf_timesheet_shell.js',
