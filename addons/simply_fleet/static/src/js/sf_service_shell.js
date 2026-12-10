@@ -908,14 +908,6 @@ class SfServiceShellView extends Component {
                         <option t-att-value="c.id"><t t-esc="c.name"/></option>
                     </t>
                 </select>
-                <div class="sf-more-menu-wrap">
-                    <button class="sf-morebtn" t-on-click.stop="onToggleTasksMenu">&#8942;</button>
-                    <t t-if="state.showTasksMenu">
-                        <div class="sf-more-menu" t-on-click.stop="() => {}">
-                            <button class="sf-more-menu-item" t-on-click="() => this.onOpenImport('tasks')">Import</button>
-                        </div>
-                    </t>
-                </div>
                 </t>
             </div>
 
