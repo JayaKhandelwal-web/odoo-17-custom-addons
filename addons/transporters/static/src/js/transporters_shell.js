@@ -89,9 +89,9 @@ const SIDEBAR_ITEMS = [
             { heading: 'Finance' },
             { label: 'AR Aging', target: 'aged_debtors' },{ label: 'Driver Invoices Not Received', target: 'report_driver_invoices_not_received' },{ label: 'Invoice Exports', target: 'report_invoice_exports' },
             { heading: 'Exports' },
-            { label: 'Order Exports' },
+            { label: 'Order Exports', target: 'report_order_exports' },
             { heading: 'Intelligence' },
-            { label: 'Regional Insights' }, { label: 'Lead Source & Website' },
+            { label: 'Regional Insights', target: 'report_regional_insights' }, { label: 'Lead Source & Website', target: 'report_lead_source' },
         ],
     },
     { key: 'settings', label: 'Settings', icon: 'gear' },
@@ -113,6 +113,73 @@ const ORDER_STATUS_TABS = [
     { key: 'completed', label: 'Completed' },
     { key: 'cancelled', label: 'Cancelled' },
 ];
+
+// Order Exports output columns, in the live page's order (value, label). All start ticked.
+const IE_ORDER_COLS = [
+    ['order_id', 'Order id'], ['cust_id', 'Cust id'], ['user_id', 'User id'], ['order_status', 'Order status'],
+    ['sales_status', 'Sales status'], ['enquiry_source', 'Enquiry source'], ['order_confirmed', 'Order confirmed'],
+    ['order_value', 'Order value'], ['order_balance', 'Order balance'], ['order_cur_id', 'Order cur id'],
+    ['order_due_date', 'Order due date'], ['_order_confirmed_date', 'order confirmed date'],
+    ['_order_completed_date', 'order completed date'], ['deleted_at', 'Deleted at'], ['created_at', 'Created at'],
+    ['updated_at', 'Updated at'], ['secure_key', 'Secure key'], ['order_row_cur_id', 'Order row cur id'],
+    ['onaccount', 'Onaccount'], ['order_confirmed_date', 'Order confirmed date'],
+    ['order_completed_date', 'Order completed date'], ['repeat_id', 'Repeat id'], ['repeat_date', 'Repeat date'],
+    ['order_lock', 'Order lock'], ['order_name', 'Order name'], ['order_company', 'Order company'],
+    ['order_phone', 'Order phone'], ['order_reserved_date', 'Order reserved date'], ['web_page', 'Web page'],
+    ['web_referrer', 'Web referrer'], ['web_keyword', 'Web keyword'], ['web_ip_address', 'Web ip address'],
+    ['order_cancelled_date', 'Order cancelled date'], ['cancel_id', 'Cancel id'], ['cancel_notes', 'Cancel notes'],
+    ['po_number', 'Po number'], ['order_priced_date', 'Order priced date'], ['quoted_at', 'Quoted at'],
+    ['quote_viewed_at', 'Quote viewed at'], ['quote_view_count', 'Quote view count'],
+    ['probability_override', 'Probability override'], ['probability_source', 'Probability source'],
+    ['ai_power_pack_active', 'Ai power pack active'], ['ai_booking_cost', 'Ai booking cost'],
+    ['ai_priced_from_token', 'Ai priced from token'], ['negotiating_at', 'Negotiating at'],
+    ['instant_priced', 'Instant priced'], ['instant_priced_recipe', 'Instant priced recipe'],
+    ['estimated_price', 'Estimated price'], ['coupon_code_id', 'Coupon code id'], ['cancel_source', 'Cancel source'],
+    ['last_cancelled_at', 'Last cancelled at'], ['instant_price_type', 'Instant price type'],
+    ['stage_tag', 'Stage tag'], ['stage_tag_frozen_at', 'Stage tag frozen at'], ['profile_id', 'Profile id'],
+    ['affiliate_id', 'Affiliate id'], ['affiliate_rate', 'Affiliate rate'], ['schedule_route_id', 'Schedule route id'],
+    ['schedule_route_date', 'Schedule route date'], ['schedule_route_return_id', 'Schedule route return id'],
+    ['schedule_route_return_date', 'Schedule route return date'], ['schedule_route_cargo', 'Schedule route cargo'],
+    ['coupon_code', 'Coupon code'], ['coupon_discount_amount', 'Coupon discount amount'],
+    ['coupon_original_value', 'Coupon original value'], ['affiliate_commission_base', 'Affiliate commission base'],
+    ['affiliate_commission', 'Affiliate commission'], ['transport_leg_id', 'Transport leg id'],
+    ['transport_leg_start', 'Transport leg start'], ['transport_leg_start_lat', 'Transport leg start lat'],
+    ['transport_leg_start_lng', 'Transport leg start lng'], ['transport_leg_start_time', 'Transport leg start time'],
+    ['transport_leg_end', 'Transport leg end'], ['transport_leg_end_lat', 'Transport leg end lat'],
+    ['transport_leg_end_lng', 'Transport leg end lng'], ['transport_leg_end_time', 'Transport leg end time'],
+    ['transport_leg_drops', 'Transport leg drops'], ['transport_leg_driving_duration', 'Transport leg driving duration'],
+    ['transport_leg_driving_distance', 'Transport leg driving distance'],
+    ['transport_leg_fixed_end_time', 'Transport leg fixed end time'],
+    ['transport_leg_vehicle_stays_after', 'Transport leg vehicle stays after'], ['vehicle_type_id', 'Vehicle type id'],
+    ['transport_status', 'Transport status'], ['journey_type_id', 'Journey type id'], ['base_location', 'Base location'],
+    ['start_zone_id', 'Start zone id'], ['end_zone_id', 'End zone id'], ['order_row_id', 'Order row id'],
+    ['order_row_cancel', 'Order row cancel'], ['order_row_price', 'Order row price'],
+    ['order_row_cur_exchange', 'Order row cur exchange'], ['order_row_cur_exchange_date', 'Order row cur exchange date'],
+    ['order_row_type', 'Order row type'], ['order_row_pk', 'Order row pk'], ['order_row_object', 'Order row object'],
+    ['order_row_vat', 'Order row vat'], ['order_row_vat_rate', 'Order row vat rate'],
+    ['order_row_manifests', 'Order row manifests'], ['cargo_manifest_id', 'Cargo manifest id'],
+    ['vehicle_stay_status', 'Vehicle stay status'], ['vehicle_stay_target', 'Vehicle stay target'],
+    ['booking_details', 'Booking details'], ['order_row_tax_id', 'Order row tax id'], ['payments', 'Payments'],
+    ['staff_name', 'Staff name'], ['cust_name', 'Cust name'], ['cust_email', 'Cust email'],
+    ['assigned_vehicle', 'Assigned vehicle'], ['DriverName', 'DriverName'], ['DriverPay', 'DriverPay'],
+    ['DriverMargin', 'DriverMargin'], ['Profit', 'Profit'], ['cust_phone', 'Cust phone'],
+    ['order_received_date', 'Order received date'], ['tags', 'Tags'], ['SuggestedPrice', 'SuggestedPrice'],
+];
+
+const IE_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const IE_MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// Invoice Exports date fields use the live format "11 Dec 2026 00:00".
+function ieFmtDate(d, time) {
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${dd} ${IE_MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()} ${time}`;
+}
+function ieParseDate(s) {
+    const m = /^(\d{1,2}) ([A-Za-z]{3}) (\d{4})/.exec(s || '');
+    if (!m) return null;
+    const mi = IE_MONTHS_SHORT.indexOf(m[2]);
+    if (mi < 0) return null;
+    return { y: +m[3], m: mi, d: +m[1] };
+}
 
 export class TransportersShell extends Component {
     setup() {
@@ -418,6 +485,9 @@ export class TransportersShell extends Component {
         if (key === 'report_email_delivery') return this.fetchReportEmailDelivery();
         if (key === 'report_driver_invoices_not_received') return this.fetchReportDriverInvoicesNotReceived();
         if (key === 'report_invoice_exports') return this.fetchReportInvoiceExports();
+        if (key === 'report_order_exports') return this.fetchReportOrderExports();
+        if (key === 'report_regional_insights') return this.fetchReportRegionalInsights();
+        if (key === 'report_lead_source') return this.fetchReportLeadSource();
         if (key === 'order_new') {
             if (!this.state.vehiclesRows.length) await this.fetchVehicles();
             if (!this.state.driversRows.length) await this.fetchDrivers();
@@ -1211,8 +1281,108 @@ export class TransportersShell extends Component {
     }
     // ── Reports > Invoice Exports: form layout as on the live page (static controls). ──
     fetchReportInvoiceExports() {
-        if (!this.state.invExpFilter) this.state.invExpFilter = { period: 'today', dateType: 'received', start: '', end: '' };
+        if (!this.state.invExpFilter) {
+            const now = new Date();
+            this.state.invExpFilter = {
+                period: 'today', dateType: '', tagsType: '', tagText: '', tags: [],
+                statuses: ['unpaid', 'part', 'paid', 'cancelled'],
+                start: ieFmtDate(now, '00:00'), end: ieFmtDate(now, '23:59'),
+                save: false, reportName: '', collapsed: {}, expanded: '',
+                calFor: '', calY: now.getFullYear(), calM: now.getMonth(),
+            };
+        }
     }
+    ieSet(patch) { Object.assign(this.ieState(), patch); }
+    ieToggleBox(key) {
+        const c = { ...this.ieState().collapsed };
+        c[key] = !c[key];
+        this.ieSet({ collapsed: c });
+    }
+    ieIsCollapsed(key) { return !!this.ieState().collapsed[key]; }
+    ieExpandBox(key) { this.ieSet({ expanded: this.ieState().expanded === key ? '' : key }); }
+    ieBoxCls(key) { return this.ieState().expanded === key ? 'tp_ie_expanded' : ''; }
+    ieToggleStatus(key, ev) {
+        const cur = this.ieState().statuses;
+        this.ieSet({ statuses: ev.target.checked ? [...cur, key] : cur.filter(k => k !== key) });
+    }
+    ieOpenCal(which) {
+        const f = this.ieState();
+        const p = ieParseDate(f[which]) || { y: new Date().getFullYear(), m: new Date().getMonth() };
+        this.ieSet({ calFor: which, calY: p.y, calM: p.m });
+    }
+    ieCloseCal() { this.ieSet({ calFor: '' }); }
+    ieShiftCal(n) {
+        const f = this.ieState();
+        const d = new Date(f.calY, f.calM + n, 1);
+        this.ieSet({ calY: d.getFullYear(), calM: d.getMonth() });
+    }
+    get ieCalTitle() {
+        const f = this.ieState();
+        return IE_MONTHS_LONG[f.calM] + ' ' + f.calY;
+    }
+    get ieCalCells() {
+        const f = this.ieState();
+        const first = new Date(f.calY, f.calM, 1);
+        const startDow = first.getDay();
+        const sel = f.calFor ? ieParseDate(f[f.calFor]) : null;
+        const cells = [];
+        for (let i = 0; i < 42; i++) {
+            const d = new Date(f.calY, f.calM, 1 - startDow + i);
+            cells.push({
+                key: i,
+                day: d.getDate(),
+                out: d.getMonth() !== f.calM,
+                on: !!sel && sel.y === d.getFullYear() && sel.m === d.getMonth() && sel.d === d.getDate(),
+                y: d.getFullYear(), m: d.getMonth(), d: d.getDate(),
+            });
+        }
+        return cells;
+    }
+    iePickDay(c) {
+        const f = this.ieState();
+        const which = f.calFor;
+        const d = new Date(c.y, c.m, c.d);
+        this.ieSet({ [which]: ieFmtDate(d, which === 'start' ? '00:00' : '23:59'), calFor: '' });
+    }
+    ieTagKey(ev) {
+        if (ev.key !== 'Enter' && ev.key !== ',') return;
+        ev.preventDefault();
+        const t = (this.ieState().tagText || '').trim();
+        if (!t) return;
+        this.ieSet({ tags: [...this.ieState().tags, t], tagText: '' });
+    }
+    ieRemoveTag(tag) {
+        this.ieSet({ tags: this.ieState().tags.filter(t => t !== tag) });
+    }
+    fetchReportOrderExports() {
+        if (!this.state.invOrdFilter) {
+            const now = new Date();
+            this.state.invOrdFilter = {
+                period: 'today', dateType: 'order_priced_date',
+                start: ieFmtDate(now, '00:00'), end: ieFmtDate(now, '23:59'),
+                statuses: ['unopened', 'quote', 'reserved', 'confirmed', 'completed', 'cancelled'],
+                tagsType: 'any', tags: [], tagText: '',
+                vehicles: [], staffs: [], merge: false, suggested: false,
+                save: false, reportName: '', colsOpen: false,
+                cols: Object.fromEntries(IE_ORDER_COLS.map(c => [c[0], true])),
+                collapsed: {}, expanded: '', calFor: '', calY: now.getFullYear(), calM: now.getMonth(),
+            };
+        }
+    }
+    ieState() { return this.state.activePage === 'report_order_exports' ? this.state.invOrdFilter : this.state.invExpFilter; }
+    ordToggleList(key, val, ev) {
+        const cur = this.state.invOrdFilter[key];
+        this.ieSetOrd({ [key]: ev.target.checked ? [...cur, val] : cur.filter(v => v !== val) });
+    }
+    ordToggleCol(val, ev) {
+        this.ieSetOrd({ cols: { ...this.state.invOrdFilter.cols, [val]: ev.target.checked } });
+    }
+    ordSetAllCols(on) {
+        this.ieSetOrd({ cols: Object.fromEntries(IE_ORDER_COLS.map(c => [c[0], on])) });
+    }
+    ordColsOn() { return Object.values(this.state.invOrdFilter.cols).filter(Boolean).length; }
+    get ordColList() { return IE_ORDER_COLS; }
+    ieSetOrd(patch) { Object.assign(this.state.invOrdFilter, patch); }
     // ── Reports > Driver Invoices Not Received (same tile and table style as AR Aging). ──
     fetchReportDriverInvoicesNotReceived() {
         if (!this.state.dinrFilter || this.state.dinrFilter.preset === undefined) {
@@ -2850,6 +3020,176 @@ export class TransportersShell extends Component {
         }
     }
 
+    async fetchReportRegionalInsights() {
+        const orders = await this.orm.searchRead('transporters.order', [],
+            ['name', 'state', 'create_date', 'amount_total', 'pickup_location'], { limit: 5000 });
+        const ids = orders.map((o) => o.id);
+        const legs = ids.length ? await this.orm.searchRead('transporters.order.leg', [['order_id', 'in', ids]], ['order_id', 'vehicle_type'], { limit: 10000 }) : [];
+        const vt = {};
+        legs.forEach((l) => { if (l.order_id && l.vehicle_type && !vt[l.order_id[0]]) vt[l.order_id[0]] = l.vehicle_type; });
+        this.state.riRows = orders.map((o) => ({
+            id: o.id, status: o.state, pickup: o.pickup_location || '', amount: o.amount_total || 0,
+            created: o.create_date ? new Date(o.create_date.replace(' ', 'T') + 'Z') : null,
+            vehicle: vt[o.id] || 'Unknown',
+        }));
+        if (!this.state.riFilter) this.state.riFilter = { weeks: 12 };
+    }
+
+    setRiWeeks(ev) { this.state.riFilter = { ...this.state.riFilter, weeks: Number(ev.target.value) }; }
+    riMoney(v) { return '₹' + Number(v || 0).toFixed(2); }
+    riPct(v) { return Number(v || 0).toFixed(1) + '%'; }
+
+    get riRowsInRange() {
+        const weeks = this.state.riFilter ? this.state.riFilter.weeks : 12;
+        const since = new Date();
+        since.setDate(since.getDate() - weeks * 7);
+        return (this.state.riRows || []).filter((o) => o.created && o.created >= since);
+    }
+
+    // Regions are read from the pickup text, as on the Regional report; orders without one are "Unassigned".
+    get riRegions() {
+        const map = {};
+        this.riRowsInRange.forEach((o) => {
+            let k = this.regionOf(o.pickup, 'county');
+            if (k === 'Unknown region') k = 'Unassigned';
+            const m = map[k] || (map[k] = { region: k, orders: 0, revenue: 0, cost: 0 });
+            m.orders += 1;
+            m.revenue += o.amount;
+        });
+        return Object.values(map)
+            .map((m) => ({ ...m, margin: m.revenue - m.cost, gm: m.revenue ? ((m.revenue - m.cost) / m.revenue) * 100 : 0 }))
+            .sort((a, b) => b.orders - a.orders);
+    }
+
+    get riHasRegions() { return this.riRegions.some((r) => r.region !== 'Unassigned'); }
+
+    get riVehicles() {
+        const map = {};
+        this.riRowsInRange.forEach((o) => {
+            const m = map[o.vehicle] || (map[o.vehicle] = { name: o.vehicle, orders: 0, revenue: 0 });
+            m.orders += 1;
+            m.revenue += o.amount;
+        });
+        return Object.values(map).sort((a, b) => b.orders - a.orders);
+    }
+
+    get riChart() {
+        const regs = this.riRegions;
+        const L = 40; const R = 765; const T = 20; const B = 330;
+        // Y axis is each region's share of the range's orders (0 to 1.0), as on the live chart.
+        const total = regs.reduce((s, r) => s + r.orders, 0) || 1;
+        const ticks = Array.from({ length: 11 }, (_, i) => ({ k: `t${i}`, y: B - (B - T) * (i / 10), label: (i / 10).toFixed(1) }));
+        const n = regs.length;
+        const pts = regs.map((r, i) => ({
+            k: r.region, label: r.region, orders: r.orders,
+            x: L + ((R - L) * (i + 0.5)) / Math.max(1, n), y: B - ((B - T) * (r.orders / total)),
+        }));
+        const path = pts.map((p) => `${p.x},${p.y}`).join(' ');
+        return { L, R, T, B, ticks, pts, path };
+    }
+
+    async fetchReportLeadSource() {
+        const orders = await this.orm.searchRead('transporters.order', [],
+            ['name', 'state', 'create_date', 'amount_total', 'enquiry_source'], { limit: 5000 });
+        const companies = await this.orm.searchRead('res.company', [], ['name'], { limit: 1 });
+        this.state.lsRows = orders.map((o) => ({
+            id: o.id, status: o.state, source: o.enquiry_source || '', amount: o.amount_total || 0,
+            created: o.create_date ? new Date(o.create_date.replace(' ', 'T') + 'Z') : null,
+        }));
+        this.state.lsCompany = companies.length ? companies[0].name : 'Company';
+        if (!this.state.lsFilter) this.state.lsFilter = { weeks: 12 };
+    }
+
+    setLsWeeks(ev) { this.state.lsFilter = { ...this.state.lsFilter, weeks: Number(ev.target.value) }; }
+    lsMoney(v) { return '₹' + Number(v || 0).toFixed(2); }
+    lsPct(v) { return Number(v || 0).toFixed(0) + '%'; }
+
+    get lsRowsInRange() {
+        const weeks = this.state.lsFilter ? this.state.lsFilter.weeks : 12;
+        const since = new Date();
+        since.setDate(since.getDate() - weeks * 7);
+        return (this.state.lsRows || []).filter((o) => o.created && o.created >= since);
+    }
+
+    get lsChannels() {
+        const labels = { website: 'Website', email: 'Email', phone: 'Phone', walk_in: 'Walk-in', live_chat: 'Live chat', ai_chatbot: 'AI chatbot', hire_a_bus: 'Hire A Bus', other: 'Other', referral: 'Referral', repeat_customer: 'Repeat Customer' };
+        const map = {};
+        this.lsRowsInRange.forEach((o) => {
+            const k = o.source ? (labels[o.source] || o.source) : '(direct)';
+            const m = map[k] || (map[k] = { channel: k, enquiries: 0, bookings: 0, revenue: 0, cost: 0 });
+            m.enquiries += 1;
+            if (o.status === 'confirmed' || o.status === 'completed') m.bookings += 1;
+            m.revenue += o.amount;
+        });
+        return Object.values(map)
+            .map((m) => ({ ...m, conv: m.enquiries ? (m.bookings / m.enquiries) * 100 : 0, margin: m.revenue - m.cost }))
+            .sort((a, b) => b.enquiries - a.enquiries);
+    }
+
+    get lsShare() {
+        const ch = this.lsChannels;
+        const named = ch.filter((c) => c.channel !== '(direct)');
+        const total = named.reduce((s, c) => s + c.enquiries, 0);
+        return total && named.length ? (named[0].enquiries / total) * 100 : 0;
+    }
+
+    get lsCompanyTotal() { return this.lsRowsInRange.reduce((s, o) => s + o.amount, 0); }
+
+    // Revenue per week, oldest first; one bucket per week of the selected range.
+    get lsWeekly() {
+        const weeks = this.state.lsFilter ? this.state.lsFilter.weeks : 12;
+        const n = new Date();
+        const start = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+        start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - (weeks - 1) * 7);
+        const buckets = Array.from({ length: weeks }, (_, i) => {
+            const s = new Date(start);
+            s.setDate(s.getDate() + i * 7);
+            return { start: s, end: new Date(s.getTime() + 7 * 864e5), label: s.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), revenue: 0 };
+        });
+        (this.state.lsRows || []).forEach((o) => {
+            if (!o.created) return;
+            const b = buckets.find((x) => o.created >= x.start && o.created < x.end);
+            if (b) b.revenue += o.amount;
+        });
+        return buckets;
+    }
+
+    get lsChart() {
+        const pts = this.lsWeekly;
+        const L = 40; const R = 752; const T = 10; const B = 350;
+        const maxV = Math.max(1, ...pts.map((p) => p.revenue));
+        const ticks = Array.from({ length: 11 }, (_, i) => ({ k: `t${i}`, y: B - (B - T) * (i / 10), label: ((maxV * i) / 10).toFixed(1) }));
+        const n = pts.length;
+        const xy = pts.map((p, i) => ({
+            k: `w${i}`, label: p.label,
+            x: n > 1 ? L + ((R - L) * i) / (n - 1) : (L + R) / 2,
+            y: B - ((B - T) * p.revenue) / maxV,
+        }));
+        const line = xy.map((p) => `${p.x},${p.y}`).join(' ');
+        const area = xy.length ? `${xy[0].x},${B} ${line} ${xy[xy.length - 1].x},${B}` : '';
+        return { L, R, T, B, ticks, xy, line, area };
+    }
+    lsHoverAt(ev) {
+        const svg = ev.currentTarget.querySelector('svg');
+        if (!svg) return;
+        const rect = svg.getBoundingClientRect();
+        const x = ((ev.clientX - rect.left) * 763) / rect.width;
+        let best = null; let bd = Infinity;
+        this.lsChart.xy.forEach((p, i) => { const d = Math.abs(p.x - x); if (d < bd) { bd = d; best = i; } });
+        if (best !== this.state.lsHover) this.state.lsHover = best;
+    }
+
+    lsHoverOut() { this.state.lsHover = null; }
+
+    get lsTip() {
+        const i = this.state.lsHover;
+        const pts = this.lsChart.xy;
+        if (i === null || i === undefined || !pts[i]) return null;
+        const p = pts[i];
+        const w = this.lsWeekly[i];
+        const cls = p.x < 90 ? 'tp_li_tip_l' : (p.x > 673 ? 'tp_li_tip_rr' : '');
+        return { x: p.x, y: p.y, label: p.label, value: String(Math.round(Number(w.revenue || 0) * 100) / 100), cls };
+    }
     get rStatusOptions() {
         return [
             { key: 'quote', label: 'Quote', states: ['quote'] },

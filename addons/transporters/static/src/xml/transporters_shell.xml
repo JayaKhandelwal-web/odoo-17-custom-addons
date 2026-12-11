@@ -2271,39 +2271,229 @@
                             <h2 class="tp_ie_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>Export Invoice Reports</h2>
                             <div class="tp_ie_grid">
                                 <div class="tp_ie_col">
-                                    <div class="tp_ie_panel tp_ie_dates">
-                                        <div class="tp_ie_ph"><span>Dates</span><span class="tp_ie_tools"><i>−</i><i>+</i></span></div>
-                                        <select class="tp_ie_input">
-                                            <option>Today</option><option>Yesterday</option><option>Tomorrow</option><option>Past 7 Days</option><option>Past 14 Days</option><option>Past 30 Days</option><option>Next 7 days</option><option>Next 3 days</option><option>Next 14 days</option><option>Next 30 Days</option><option>Last Month (Nov)</option><option>This Month (Dec)</option><option>Next Month (Jan)</option><option>This Year (2026)</option><option>Past 3 Months</option><option>Past 6 Months</option><option>Past 1 Year</option><option>Next 3 Months</option><option>Next 6 Months</option><option>Next 1 Year</option><option>Custom range</option>
-                                        </select>
-                                        <label class="tp_ie_radio"><input type="radio" name="ie_date" checked="checked"/>Invoice Received Date</label>
-                                        <label class="tp_ie_radio"><input type="radio" name="ie_date"/>Invoice Due Date</label>
-                                        <label class="tp_ie_radio"><input type="radio" name="ie_date"/>Invoice Paid Date</label>
-                                        <div class="tp_ie_lbl">Start Date</div>
-                                        <input type="text" class="tp_ie_input" placeholder="dd/mm/yyyy"/>
-                                        <div class="tp_ie_lbl">End Date</div>
-                                        <input type="text" class="tp_ie_input" placeholder="dd/mm/yyyy"/>
+                                    <div t-attf-class="tp_ie_panel tp_ie_dates {{ ieBoxCls('dates') }}">
+                                        <div class="tp_ie_ph"><span class="tp_ie_pht"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="13" rx="2" fill="#f0962d"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" fill="none" stroke="#f0962d" stroke-width="2.2"/></svg>Dates</span><span class="tp_ie_tools"><i t-on-click="() => this.ieToggleBox('dates')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></i><i t-on-click="() => this.ieExpandBox('dates')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></i></span></div>
+                                        <t t-if="!ieIsCollapsed('dates')">
+                                            <select class="tp_ie_input" t-on-change="(ev) => this.ieSet({ period: ev.target.value })">
+                                                <option value="today" t-att-selected="state.invExpFilter.period === 'today'">Today</option>
+                                                <option value="yesterday" t-att-selected="state.invExpFilter.period === 'yesterday'">Yesterday</option>
+                                                <option value="tomorrow" t-att-selected="state.invExpFilter.period === 'tomorrow'">Tomorrow</option>
+                                                <option value="past-7days" t-att-selected="state.invExpFilter.period === 'past-7days'">Past 7 Days</option>
+                                                <option value="past-14days" t-att-selected="state.invExpFilter.period === 'past-14days'">Past 14 Days</option>
+                                                <option value="past-30days" t-att-selected="state.invExpFilter.period === 'past-30days'">Past 30 Days</option>
+                                                <option value="next-7days" t-att-selected="state.invExpFilter.period === 'next-7days'">Next 7 days</option>
+                                                <option value="next-3days" t-att-selected="state.invExpFilter.period === 'next-3days'">Next 3 days</option>
+                                                <option value="next-14days" t-att-selected="state.invExpFilter.period === 'next-14days'">Next 14 days</option>
+                                                <option value="next-30days" t-att-selected="state.invExpFilter.period === 'next-30days'">Next 30 Days</option>
+                                                <option value="last-month" t-att-selected="state.invExpFilter.period === 'last-month'">Last Month (Nov)</option>
+                                                <option value="this-month" t-att-selected="state.invExpFilter.period === 'this-month'">This Month (Dec)</option>
+                                                <option value="next-month" t-att-selected="state.invExpFilter.period === 'next-month'">Next Month (Jan)</option>
+                                                <option value="this-year" t-att-selected="state.invExpFilter.period === 'this-year'">This Year (2026)</option>
+                                                <option value="past-3months" t-att-selected="state.invExpFilter.period === 'past-3months'">Past 3 Months</option>
+                                                <option value="past-6months" t-att-selected="state.invExpFilter.period === 'past-6months'">Past 6 Months</option>
+                                                <option value="past-1year" t-att-selected="state.invExpFilter.period === 'past-1year'">Past 1 Year</option>
+                                                <option value="next-3months" t-att-selected="state.invExpFilter.period === 'next-3months'">Next 3 Months</option>
+                                                <option value="next-6months" t-att-selected="state.invExpFilter.period === 'next-6months'">Next 6 Months</option>
+                                                <option value="next-1year" t-att-selected="state.invExpFilter.period === 'next-1year'">Next 1 Year</option>
+                                                <option value="custom" t-att-selected="state.invExpFilter.period === 'custom'">Custom range</option>
+                                            </select>
+                                            <label class="tp_ie_radio"><input type="radio" name="ie_date" value="received" t-att-checked="state.invExpFilter.dateType === 'received'" t-on-change="() => this.ieSet({ dateType: 'received' })"/>Invoice Received Date</label>
+                                            <label class="tp_ie_radio"><input type="radio" name="ie_date" value="due" t-att-checked="state.invExpFilter.dateType === 'due'" t-on-change="() => this.ieSet({ dateType: 'due' })"/>Invoice Due Date</label>
+                                            <label class="tp_ie_radio"><input type="radio" name="ie_date" value="paid" t-att-checked="state.invExpFilter.dateType === 'paid'" t-on-change="() => this.ieSet({ dateType: 'paid' })"/>Invoice Paid Date</label>
+                                            <hr class="tp_ie_hr"/>
+                                            <div class="tp_ie_lbl">Start Date</div>
+                                            <input type="text" class="tp_ie_input tp_ie_datein" readonly="readonly" t-att-value="state.invExpFilter.start" t-on-click="() => this.ieOpenCal('start')"/>
+                                            <div t-if="state.invExpFilter.calFor === 'start'" class="tp_ie_calwrap">
+                                              <div class="tp_ie_cal">
+                                                <div class="tp_ie_calh">
+                                                    <button type="button" class="tp_ie_calnav" t-on-click="() => this.ieShiftCal(-1)">«</button>
+                                                    <span class="tp_ie_caltitle"><t t-esc="ieCalTitle"/></span>
+                                                    <button type="button" class="tp_ie_calnav" t-on-click="() => this.ieShiftCal(1)">»</button>
+                                                </div>
+                                                <div class="tp_ie_calgrid">
+                                                    <t t-foreach="['Su','Mo','Tu','We','Th','Fr','Sa']" t-as="dw" t-key="dw"><span class="tp_ie_dow"><t t-esc="dw"/></span></t>
+                                                    <t t-foreach="ieCalCells" t-as="c" t-key="c.key"><button type="button" t-attf-class="tp_ie_day {{ c.out ? 'tp_ie_day_out' : '' }} {{ c.on ? 'tp_ie_day_on' : '' }}" t-on-click="() => this.iePickDay(c)"><t t-esc="c.day"/></button></t>
+                                                </div>
+                                            </div>
+                                            </div>
+                                            <div class="tp_ie_lbl">End Date</div>
+                                            <input type="text" class="tp_ie_input tp_ie_datein" readonly="readonly" t-att-value="state.invExpFilter.end" t-on-click="() => this.ieOpenCal('end')"/>
+                                            <div t-if="state.invExpFilter.calFor === 'end'" class="tp_ie_calwrap">
+                                              <div class="tp_ie_cal">
+                                                <div class="tp_ie_calh">
+                                                    <button type="button" class="tp_ie_calnav" t-on-click="() => this.ieShiftCal(-1)">«</button>
+                                                    <span class="tp_ie_caltitle"><t t-esc="ieCalTitle"/></span>
+                                                    <button type="button" class="tp_ie_calnav" t-on-click="() => this.ieShiftCal(1)">»</button>
+                                                </div>
+                                                <div class="tp_ie_calgrid">
+                                                    <t t-foreach="['Su','Mo','Tu','We','Th','Fr','Sa']" t-as="dw" t-key="dw"><span class="tp_ie_dow"><t t-esc="dw"/></span></t>
+                                                    <t t-foreach="ieCalCells" t-as="c" t-key="c.key"><button type="button" t-attf-class="tp_ie_day {{ c.out ? 'tp_ie_day_out' : '' }} {{ c.on ? 'tp_ie_day_on' : '' }}" t-on-click="() => this.iePickDay(c)"><t t-esc="c.day"/></button></t>
+                                                </div>
+                                            </div>
+                                            </div>
+                                        </t>
                                     </div>
                                 </div>
                                 <div class="tp_ie_col">
-                                    <div class="tp_ie_panel">
-                                        <div class="tp_ie_ph"><span>Status</span><span class="tp_ie_tools"><i>−</i><i>+</i></span></div>
-                                        <label class="tp_ie_check"><input type="checkbox"/>Unpaid</label>
-                                        <label class="tp_ie_check"><input type="checkbox"/>Part Paid</label>
-                                        <label class="tp_ie_check"><input type="checkbox"/>Paid</label>
-                                        <label class="tp_ie_check"><input type="checkbox"/>Cancelled</label>
+                                    <div t-attf-class="tp_ie_panel {{ ieBoxCls('status') }}">
+                                        <div class="tp_ie_ph"><span class="tp_ie_pht"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="13" rx="2" fill="#f0962d"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" fill="none" stroke="#f0962d" stroke-width="2.2"/></svg>Status</span><span class="tp_ie_tools"><i t-on-click="() => this.ieToggleBox('status')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></i><i t-on-click="() => this.ieExpandBox('status')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></i></span></div>
+                                        <t t-if="!ieIsCollapsed('status')">
+                                            <label class="tp_ie_check"><input type="checkbox" t-att-checked="state.invExpFilter.statuses.includes('unpaid')" t-on-change="(ev) => this.ieToggleStatus('unpaid', ev)"/>Unpaid</label>
+                                            <label class="tp_ie_check"><input type="checkbox" t-att-checked="state.invExpFilter.statuses.includes('part')" t-on-change="(ev) => this.ieToggleStatus('part', ev)"/>Part Paid</label>
+                                            <label class="tp_ie_check"><input type="checkbox" t-att-checked="state.invExpFilter.statuses.includes('paid')" t-on-change="(ev) => this.ieToggleStatus('paid', ev)"/>Paid</label>
+                                            <label class="tp_ie_check"><input type="checkbox" t-att-checked="state.invExpFilter.statuses.includes('cancelled')" t-on-change="(ev) => this.ieToggleStatus('cancelled', ev)"/>Cancelled</label>
+                                        </t>
                                     </div>
-                                    <div class="tp_ie_panel">
-                                        <div class="tp_ie_ph"><span>Tags</span><span class="tp_ie_tools"><i>−</i><i>+</i></span></div>
-                                        <label class="tp_ie_radio"><input type="radio" name="ie_tag" checked="checked"/>Any Tags</label>
-                                        <label class="tp_ie_radio"><input type="radio" name="ie_tag"/>All Tags</label>
+                                    <div t-attf-class="tp_ie_panel {{ ieBoxCls('tags') }}">
+                                        <div class="tp_ie_ph"><span class="tp_ie_pht"><svg viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" fill="#f0962d"/><circle cx="8" cy="8" r="1.8" fill="#fff"/></svg>Tags</span><span class="tp_ie_tools"><i t-on-click="() => this.ieToggleBox('tags')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></i><i t-on-click="() => this.ieExpandBox('tags')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></i></span></div>
+                                        <t t-if="!ieIsCollapsed('tags')">
+                                            <div class="tp_ie_tagrow"><label class="tp_ie_radio"><span>All Tags</span><input type="radio" name="ie_tag" value="all" t-att-checked="state.invExpFilter.tagsType === 'all'" t-on-change="() => this.ieSet({ tagsType: 'all' })"/></label><label class="tp_ie_radio"><span>Any Tags</span><input type="radio" name="ie_tag" value="any" t-att-checked="state.invExpFilter.tagsType === 'any'" t-on-change="() => this.ieSet({ tagsType: 'any' })"/></label></div>
+                                            <div class="tp_ie_chips">
+                                                <t t-foreach="state.invExpFilter.tags" t-as="tg" t-key="tg"><span class="tp_ie_chip"><t t-esc="tg"/><b t-on-click="() => this.ieRemoveTag(tg)">×</b></span></t>
+                                                <input type="text" class="tp_ie_input tp_ie_taginput" t-att-value="state.invExpFilter.tagText" t-on-input="(ev) => this.ieSet({ tagText: ev.target.value })" t-on-keydown="(ev) => this.ieTagKey(ev)"/>
+                                            </div>
+                                        </t>
                                     </div>
                                 </div>
                                 <div class="tp_ie_col">
-                                    <div class="tp_ie_panel">
-                                        <div class="tp_ie_ph"><span>Options</span><span class="tp_ie_tools"><i>−</i><i>+</i></span></div>
-                                        <div class="tp_ie_lbl tp_ie_save">Save</div>
+                                    <div t-attf-class="tp_ie_panel {{ ieBoxCls('options') }}">
+                                        <div class="tp_ie_ph"><span class="tp_ie_pht"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="13" rx="2" fill="#f0962d"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" fill="none" stroke="#f0962d" stroke-width="2.2"/></svg>Options</span><span class="tp_ie_tools"><i t-on-click="() => this.ieToggleBox('options')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></i><i t-on-click="() => this.ieExpandBox('options')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></i></span></div>
+                                        <t t-if="!ieIsCollapsed('options')">
+                                            <label class="tp_ie_check tp_ie_save"><input type="checkbox" t-att-checked="state.invExpFilter.save" t-on-change="(ev) => this.ieSet({ save: ev.target.checked })"/>Save</label>
+                                            <input t-if="state.invExpFilter.save" type="text" class="tp_ie_input tp_ie_name" placeholder="Report name" t-att-value="state.invExpFilter.reportName" t-on-input="(ev) => this.ieSet({ reportName: ev.target.value })"/>
+                                            <button type="button" class="tp_ie_dl">Download</button>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <t t-if="state.activePage === 'report_order_exports' and state.invOrdFilter">
+                        <div class="tp_g_page tp_dsc_page tp_ie_page tp_ord_page">
+                            <h2 class="tp_ie_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>Export Order Reports</h2>
+                            <div class="tp_ord_actions tp_ie_panel">
+                                <div class="tp_ie_ph"><span class="tp_ie_pht"><svg viewBox="0 0 24 24" fill="none" stroke="#f0962d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>Actions</span><span class="tp_ie_tools"><i t-on-click="() => this.ieToggleBox('actions')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></i><i t-on-click="() => this.ieExpandBox('actions')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></i></span></div>
+                                <t t-if="!ieIsCollapsed('actions')">
+                                    <div class="tp_ord_row">
+                                        <label class="tp_ie_check"><input type="checkbox" t-att-checked="state.invOrdFilter.merge" t-on-change="(ev) => this.ieSetOrd({ merge: ev.target.checked })"/>Merge multiple transports into single row</label>
+                                        <label class="tp_ie_check"><input type="checkbox" t-att-checked="state.invOrdFilter.suggested" t-on-change="(ev) => this.ieSetOrd({ suggested: ev.target.checked })"/>Suggested Prices Check</label>
+                                        <label class="tp_ie_check"><input type="checkbox" t-att-checked="state.invOrdFilter.save" t-on-change="(ev) => this.ieSetOrd({ save: ev.target.checked })"/>Save</label>
+                                        <input t-if="state.invOrdFilter.save" type="text" class="tp_ie_input tp_ord_name" placeholder="Name" t-att-value="state.invOrdFilter.reportName" t-on-input="(ev) => this.ieSetOrd({ reportName: ev.target.value })"/>
                                         <button type="button" class="tp_ie_dl">Download</button>
+                                    </div>
+                                    <button type="button" class="tp_ord_colbtn" t-on-click="() => this.ieSetOrd({ colsOpen: !state.invOrdFilter.colsOpen })">Select output columns</button>
+                                    <div t-if="state.invOrdFilter.colsOpen" class="tp_ord_colsbar">
+                                        <span class="tp_ord_colcount"><t t-esc="ordColsOn()"/> of <t t-esc="ordColList.length"/> selected</span>
+                                        <button type="button" class="tp_ord_mini" t-on-click="() => this.ordSetAllCols(true)">Checked All</button>
+                                        <button type="button" class="tp_ord_mini tp_ord_mini_red" t-on-click="() => this.ordSetAllCols(false)">Uncheck All</button>
+                                    </div>
+                                    <div t-if="state.invOrdFilter.colsOpen" class="tp_ord_cols">
+                                        <t t-foreach="ordColList" t-as="cl" t-key="cl[0]"><label class="tp_ord_col"><input type="checkbox" t-att-checked="state.invOrdFilter.cols[cl[0]]" t-on-change="(ev) => this.ordToggleCol(cl[0], ev)"/><t t-esc="cl[1]"/></label></t>
+                                    </div>
+                                </t>
+                            </div>
+                            <div class="tp_ord_grid">
+                                <div class="tp_ie_col">
+                                    <div t-attf-class="tp_ie_panel tp_ie_dates {{ ieBoxCls('dates') }}">
+                                        <div class="tp_ie_ph"><span class="tp_ie_pht"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2" fill="none" stroke="#f0962d" stroke-width="2.2"/><rect x="3" y="4" width="18" height="5" rx="2" fill="#f0962d"/><rect x="7" y="12" width="3" height="3" fill="#f0962d"/><rect x="14" y="12" width="3" height="3" fill="#f0962d"/><rect x="7" y="17" width="3" height="2" fill="#f0962d"/></svg>Dates</span><span class="tp_ie_tools"><i t-on-click="() => this.ieToggleBox('dates')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></i><i t-on-click="() => this.ieExpandBox('dates')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></i></span></div>
+                                        <t t-if="!ieIsCollapsed('dates')">
+                                            <select class="tp_ie_input" t-on-change="(ev) => this.ieSetOrd({ period: ev.target.value })">
+                                                <option value="today" t-att-selected="state.invOrdFilter.period === 'today'">Today</option>
+                                                <option value="yesterday" t-att-selected="state.invOrdFilter.period === 'yesterday'">Yesterday</option>
+                                                <option value="tomorrow" t-att-selected="state.invOrdFilter.period === 'tomorrow'">Tomorrow</option>
+                                                <option value="past-7days" t-att-selected="state.invOrdFilter.period === 'past-7days'">Past 7 Days</option>
+                                                <option value="past-14days" t-att-selected="state.invOrdFilter.period === 'past-14days'">Past 14 Days</option>
+                                                <option value="past-30days" t-att-selected="state.invOrdFilter.period === 'past-30days'">Past 30 Days</option>
+                                                <option value="next-7days" t-att-selected="state.invOrdFilter.period === 'next-7days'">Next 7 days</option>
+                                                <option value="next-3days" t-att-selected="state.invOrdFilter.period === 'next-3days'">Next 3 days</option>
+                                                <option value="next-14days" t-att-selected="state.invOrdFilter.period === 'next-14days'">Next 14 days</option>
+                                                <option value="next-30days" t-att-selected="state.invOrdFilter.period === 'next-30days'">Next 30 Days</option>
+                                                <option value="last-month" t-att-selected="state.invOrdFilter.period === 'last-month'">Last Month (Nov)</option>
+                                                <option value="this-month" t-att-selected="state.invOrdFilter.period === 'this-month'">This Month (Dec)</option>
+                                                <option value="next-month" t-att-selected="state.invOrdFilter.period === 'next-month'">Next Month (Jan)</option>
+                                                <option value="this-year" t-att-selected="state.invOrdFilter.period === 'this-year'">This Year (2026)</option>
+                                                <option value="past-3months" t-att-selected="state.invOrdFilter.period === 'past-3months'">Past 3 Months</option>
+                                                <option value="past-6months" t-att-selected="state.invOrdFilter.period === 'past-6months'">Past 6 Months</option>
+                                                <option value="past-1year" t-att-selected="state.invOrdFilter.period === 'past-1year'">Past 1 Year</option>
+                                                <option value="next-3months" t-att-selected="state.invOrdFilter.period === 'next-3months'">Next 3 Months</option>
+                                                <option value="next-6months" t-att-selected="state.invOrdFilter.period === 'next-6months'">Next 6 Months</option>
+                                                <option value="next-1year" t-att-selected="state.invOrdFilter.period === 'next-1year'">Next 1 Year</option>
+                                                <option value="custom" t-att-selected="state.invOrdFilter.period === 'custom'">Custom range</option>
+                                            </select>
+                                            <t t-foreach="[['order_received_date','Order received Date'],['order_priced_date','Order priced Date'],['order_reserved_date','Order reserved Date'],['order_confirmed_date','Order confirmed Date'],['order_completed_date','Order completed Date'],['order_cancelled_date','Order cancelled Date'],['travel_date','Travel Date'],['travel_date_first','First Travel Date']]" t-as="dt" t-key="dt[0]">
+                                                <label class="tp_ie_radio"><input type="radio" name="ord_date" t-att-value="dt[0]" t-att-checked="state.invOrdFilter.dateType === dt[0]" t-on-change="() => this.ieSetOrd({ dateType: dt[0] })"/><t t-esc="dt[1]"/></label>
+                                            </t>
+                                            
+                                            <div class="tp_ie_lbl">Start Date</div>
+                                            <input type="text" class="tp_ie_input tp_ie_datein" readonly="readonly" t-att-value="state.invOrdFilter.start" t-on-click="() => this.ieOpenCal('start')"/>
+                                            <div t-if="state.invOrdFilter.calFor === 'start'" class="tp_ie_calwrap">
+                                              <div class="tp_ie_cal">
+                                                <div class="tp_ie_calh">
+                                                    <button type="button" class="tp_ie_calnav" t-on-click="() => this.ieShiftCal(-1)">«</button>
+                                                    <span class="tp_ie_caltitle"><t t-esc="ieCalTitle"/></span>
+                                                    <button type="button" class="tp_ie_calnav" t-on-click="() => this.ieShiftCal(1)">»</button>
+                                                </div>
+                                                <div class="tp_ie_calgrid">
+                                                    <t t-foreach="['Su','Mo','Tu','We','Th','Fr','Sa']" t-as="dw" t-key="dw"><span class="tp_ie_dow"><t t-esc="dw"/></span></t>
+                                                    <t t-foreach="ieCalCells" t-as="c" t-key="c.key"><button type="button" t-attf-class="tp_ie_day {{ c.out ? 'tp_ie_day_out' : '' }} {{ c.on ? 'tp_ie_day_on' : '' }}" t-on-click="() => this.iePickDay(c)"><t t-esc="c.day"/></button></t>
+                                                </div>
+                                            </div>
+                                            </div>
+                                            <div class="tp_ie_lbl">End Date</div>
+                                            <input type="text" class="tp_ie_input tp_ie_datein" readonly="readonly" t-att-value="state.invOrdFilter.end" t-on-click="() => this.ieOpenCal('end')"/>
+                                            <div t-if="state.invOrdFilter.calFor === 'end'" class="tp_ie_calwrap">
+                                              <div class="tp_ie_cal">
+                                                <div class="tp_ie_calh">
+                                                    <button type="button" class="tp_ie_calnav" t-on-click="() => this.ieShiftCal(-1)">«</button>
+                                                    <span class="tp_ie_caltitle"><t t-esc="ieCalTitle"/></span>
+                                                    <button type="button" class="tp_ie_calnav" t-on-click="() => this.ieShiftCal(1)">»</button>
+                                                </div>
+                                                <div class="tp_ie_calgrid">
+                                                    <t t-foreach="['Su','Mo','Tu','We','Th','Fr','Sa']" t-as="dw" t-key="dw"><span class="tp_ie_dow"><t t-esc="dw"/></span></t>
+                                                    <t t-foreach="ieCalCells" t-as="c" t-key="c.key"><button type="button" t-attf-class="tp_ie_day {{ c.out ? 'tp_ie_day_out' : '' }} {{ c.on ? 'tp_ie_day_on' : '' }}" t-on-click="() => this.iePickDay(c)"><t t-esc="c.day"/></button></t>
+                                                </div>
+                                            </div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                                <div class="tp_ie_col">
+                                    <div t-attf-class="tp_ie_panel {{ ieBoxCls('status') }}">
+                                        <div class="tp_ie_ph"><span class="tp_ie_pht"><svg viewBox="0 0 24 24"><path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h9.6a1.5 1.5 0 0 0 1.5-1.2L22 7H6" fill="none" stroke="#f0962d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="20.5" r="1.8" fill="#f0962d"/><circle cx="17.5" cy="20.5" r="1.8" fill="#f0962d"/></svg>Status</span><span class="tp_ie_tools"><i t-on-click="() => this.ieToggleBox('status')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></i><i t-on-click="() => this.ieExpandBox('status')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></i></span></div>
+                                        <t t-if="!ieIsCollapsed('status')">
+                                            <t t-foreach="[['unopened','Unopened'],['quote','Quote'],['reserved','Reserved'],['confirmed','Confirmed'],['completed','Completed'],['cancelled','Cancelled']]" t-as="st" t-key="st[0]">
+                                                <label class="tp_ie_check"><input type="checkbox" t-att-checked="state.invOrdFilter.statuses.includes(st[0])" t-on-change="(ev) => this.ordToggleList('statuses', st[0], ev)"/><t t-esc="st[1]"/></label>
+                                            </t>
+                                        </t>
+                                    </div>
+                                    <div t-attf-class="tp_ie_panel {{ ieBoxCls('tags') }}">
+                                        <div class="tp_ie_ph"><span class="tp_ie_pht"><svg viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" fill="#f0962d"/><circle cx="8" cy="8" r="1.8" fill="#fff"/></svg>Tags</span><span class="tp_ie_tools"><i t-on-click="() => this.ieToggleBox('tags')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></i><i t-on-click="() => this.ieExpandBox('tags')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></i></span></div>
+                                        <t t-if="!ieIsCollapsed('tags')">
+                                            <div class="tp_ie_tagrow"><label class="tp_ie_radio"><span>All Tags</span><input type="radio" name="ord_tag" value="all" t-att-checked="state.invOrdFilter.tagsType === 'all'" t-on-change="() => this.ieSetOrd({ tagsType: 'all' })"/></label><label class="tp_ie_radio"><span>Any Tags</span><input type="radio" name="ord_tag" value="any" t-att-checked="state.invOrdFilter.tagsType === 'any'" t-on-change="() => this.ieSetOrd({ tagsType: 'any' })"/></label></div>
+                                            <div class="tp_ie_chips">
+                                                <t t-foreach="state.invOrdFilter.tags" t-as="tg" t-key="tg"><span class="tp_ie_chip"><t t-esc="tg"/><b t-on-click="() => this.ieSetOrd({ tags: state.invOrdFilter.tags.filter(x => x !== tg) })">×</b></span></t>
+                                                <input type="text" class="tp_ie_input tp_ie_taginput" t-att-value="state.invOrdFilter.tagText" t-on-input="(ev) => this.ieSetOrd({ tagText: ev.target.value })" t-on-keydown="(ev) => this.ieTagKey(ev)"/>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                                <div class="tp_ie_col">
+                                    <div t-attf-class="tp_ie_panel {{ ieBoxCls('staff') }}">
+                                        <div class="tp_ie_ph"><span class="tp_ie_pht"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5" fill="#f0962d"/><path d="M3.5 21c0-4.4 3.8-7.5 8.5-7.5s8.5 3.1 8.5 7.5z" fill="#f0962d"/></svg>Staff</span><span class="tp_ie_tools"><i t-on-click="() => this.ieToggleBox('staff')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></i><i t-on-click="() => this.ieExpandBox('staff')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></i></span></div>
+                                        <t t-if="!ieIsCollapsed('staff')">
+                                            <label class="tp_ie_check"><input type="checkbox" t-att-checked="state.invOrdFilter.staffs.includes('1')" t-on-change="(ev) => this.ordToggleList('staffs', '1', ev)"/>Tanishka Gour .</label>
+                                        </t>
+                                    </div>
+                                </div>
+                                <div class="tp_ie_col">
+                                    <div t-attf-class="tp_ie_panel tp_ord_vehicles {{ ieBoxCls('vehicles') }}">
+                                        <div class="tp_ie_ph"><span class="tp_ie_pht"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="16" rx="3" fill="#f0962d"/><rect x="6.5" y="6" width="11" height="6" rx="1" fill="#fff"/><circle cx="8" cy="19.5" r="1.8" fill="#f0962d"/><circle cx="16" cy="19.5" r="1.8" fill="#f0962d"/></svg>Vehicle Types</span><span class="tp_ie_tools"><i t-on-click="() => this.ieToggleBox('vehicles')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></i><i t-on-click="() => this.ieExpandBox('vehicles')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></i></span></div>
+                                        <t t-if="!ieIsCollapsed('vehicles')">
+                                            <t t-foreach="[['1','Saloon car'],['2','Executive car'],['3','MPV / People carrier'],['4','Minibus'],['5','Coach']]" t-as="vt" t-key="vt[0]">
+                                                <label class="tp_ie_check"><input type="checkbox" t-att-checked="state.invOrdFilter.vehicles.includes(vt[0])" t-on-change="(ev) => this.ordToggleList('vehicles', vt[0], ev)"/><t t-esc="vt[1]"/></label>
+                                            </t>
+                                        </t>
                                     </div>
                                 </div>
                             </div>
@@ -6807,6 +6997,115 @@ QR-AAA-112,Bob Jones,3C</div>
                                         </t>
                                     </tbody>
                                 </table>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ═══════════ LEAD SOURCE & WEBSITE ═══════════ -->
+                    <t t-if="state.activePage === 'report_lead_source' and state.lsFilter">
+                        <div class="tp_li_page">
+                            <div class="tp_li_left">
+                                <h3 class="tp_li_title"><svg viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="#111827"/></svg>Lead Source<br/>&amp; Website</h3>
+                                <div class="tp_li_lbl">Range</div>
+                                <div class="tp_li_selcard"><select class="tp_li_select" t-on-change="(ev) => this.setLsWeeks(ev)">
+                                    <option value="4" t-att-selected="state.lsFilter.weeks === 4">Last 4 weeks</option>
+                                    <option value="12" t-att-selected="state.lsFilter.weeks === 12">Last 12 weeks</option>
+                                    <option value="26" t-att-selected="state.lsFilter.weeks === 26">Last 26 weeks</option>
+                                    <option value="52" t-att-selected="state.lsFilter.weeks === 52">Last 52 weeks</option>
+                                </select></div>
+                                <div class="tp_li_tile">
+                                    <div class="tp_li_wd">
+                                        <div class="tp_li_wd_lbl">Website diversity</div>
+                                        <div class="tp_li_wd_num"><span>0</span><small>referrer domains</small></div>
+                                        <div class="tp_li_wd_sub">Top channel share: <strong><t t-esc="lsPct(lsShare)"/></strong></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tp_li_right">
+                                <div class="tp_li_well">
+                                    <h4 class="tp_li_h4">Weekly revenue</h4>
+                                    <div class="tp_li_chartwrap" t-on-mousemove="(ev) => this.lsHoverAt(ev)" t-on-mouseleave="() => this.lsHoverOut()"><svg class="tp_li_chart" viewBox="0 0 763 381">
+                                        <t t-foreach="lsChart.ticks" t-as="tk" t-key="tk.k">
+                                            <line x1="40" x2="752" t-att-y1="tk.y" t-att-y2="tk.y" stroke="#e5e7eb" stroke-width="1"/>
+                                            <text x="32" t-att-y="tk.y + 4" text-anchor="end" font-size="12" fill="#6b7280"><t t-esc="tk.label"/></text>
+                                        </t>
+                                        <line x1="40" x2="752" t-att-y1="lsChart.B" t-att-y2="lsChart.B" stroke="#9ca3af" stroke-width="1"/>
+                                        <polygon t-att-points="lsChart.area" fill="rgba(54,162,235,0.15)"/>
+                                        <polyline t-att-points="lsChart.line" fill="none" stroke="#36a2eb" stroke-width="2"/>
+                                        <t t-foreach="lsChart.xy" t-as="p" t-key="p.k">
+                                            <text t-att-x="p.x" y="366" text-anchor="middle" font-size="12" fill="#6b7280"><t t-esc="p.label"/></text>
+                                        </t>
+                                    <t t-if="lsTip"><circle t-att-cx="lsTip.x" t-att-cy="lsTip.y" r="4" fill="#36a2eb" stroke="#fff" stroke-width="2"/></t></svg><div t-if="lsTip" t-attf-class="tp_li_tip {{ lsTip.cls }}" t-att-style="'left:' + lsTip.x + 'px;top:' + lsTip.y + 'px'"><div class="tp_li_tip_t"><t t-esc="lsTip.label"/></div><div class="tp_li_tip_r"><span class="tp_li_tip_sw"></span>Revenue: <t t-esc="lsTip.value"/></div></div></div>
+                                </div>
+                                <div class="tp_li_well">
+                                    <h4 class="tp_li_h4">Channels</h4>
+                                    <table class="tp_li_table">
+                                        <thead><tr><th>Channel</th><th class="r">Enquiries</th><th class="r">Bookings</th><th class="r">Conv %</th><th class="r">Revenue</th><th class="r">Cost</th><th class="r">Margin</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="lsChannels" t-as="c" t-key="c.channel"><tr><td><t t-esc="c.channel"/></td><td class="r"><t t-esc="c.enquiries"/></td><td class="r"><t t-esc="c.bookings"/></td><td class="r"><t t-esc="lsPct(c.conv)"/></td><td class="r"><t t-esc="lsMoney(c.revenue)"/></td><td class="r"><t t-esc="lsMoney(c.cost)"/></td><td class="r"><t t-esc="lsMoney(c.margin)"/></td></tr></t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="tp_li_well">
+                                    <h4 class="tp_li_h4">Revenue by company</h4>
+                                    <table class="tp_li_table">
+                                        <thead><tr><th>Company</th><th class="r">Revenue</th></tr></thead>
+                                        <tbody><tr><td><t t-esc="state.lsCompany"/></td><td class="r"><t t-esc="lsMoney(lsCompanyTotal)"/></td></tr></tbody>
+                                        <tfoot><tr><th>Total</th><th class="r"><t t-esc="lsMoney(lsCompanyTotal)"/></th></tr></tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <!-- ═══════════ REGIONAL INSIGHTS ═══════════ -->
+                    <t t-if="state.activePage === 'report_regional_insights' and state.riFilter">
+                        <div class="tp_ri_page">
+                            <div class="tp_ri_left">
+                                <h3 class="tp_ri_title"><svg viewBox="0 0 24 24"><path fill="#111827" d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3" fill="#f5f5f5"/></svg>Regional Performance</h3>
+                                <div class="tp_ri_lbl">Range</div>
+                                <select class="tp_ri_select" t-on-change="(ev) => this.setRiWeeks(ev)">
+                                    <option value="4" t-att-selected="state.riFilter.weeks === 4">Last 4 weeks</option>
+                                    <option value="12" t-att-selected="state.riFilter.weeks === 12">Last 12 weeks</option>
+                                    <option value="26" t-att-selected="state.riFilter.weeks === 26">Last 26 weeks</option>
+                                    <option value="52" t-att-selected="state.riFilter.weeks === 52">Last 52 weeks</option>
+                                </select>
+                                <button type="button" class="tp_ri_btn" t-on-click="() => this.setPage('report_regional')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>Manage regions</button>
+                            </div>
+                            <div class="tp_ri_right">
+                                <div t-if="!riHasRegions" class="tp_ri_alert"><svg viewBox="0 0 24 24" fill="none" stroke="#155e75" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>No regions have been defined yet. This report groups orders into the geographic regions you set up on the Regional report page. <a href="javascript:;" class="tp_ri_alink" t-on-click="() => this.setPage('report_regional')">Add your first region</a></div>
+                                <div class="tp_ri_well">
+                                    <svg class="tp_ri_chart" viewBox="0 0 775 387">
+                                        <t t-foreach="riChart.ticks" t-as="tk" t-key="tk.k">
+                                            <line x1="40" x2="765" t-att-y1="tk.y" t-att-y2="tk.y" stroke="#e5e7eb" stroke-width="1"/>
+                                            <text x="32" t-att-y="tk.y + 4" text-anchor="end" font-size="12" fill="#6b7280"><t t-esc="tk.label"/></text>
+                                        </t>
+                                        <line x1="40" x2="765" t-att-y1="riChart.B" t-att-y2="riChart.B" stroke="#9ca3af" stroke-width="1"/><polyline t-att-points="riChart.path" fill="none" stroke="#5b8def" stroke-width="2"/>
+                                        <t t-foreach="riChart.pts" t-as="p" t-key="p.k">
+                                            <circle t-att-cx="p.x" t-att-cy="p.y" r="4" fill="#5b8def"/>
+                                            <text t-att-x="p.x" y="352" text-anchor="middle" font-size="12" fill="#6b7280"><t t-esc="p.label"/></text>
+                                        </t>
+                                    </svg>
+                                </div>
+                                <div class="tp_ri_tables">
+                                    <div class="tp_ri_tcol1">
+                                        <h4 class="tp_ri_h4">Regions</h4>
+                                        <table class="tp_ri_table">
+                                            <thead><tr><th>Region</th><th class="r">Orders</th><th class="r">Revenue</th><th class="r">Cost</th><th class="r">Margin</th><th class="r">Margin %</th></tr></thead>
+                                            <tbody>
+                                                <t t-foreach="riRegions" t-as="r" t-key="r.region"><tr><td><t t-esc="r.region"/></td><td class="r"><t t-esc="r.orders"/></td><td class="r"><t t-esc="riMoney(r.revenue)"/></td><td class="r"><t t-esc="riMoney(r.cost)"/></td><td class="r"><t t-esc="riMoney(r.margin)"/></td><td class="r"><t t-esc="riPct(r.gm)"/></td></tr></t>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="tp_ri_tcol2">
+                                        <h4 class="tp_ri_h4">Revenue by vehicle size</h4>
+                                        <table class="tp_ri_table">
+                                            <thead><tr><th>Vehicle size</th><th class="r">Orders</th><th class="r">Revenue</th></tr></thead>
+                                            <tbody>
+                                                <t t-foreach="riVehicles" t-as="v" t-key="v.name"><tr><td><t t-esc="v.name"/></td><td class="r"><t t-esc="v.orders"/></td><td class="r"><t t-esc="riMoney(v.revenue)"/></td></tr></t>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </t>
