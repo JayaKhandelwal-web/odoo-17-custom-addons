@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="followup_stage_set_price" model="transporters.followup.stage">
+            <field name="name">Set Price</field>
+            <field name="sequence">10</field>
+            <field name="status_unopened">True</field>
+            <field name="status_quote">True</field>
+            <field name="status_priced">True</field>
+            <field name="price_filter">none</field>
+        </record>
+        <record id="followup_stage_sent_price" model="transporters.followup.stage">
+            <field name="name">Sent Price</field>
+            <field name="sequence">20</field>
+            <field name="status_quote">True</field>
+            <field name="status_priced">True</field>
+            <field name="price_filter">has</field>
+        </record>
+        <record id="followup_stage_3_days" model="transporters.followup.stage">
+            <field name="name">3 Days Follow-up</field>
+            <field name="sequence">30</field>
+            <field name="status_unopened">True</field>
+            <field name="status_quote">True</field>
+            <field name="status_priced">True</field>
+            <field name="received_op">at_least</field>
+            <field name="received_value">3</field>
+        </record>
+        <record id="followup_stage_7_days" model="transporters.followup.stage">
+            <field name="name">7 Days Follow-up</field>
+            <field name="sequence">40</field>
+            <field name="status_unopened">True</field>
+            <field name="status_quote">True</field>
+            <field name="status_priced">True</field>
+            <field name="received_op">at_least</field>
+            <field name="received_value">7</field>
+        </record>
+        <record id="followup_stage_balance_due" model="transporters.followup.stage">
+            <field name="name">Balance Payment Due</field>
+            <field name="sequence">50</field>
+            <field name="balance_filter">has</field>
+            <field name="travel_op">within</field>
+            <field name="travel_value">7</field>
+        </record>
+        <record id="followup_stage_driver_details" model="transporters.followup.stage">
+            <field name="name">Driver Details Sent</field>
+            <field name="sequence">60</field>
+            <field name="driver_filter">yes</field>
+            <field name="driver_sent_filter">yes</field>
+        </record>
+    </data>
+</odoo>
