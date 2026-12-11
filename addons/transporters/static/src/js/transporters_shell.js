@@ -673,8 +673,10 @@ export class TransportersShell extends Component {
 
     // Top-level click: a link-style group (Scheduled Emails) opens its page, others expand/collapse.
     clickSettingsGroup(g) {
-        if (g.link) this.setSettingsSection(g.name, g.name);
-        else this.toggleSettingsGroup(g.name);
+        if (g.link) { this.setSettingsSection(g.name, g.name); return; }
+        // Accordion: opening one group closes the others (as on the live site); clicking the open group closes it.
+        const cur = this.state.settingsOpenGroups || {};
+        this.state.settingsOpenGroups = cur[g.name] ? { ...cur, [g.name]: false } : { [g.name]: true };
     }
 
     settingsIcon(name) { return markup(settingsIconSvg(name)); }

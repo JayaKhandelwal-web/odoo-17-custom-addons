@@ -7149,7 +7149,7 @@ QR-AAA-112,Bob Jones,3C</div>
                             </aside>
                             <main class="tp_set_main">
                                 <t t-if="state.settingsSection === 'Company Details'">
-                                    <h2 class="tp_set_title">Company Details</h2>
+                                    <h2 class="tp_set_title"><span class="tp_set_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2" width="18" height="20" rx="2.5" fill="#f0962d"/><rect x="6" y="5" width="12" height="5" rx="1" fill="#fff"/><rect x="6" y="12" width="3" height="3" fill="#fff"/><rect x="10.5" y="12" width="3" height="3" fill="#fff"/><rect x="15" y="12" width="3" height="3" fill="#fff"/><rect x="6" y="17" width="3" height="3" fill="#fff"/><rect x="10.5" y="17" width="3" height="3" fill="#fff"/><rect x="15" y="17" width="3" height="3" fill="#fff"/></svg></span>Company Details</h2>
                                     <div class="tp_set_cd">
                                         <div class="tp_set_cd_cols">
                                             <div class="tp_set_cd_left">
