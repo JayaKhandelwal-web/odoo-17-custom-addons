@@ -5944,7 +5944,7 @@ body.tp_shell_active .o_mobile_menu_toggle {
     justify-content: space-between;
     margin-bottom: 14px;
 }
-the sidebar is already dark by default. ──────────── */
+/* the sidebar is already dark by default. ──────────── */
 .tp_app.tp_theme_dark .tp_main { background: #0f172a; }
 .tp_app.tp_theme_dark .tp_tile,
 .tp_app.tp_theme_dark .tp_table_card,
@@ -6061,7 +6061,7 @@ the sidebar is already dark by default. ──────────── */
 .tp_cust_page .tp_cust_act_wrap { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
 /* Edit customer header: avatar + name, and footer Delete button */
 .tp_cn_title_row { display: flex; align-items: center; gap: 10px; }
-table has lines between columns and rows (matches reference) */
+/* table has lines between columns and rows (matches reference) */
 .tp_cust_page .tp_cust_card,
 .tp_cust_page .tp_cust_adv,
 .tp_cust_page .tp_cust_outer,
@@ -6079,7 +6079,7 @@ table has lines between columns and rows (matches reference) */
 .tp_cust_page .tp_cust_table td { border: 1px solid #d1d5db; }
 /* Customers table: fixed column widths so the header row below the scrollbar lines up with the body */
 .tp_cust_page .tp_cust_fixed { table-layout: fixed; width: max(100%, 1500px); }
-vertical lines only in the repeated header row at the bottom */
+/* vertical lines only in the repeated header row at the bottom */
 .tp_cust_page .tp_cust_table th,
 .tp_cust_page .tp_cust_table td { border-left: 0; border-right: 0; }
 /* Create/Edit customer footer: white strip, full-width line (matches header), solid red Delete with white text */
@@ -6118,7 +6118,7 @@ vertical lines only in the repeated header row at the bottom */
     border: 1px solid #f0962d; border-radius: 3px; background: #fff;
     display: inline-grid; place-content: center; cursor: pointer;
 }
-headers unchanged) ── */
+/* headers unchanged) ── */
 #transporters_app_root .tp_dv_table tbody td,
 #transporters_app_root .tp_cust_table tbody td { text-align: center; }
 /* ── Company Vehicles page (matches annapurnatrave8 /vehicles) ── */
@@ -6183,7 +6183,7 @@ headers unchanged) ── */
 .tp_vl_head { border-bottom:1px solid #d1d5db; }
 /* View List: column dividers and reference column widths */
 .tp_vl_table { table-layout:fixed; }
-only the table keeps its border */
+/* only the table keeps its border */
 .tp_vl_body { margin:0; padding:15px; border:0; border-radius:0; background:transparent; }
 /* View List: horizontal line above the column headers */
 .tp_vl_table thead tr:first-child th { border-top:1px solid #d1d5db; }
@@ -6205,7 +6205,7 @@ only the table keeps its border */
 .tp_vl_fav { flex-direction:column; align-items:flex-end; gap:8px; }
 /* Job Calendar View: filter dropdowns show a dropdown arrow, as in the reference */
 .tp_jc_select { appearance:none; -webkit-appearance:none; padding:0 22px 0 6px; border:1px solid #767676; border-radius:3px; background-color:#fff; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23374151' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 7px center; background-size:10px 6px; cursor:pointer; }
-the calendar sits above the page backdrop */
+/* the calendar sits above the page backdrop */
 .tp_jc_date { position:relative; }
 /* Job Calendar View: week and day time grid, as in the reference */
 .tp_jc_tg { width:100%; border-collapse:collapse; table-layout:fixed; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
@@ -6239,7 +6239,7 @@ the calendar sits above the page backdrop */
 .tp_ops_page_tv { position:fixed; inset:0; z-index:900; overflow:auto; min-height:100vh; }
 /* Ops Dashboard TV mode: cover the whole screen, including the shell's top bar */
 .tp_ops_page_tv { z-index:99999 !important; top:0 !important; left:0 !important; right:0 !important; bottom:0 !important; width:auto; height:auto; }
-click it to pick another day */
+/* click it to pick another day */
 .tp_ops_datewrap { position:relative; display:inline-block; }
 /* Orders list: match the reference toolbar and footer */
 .tp_orders_toolbar .tp_fav_searches { margin-left:auto; font-weight:600; color:#111827; }
@@ -6279,11 +6279,11 @@ click it to pick another day */
 .tp_repeats_box .tp_table_scroll, .tp_repeats_box .tp_table_inner { margin:0; }
 /* Followups controls: "Show [25] entries" on the left and "Search: [box]" on the right, on one row. */
 .tp_fu_box .tp_table_controls.tp_fu_controls { background:transparent; border:0; box-shadow:none; padding:14px 16px; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:12px; }
-the table uses the same two-box layout as Repeats with a Bulk Send button that is faded until a row is ticked. */
+/* the table uses the same two-box layout as Repeats with a Bulk Send button that is faded until a row is ticked. */
 .tp_fu_top { display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:16px; margin:0 0 14px; padding:12px 20px; background:#fefefc; border-bottom:1px solid #d1d5db; }
 /* Bulk Send sits at the right end of the top bar, as on the reference. */
 .tp_fu_top_right .tp_fu_bulk { margin-left:auto; }
-header and footer lines match. */
+/* header and footer lines match. */
 .tp_fu_box { background:transparent; border:0; border-radius:0; padding:0; }
 /* The repeated column-heading row under the rows is not shown on the Followups page, as on the reference. */
 .tp_fu_table tfoot { display:none; }
@@ -6329,9 +6329,9 @@ header and footer lines match. */
 .tp_at_locs:has(.tp_at_editbar) > .tp_at_loc:not(:has(.tp_at_editbar)) { opacity:0.4; pointer-events:none; }
 /* Date picker: the header opens month, year and decade views, as on the reference */
 .tp_jsx_cal_link { color:inherit; text-decoration:none; cursor:pointer; padding:0 3px; border-radius:4px; }
-overflow is visible only when open so the pickers are not clipped. */
+/* overflow is visible only when open so the pickers are not clipped. */
 .tp_shutter { max-height:0; opacity:0; overflow:hidden; transition:max-height .45s cubic-bezier(.4,0,.2,1), opacity .3s ease, transform .45s cubic-bezier(.4,0,.2,1); transform:translateY(-8px); }
-both labels wrap to two lines so the inputs line up. */
+/* both labels wrap to two lines so the inputs line up. */
 .tp_at_row_ret { grid-template-columns:1fr 1fr; align-items:start; }
 /* Editable DISTANCE / DURATION: the input fills the grey box and takes the orange focus outline. */
 .tp_at_money input.tp_at_ro { flex:1 1 auto; min-width:0; border:0; outline:none; background:transparent; font:inherit; color:#111827; padding:0 10px; height:100%; box-sizing:border-box; }
@@ -6389,7 +6389,7 @@ both labels wrap to two lines so the inputs line up. */
 .tp_sum_card_head:has(+ .tp_ps_showing) { border-bottom:1px solid #d1d5db; padding-bottom:12px; margin-bottom:0; }
 /* Summary card headings: bigger and bold. */
 .tp_sum_card_head { font:700 19px/24px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
-the note stays at the right. */
+/* the note stays at the right. */
 .tp_sum_card_head { justify-content:flex-start; }
 /* Top Vehicle Types and Top Journey Types tables, as on the reference: entries line, column lines, sort arrow on ENQUIRY. */
 .tp_vj_showing { text-align:left; padding:12px 16px; font:500 11px/15px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:.5px; text-transform:uppercase; color:#6b7280; border-bottom:1px solid #d1d5db; }
@@ -6407,7 +6407,7 @@ the note stays at the right. */
 .tp_mg_title svg { color:#16a34a; }
 /* Margin filters, as on the reference: a grid of labelled fields inside one box. */
 .tp_mg_filters { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:18px 22px; padding:20px 22px; background:#fefefc; border:1px solid #d1d5db; border-radius:8px; }
-clicking opens the pickers. */
+/* clicking opens the pickers. */
 .tp_mg_f:has(.tp_mg_range) { position:relative; }
 /* Margin date-range menu, as on the reference: presets, a blue selected item, Apply in green and Cancel. */
 .tp_mg_range_pop { min-width:260px; gap:6px; padding:12px; }
@@ -6415,7 +6415,7 @@ clicking opens the pickers. */
 .tp_mg_f select { -webkit-appearance:none; appearance:none; padding-right:34px; background-color:#fefefc; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; background-size:14px 14px; cursor:pointer; }
 /* Margin date range: presets on the left and, for Custom Range, a two-month calendar on the right. */
 .tp_mg_range_pop { flex-direction:row; gap:0; padding:0; min-width:0; }
-Apply darkens on hover. */
+/* Apply darkens on hover. */
 .tp_mg_preset { height:auto; min-height:30px; padding:3px 12px; border-radius:4px; background:#f5f5f5; color:#0088cc; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
 /* Margin KPI tiles, as on the reference: label with a light icon at the right, coloured values, and the Summary-style hover lift and shadow. */
 .tp_mg_kpi { min-height:128px; padding:16px 18px; transition:box-shadow .2s ease, transform .2s ease; gap:6px; border:1px solid #d1d5db; box-shadow:0 1px 2px rgba(0,0,0,0.04); }
@@ -6431,7 +6431,7 @@ Apply darkens on hover. */
 .tp_mg_row2 .tp_mg_card_head { padding:12px 14px; gap:8px; }
 /* Margin revenue chart fills its card: no empty space under the chart. */
 .tp_mg_row2 > .tp_mg_card { min-height:0; }
-the note stays at the right. */
+/* the note stays at the right. */
 .tp_mg_card_head { justify-content:flex-start; }
 /* Margin chart boxes are taller. */
 .tp_mg_row2 > .tp_mg_card:first-child .tp_mg_svgwrap svg { min-height:470px; }
@@ -6445,7 +6445,7 @@ the note stays at the right. */
 .tp_mg_table th:first-child, .tp_mg_table td:first-child { width:56px; padding-left:16px; padding-right:8px; }
 /* Group Breakdown search box: wider, taller, white with a grey border. */
 .tp_mg_search input { width:280px; height:40px; padding:0 14px; border:1px solid #d1d5db; border-radius:8px; background:#ffffff; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; box-sizing:border-box; }
-the Group Breakdown search box takes the table's cream tone. */
+/* the Group Breakdown search box takes the table's cream tone. */
 .tp_mg_card_head b { font:700 15px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
 /* Group Breakdown detail, opened inline under the clicked row (as on the reference). */
 .tp_mg_plus { transition:transform .15s ease, background .15s ease; }
@@ -6467,7 +6467,7 @@ the Group Breakdown search box takes the table's cream tone. */
 .tp_cp_snap { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px; align-items:start; width:100%; max-width:100%; box-sizing:border-box; margin-bottom:22px; }
 /* Keep tooltips inside their card: flip to the left of the cursor near the right edge. */
 .tp_cp_tip { max-width:calc(100% - 24px); white-space:nowrap; }
-every column stays readable, the card scrolls sideways if needed. */
+/* every column stays readable, the card scrolls sideways if needed. */
 .tp_cp_tbl_wrap > .tp_mg_ex_table { table-layout:auto; width:auto; min-width:100%; }
 /* ── Reports > Conversion Rates ── */
 .tp_conv_page { display:flex; flex-direction:column; gap:14px; font:400 14px/19px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
@@ -6485,7 +6485,7 @@ every column stays readable, the card scrolls sideways if needed. */
 .tp_vol_head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
 /* Volume & Passengers header: title icon and export buttons with document icons (as on the reference). */
 .tp_vol_title_ico { width:30px; height:30px; margin-right:10px; vertical-align:-6px; }
-row 2: status, staff, vehicle). */
+/* row 2: status, staff, vehicle). */
 .tp_vol_filters { grid-template-columns:repeat(6, minmax(0,1fr)); }
 /* Chart header and clickable bars */
 .tp_vol_sub { margin-left:0 !important; font:400 14px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
@@ -6495,7 +6495,7 @@ row 2: status, staff, vehicle). */
 .tp_vol_dd { position:relative; }
 /* Status box: selected items show as removable chips inside the box, with a clear x at the top right. */
 .tp_vol_dd_multi { position:relative; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:6px; height:auto; min-height:40px; padding:6px 30px 6px 8px; align-content:flex-start; }
-sortable column icons. */
+/* sortable column icons. */
 .tp_vol_mb_head { display:flex; align-items:center; justify-content:flex-start; }
 /* Monthly Breakdown table: grid lines on the heading top and bottom and between every column, as on the reference. */
 .tp_vol_mb_head + .tp_sum_table { border-collapse:collapse; border-top:1px solid #d1d5db; }
@@ -6532,7 +6532,7 @@ sortable column icons. */
 .tp_vol_filters.tp_g_filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:18px 24px; grid-template-columns:none; }
 /* Order Graphs filters: keep all five controls on one row, as in the reference. */
 .tp_vol_filters.tp_g_filters { flex-wrap:nowrap; align-items:flex-end; gap:14px 18px; }
-scroll instead. */
+/* scroll instead. */
 .tp_vol_filters.tp_g_filters { overflow-x:auto; }
 /* Fit the whole row inside the reference width (~1100px) without scrolling. */
 .tp_vol_filters.tp_g_filters .tp_g_date { width:220px; }
@@ -6540,7 +6540,7 @@ scroll instead. */
 .tp_vol_filters.tp_g_filters { overflow:visible; flex-wrap:nowrap; gap:12px; }
 /* Order Graphs: four equal tiles spanning the full width of the filter box. */
 .tp_vol_tiles.tp_g_tiles { grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; width:100%; }
-tiles use the Summary hover. */
+/* tiles use the Summary hover. */
 .tp_vol_filters.tp_g_filters .tp_g_statuses { flex:0 0 auto; min-width:0; }
 /* Order Graphs: Pipeline Over Time header — text on the right, divider line below. */
 .tp_g_chart_head { justify-content:space-between; border-bottom:1px solid #d1d5db; padding-bottom:10px; margin-bottom:12px; }
@@ -6582,7 +6582,6 @@ tiles use the Summary hover. */
 .tp_rg_comp { display:block; width:100%; height:auto; }
 /* Traffic Source report (matches the live Traffic Source Reports page) */
 .tp_ts_help { margin:6px 0 14px; font-size:12px; color:#6b7280; }
-the report filter row needs a flex row so fields do not overlap */
 .tp_vol_filters.tp_g_filters.tp_ts_filters { display:flex; flex-wrap:wrap; grid-template-columns:none; align-items:flex-end; gap:18px; }
 /* ── Settings page (matches the Transporters settings layout) ── */
 .tp_app_settings_full { position:fixed; inset:0; z-index:1040; background:#f5f7fa; overflow:auto; }
