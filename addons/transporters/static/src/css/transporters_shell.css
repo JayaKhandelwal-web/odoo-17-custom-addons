@@ -6584,8 +6584,9 @@ body.tp_shell_active .o_mobile_menu_toggle {
 .tp_ts_help { margin:6px 0 14px; font-size:12px; color:#6b7280; }
 .tp_vol_filters.tp_g_filters.tp_ts_filters { display:flex; flex-wrap:wrap; grid-template-columns:none; align-items:flex-end; gap:18px; }
 /* ── Settings page (matches the Transporters settings layout) ── */
-.tp_app_settings_full { position:fixed; inset:0; z-index:1040; background:#f5f7fa; overflow:auto; }
-.tp_app_settings_full .tp_sidebar, .tp_app_settings_full .tp_topbar { display:none; }
+.tp_app_settings_full { position:relative; inset:auto; z-index:auto; background:#f5f7fa; }
+.tp_app_settings_full .tp_sidebar { display:none; }
+.tp_app_settings_full .tp_topbar { display:flex; }
 .tp_app_settings_full .tp_main { position:static; width:100%; height:100%; margin:0; padding:0; }
 .tp_app_settings_full .tp_set_wrap { min-height:100vh; padding:16px; box-sizing:border-box; gap:16px; }
 .tp_app_settings_full .tp_set_nav { position:sticky; top:16px; align-self:flex-start; height:calc(100vh - 32px); overflow:auto; }
@@ -6842,3 +6843,6 @@ textarea.tp_set_input { min-height:80px; resize:vertical; }
 
 /* Settings page dropdowns: dark chevron on the right, matching the live page */
 .tp_set_main select { -webkit-appearance:none; -moz-appearance:none; appearance:none; padding-right:36px; background-color:#fff; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:12px 8px; }
+/* Company logo preview: bordered frame, image centred in a white inner box, orange Browse button (matches live) */
+.tp_set_cd .tp_set_logo_frame { border:1px solid #d6d9e0; border-radius:8px; padding:8px; background:#fafaf7; min-height:190px; display:flex; align-items:center; justify-content:center; margin-bottom:12px; box-sizing:border-box; }
+.tp_set_cd .tp_set_logo_frame img { display:block; max-width:100%; max-height:170px; width:auto; height:auto; padding:6px; background:#fff; border:1px solid #d6d9e0; border-radius:2px; box-shadow:0 1px 2px rgba(0,0,0,.08); box-sizing:border-box; }

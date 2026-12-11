@@ -7190,7 +7190,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                         <div class="tp_set_cd_body">
                                                             <div class="tp_set_fg">
                                                                 <label class="tp_set_label">Company logo</label>
-                                                                <img t-if="state.company.logo" class="tp_set_logo" t-att-src="'data:image/png;base64,' + state.company.logo" alt="Company logo"/>
+                                                                <div class="tp_set_logo_frame"><img t-if="state.company.logo" class="tp_set_logo" t-att-src="'data:image/png;base64,' + state.company.logo" alt="Company logo"/></div>
                                                                 <label class="tp_set_browse">Browse …
                                                                     <input type="file" accept="image/*" class="tp_set_file" t-on-change="(ev) => this.onCompanyLogoChange(ev)"/>
                                                                 </label>
