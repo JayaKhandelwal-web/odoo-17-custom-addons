@@ -7127,22 +7127,22 @@ QR-AAA-112,Bob Jones,3C</div>
                                 <t t-foreach="settingsNav" t-as="g" t-key="g.name">
                                     <div class="tp_set_group">
                                         <div t-attf-class="tp_set_group_head {{ (g.link ? state.settingsActiveKey === g.linkKey : g.open) ? 'tp_set_group_open' : '' }} {{ g.link ? 'tp_set_group_is_link' : '' }}" t-on-click="() => this.clickSettingsGroup(g)"><span class="tp_set_gi" t-out="g.icon"/><t t-esc="g.name"/></div>
-                                        <t t-if="g.open and !g.link">
-                                          <div class="tp_set_group_items">
+                                        <t t-if="!g.link">
+                                          <div t-attf-class="tp_set_anim {{ g.open ? 'tp_set_anim_open' : '' }}"><div class="tp_set_anim_inner"><div class="tp_set_group_items">
                                             <t t-foreach="g.entries" t-as="e" t-key="e.key">
                                                 <t t-if="e.isSub">
                                                     <div t-attf-class="tp_set_sub_head {{ e.open ? 'tp_set_sub_open' : '' }}" t-on-click="() => this.toggleSettingsGroup(e.key)"><t t-esc="e.label"/></div>
-                                                    <div t-if="e.open" class="tp_set_sub_list">
+                                                    <div t-attf-class="tp_set_anim tp_set_sub_anim {{ e.open ? 'tp_set_anim_open' : '' }}"><div class="tp_set_anim_inner"><div class="tp_set_sub_list">
                                                         <t t-foreach="e.subs" t-as="s" t-key="s.key">
                                                             <button type="button" t-attf-class="tp_set_item tp_set_item_sub {{ state.settingsActiveKey === s.key ? 'tp_set_item_active' : '' }}" t-on-click="() => this.setSettingsSection(s.label, s.group)"><t t-esc="s.label"/></button>
                                                         </t>
-                                                    </div>
+                                                    </div></div></div>
                                                 </t>
                                                 <t t-else="">
                                                     <button type="button" t-attf-class="tp_set_item {{ state.settingsActiveKey === e.key ? 'tp_set_item_active' : '' }}" t-on-click="() => this.setSettingsSection(e.label, e.group)"><t t-esc="e.label"/></button>
                                                 </t>
                                             </t>
-                                          </div>
+                                          </div></div></div>
                                         </t>
                                     </div>
                                 </t>
