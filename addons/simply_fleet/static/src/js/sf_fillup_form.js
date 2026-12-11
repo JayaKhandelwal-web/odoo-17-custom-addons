@@ -396,25 +396,6 @@ class SfFillupFormView extends Component {
                             </div>
                         </t>
 
-                        <div class="sf-form-field sf-mob-fuelbrand-field">
-                            <label class="sf-form-label">Fuel Brand</label>
-                            <t t-if="isMobileView">
-                                <textarea class="sf-form-input sf-autogrow-input" rows="1" t-ref="fuelBrandField" placeholder="Fuel Brand" t-on-input="(ev) => this.onField('fuel_brand', ev.target.value)"><t t-esc="state.form.fuel_brand"/></textarea>
-                            </t>
-                            <t t-else="">
-                                <input class="sf-form-input" type="text" placeholder="Fuel Brand" t-att-value="state.form.fuel_brand" t-on-input="(ev) => this.onField('fuel_brand', ev.target.value)"/>
-                            </t>
-                        </div>
-                        <div class="sf-form-field sf-mob-fillingstation-field">
-                            <label class="sf-form-label">Filling Station</label>
-                            <t t-if="isMobileView">
-                                <textarea class="sf-form-input sf-autogrow-input" rows="1" t-ref="fillingStationField" placeholder="Filling Station" t-on-input="(ev) => this.onField('filling_station', ev.target.value)"><t t-esc="state.form.filling_station"/></textarea>
-                            </t>
-                            <t t-else="">
-                                <input class="sf-form-input" type="text" placeholder="Filling Station" t-att-value="state.form.filling_station" t-on-input="(ev) => this.onField('filling_station', ev.target.value)"/>
-                            </t>
-                        </div>
-
                         <div class="sf-form-field sf-desktop-only">
                             <label class="sf-form-label">Transaction Type</label>
                             <select class="sf-form-select" t-on-change="(ev) => this.onField('transaction_type_id', ev.target.value)">
