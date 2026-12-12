@@ -6950,7 +6950,7 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_cp_input:focus { outline:none; border-color:#f08a24; box-shadow:0 0 0 2px rgba(240,138,36,.2); }
 .tp_cp_table { width:100%; border-collapse:collapse; font-size:13px; background:#fafaf7; }
 .tp_cp_table th { text-align:left; padding:12px 20px; font-size:12px; font-weight:500; color:#374151; text-transform:uppercase; letter-spacing:.04em; background:#fafaf7; border-top:1px solid #e5e7eb; border-bottom:1px solid #e5e7eb; }
-.tp_cp_table td { padding:12px 20px; border-bottom:1px solid #e5e7eb; color:#111827; vertical-align:middle; background:#fafaf7; }
+.tp_cp_table td { padding:12px 20px; border-bottom:1px solid #e5e7eb; color:#111827; vertical-align:middle; background:#fff; }
 .tp_cp_table tfoot th { border-bottom:1px solid #e5e7eb; border-left:1px solid #e5e7eb; }
 .tp_cp_table tfoot th:first-child { border-left:0; }
 .tp_cp_arrow { font-size:10px; color:#9ca3af; margin-left:6px; }
