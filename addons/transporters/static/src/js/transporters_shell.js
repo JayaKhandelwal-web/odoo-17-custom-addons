@@ -769,7 +769,7 @@ export class TransportersShell extends Component {
 
     async loadSettingsLists() {
         const order = { order: 'sequence, id' };
-        this.state.cancelReasons = await this.orm.searchRead('transporters.cancel.reason', [], ['name', 'sequence'], order);
+        this.state.cancelReasons = await this.orm.searchRead('transporters.cancel.reason', [], ['name', 'sequence', 'counts_as'], order);
         this.state.companyProfiles = await this.orm.searchRead('transporters.company.profile', [], ['name', 'email', 'phone', 'address'], { order: 'id' });
         this.state.followupStages = await this.orm.searchRead(FU_MODEL, [], FU_FIELDS, order);
         this.state.abTests = await this.orm.searchRead('transporters.ab.test', [], ['name', 'description', 'active'], { order: 'id' });

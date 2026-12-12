@@ -7341,7 +7341,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                             <span class="tp_set_handle" title="Drag to reorder">≡</span>
                                             <div class="tp_set_cr_body">
                                                 <input t-if="state.cancelEditId === r.id" type="text" class="tp_set_input tp_set_cr_input" t-att-value="r.name" t-on-change="(ev) => this.finishEditCancelReason(r.id, ev.target.value)"/>
-                                                <div t-else="" class="tp_set_cr_name"><t t-esc="r.name"/></div>
+                                                <div t-else="" class="tp_set_cr_line"><span class="tp_set_cr_name"><t t-esc="r.name"/></span><span t-if="r.counts_as" class="tp_set_pill_counts">Counts as: <t t-esc="{missing_info: 'Missing key information', region: 'Vehicle not offered in that region', spam_test: 'Spam or test'}[r.counts_as]"/></span></div>
                                                 <span class="tp_set_pill_unused">Never used</span>
                                             </div>
                                             <div class="tp_set_cr_actions">

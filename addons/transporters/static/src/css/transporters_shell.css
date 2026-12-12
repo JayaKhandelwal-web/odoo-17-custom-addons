@@ -6928,3 +6928,5 @@ textarea.tp_set_input { min-height:80px; resize:vertical; }
 .tp_set_cr_actions button { width:32px; height:32px; border-radius:6px; border:1px solid #d1d5db; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
 .tp_set_cr_actions svg { width:14px; height:14px; }
 .tp_set_cr_del { background:#dc2626 !important; border-color:#dc2626 !important; }
+.tp_set_cr_line { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
+.tp_set_pill_counts { display:inline-block; background:#f3e8ff; color:#6b21a8; font-size:12px; font-weight:500; border-radius:999px; padding:3px 10px; }
