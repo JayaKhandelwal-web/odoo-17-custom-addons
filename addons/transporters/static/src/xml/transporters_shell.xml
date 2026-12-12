@@ -7360,6 +7360,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                 <textarea class="tp_set_input" placeholder="partybusguru.com.au, www.partybusguru.com.au" t-on-input="(ev) => this.setProfileAddField('website_domains', ev.target.value)"><t t-esc="state.profileAdd.website_domains"/></textarea>
                                                 <p class="tp_set_muted">Enquiries from these websites are attributed to this profile when the quote form does not send a profile itself. One per line or comma separated; subdomains are included.</p>
                                                 <label class="tp_set_label">Profile Logo</label>
+                                                <div t-if="state.profileAdd.logoPreview" class="tp_cp_logo_prev"><img t-att-src="state.profileAdd.logoPreview" alt=""/><div class="tp_cp_logo_name"><t t-esc="state.profileAdd.logoName"/></div></div>
                                                 <div class="tp_cp_logo"><span class="tp_cp_logo_btn">Browse …</span><div class="tp_cp_logo_box"><input type="file" accept="image/*" t-on-change="(ev) => this.setProfileLogo(ev)"/></div></div>
                                                 <label class="tp_set_label">Address</label>
                                                 <textarea class="tp_set_input" t-on-input="(ev) => this.setProfileAddField('address', ev.target.value)"><t t-esc="state.profileAdd.address"/></textarea>

@@ -1830,6 +1830,8 @@ export class TransportersShell extends Component {
         reader.onload = () => {
             const s = String(reader.result || '');
             this.state.profileAdd.logo = s.slice(s.indexOf(',') + 1);
+            this.state.profileAdd.logoPreview = s;
+            this.state.profileAdd.logoName = file.name;
         };
         reader.readAsDataURL(file);
     }
