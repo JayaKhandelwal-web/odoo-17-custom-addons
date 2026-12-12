@@ -1198,12 +1198,18 @@ class SfVehicleFormView extends Component {
                                                 </t>
                                                 <t t-else="">
                                                     <span class="sf-doc-pdf-name"><t t-esc="selectedDocument.file_name"/></span>
-                                                    <span class="sf-doc-pdf-missing">No file stored &#8211; use Change to upload it again</span>
+                                                    <span class="sf-doc-pdf-missing">No file stored &#8211; use Update / Renew Document to upload it again</span>
                                                 </t>
                                             </div>
                                         </t>
                                     </div>
-                                    <button type="button" class="sf-add-outline-btn" t-on-click="onClickDocChangeZone">Change</button>
+                                    <div class="sf-doc-update-wrap">
+                                        <button type="button" class="sf-doc-update-btn" t-on-click="onClickDocChangeZone">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                            Update / Renew Document
+                                        </button>
+                                        <div class="sf-doc-update-hint">Expiring or expired? Upload the renewed PDF here, then set the new expiry date. The current file is kept under <b>Previous versions</b>: nothing is deleted.</div>
+                                    </div>
                                 </div>
 
                                 <div class="sf-mob-only sf-mob-doc-preview-wrap">
@@ -1250,7 +1256,7 @@ class SfVehicleFormView extends Component {
                                                 </t>
                                                 <t t-else="">
                                                     <span class="sf-doc-pdf-name"><t t-esc="selectedDocument.file_name"/></span>
-                                                    <span class="sf-doc-pdf-missing">No file stored &#8211; use Change to upload it again</span>
+                                                    <span class="sf-doc-pdf-missing">No file stored &#8211; use Update / Renew Document to upload it again</span>
                                                 </t>
                                             </div>
                                     </t>
@@ -2447,7 +2453,19 @@ class SfVehicleFormView extends Component {
         doc.agent_phone = clean;
     }
     onSelectDocName(name) {
-        if (this.selectedDocument) this.selectedDocument.document_name_label = name;
+        const cur = this.selectedDocument;
+        /* One document of each name per vehicle: a renewal replaces the file of
+           the existing one (the old file is kept), it never adds a second. */
+        const clash = cur && this.state.documents.find(d =>
+            d !== cur && (d.document_name_label || "").trim().toLowerCase() === (name || "").trim().toLowerCase());
+        if (clash) {
+            this.notification.add(
+                `${name} already exists for this vehicle. Open it and use "Update / Renew Document" to upload the new file; the old one is kept as a previous version.`,
+                { type: "warning" });
+            this.state.dd.open = null;
+            return;
+        }
+        if (cur) cur.document_name_label = name;
         this.state.dd.open = null;
     }
     onSelectModel(name) {

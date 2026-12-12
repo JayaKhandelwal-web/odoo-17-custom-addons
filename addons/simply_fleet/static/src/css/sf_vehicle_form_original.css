@@ -855,3 +855,14 @@
 #sf_vehicle_form_root .sf-mr-recip-box.sf-input-invalid {
     border-color: #d92d20;
 }
+
+
+/* Documents tab: clear "Update / Renew Document" button + explanation */
+#sf_vehicle_form_root .sf-doc-update-wrap { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; max-width: 460px; }
+#sf_vehicle_form_root .sf-doc-update-btn {
+    display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+    height: 36px; padding: 0 14px; font-size: 14px; font-weight: 600;
+    color: #ffffff; background: #1a3d52; border: 1px solid #1a3d52; border-radius: 6px; cursor: pointer;
+}
+#sf_vehicle_form_root .sf-doc-update-btn:hover { background: #14303f; }
+#sf_vehicle_form_root .sf-doc-update-hint { font-size: 12px; line-height: 1.45; color: #5b6b7a; }

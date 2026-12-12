@@ -141,8 +141,32 @@ class Document(models.Model):
        if head and not head.lstrip().startswith(b'%PDF'):
            raise ValidationError(_('Only PDF files can be uploaded as documents.'))
 
+   def _sf_check_duplicate(self, vehicle_id, name_id, exclude_ids=()):
+       """A vehicle never gets a second current document of the same name
+       (Insurance, Permit, ...). A renewal replaces the file of the existing one:
+       the old file is kept as a previous version."""
+       if not vehicle_id or not name_id:
+           return
+       domain = [('vehicle_id', '=', vehicle_id), ('document_name_id', '=', name_id), ('active', '=', True)]
+       if exclude_ids:
+           domain.append(('id', 'not in', list(exclude_ids)))
+       if self.sudo().with_context(active_test=False).search_count(domain):
+           name = self.env['simply.fleet.document.name'].sudo().browse(name_id).name
+           raise ValidationError(_(
+               '%(name)s already exists for this vehicle. Open it and use "Update / Renew Document" '
+               'to upload the new file: the old one is kept as a previous version.', name=name))
+
    @api.model_create_multi
    def create(self, vals_list):
+       seen = set()
+       for vals in vals_list:
+           key = (vals.get('vehicle_id'), vals.get('document_name_id'))
+           if vals.get('active', True) and key[0] and key[1]:
+               if key in seen:
+                   self._sf_check_duplicate(key[0], key[1])
+                   raise ValidationError(_('The same document name cannot be added twice for one vehicle.'))
+               seen.add(key)
+               self._sf_check_duplicate(key[0], key[1])
        for vals in vals_list:
            self._sf_check_pdf(vals)
            # Every new document must come with its expiry reminder (users and the
@@ -153,6 +177,17 @@ class Document(models.Model):
 
    def write(self, vals):
        self._sf_check_pdf(vals)
+       if {'vehicle_id', 'document_name_id', 'active'} & set(vals):
+           for rec in self:
+               veh = vals.get('vehicle_id', rec.vehicle_id.id)
+               nam = vals.get('document_name_id', rec.document_name_id.id)
+               becomes_active = vals.get('active', rec.active)
+               # Only when the vehicle / name changes or the document is brought
+               # back: re-saving an unchanged document must never be blocked.
+               changed = (veh != rec.vehicle_id.id or nam != rec.document_name_id.id
+                          or (becomes_active and not rec.active))
+               if becomes_active and changed:
+                   self._sf_check_duplicate(veh, nam, exclude_ids=rec.ids)
        # Archiving hides a document just like deleting it, so it is Admin-only too.
        if 'active' in vals and not vals['active'] and not self.env.su \
                and not self.env.user.has_group('base.group_system'):
