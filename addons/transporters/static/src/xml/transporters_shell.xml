@@ -7305,7 +7305,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 </t>
                                 <t t-elif="state.settingsSection === 'Cancelled Reasons'">
                                     <t t-if="state.cancelAdd">
-                                        <h2 class="tp_set_title">Add Cancelled Reason</h2>
+                                        <h2 t-if="state.cancelAdd.id" class="tp_set_title"><t t-esc="state.cancelAdd.origName"/><span class="tp_set_edit_sub">Edit Cancelled Reason</span></h2><h2 t-else="" class="tp_set_title">Add Cancelled Reason</h2>
                                         <section class="tp_set_add_card">
                                             <div class="tp_set_add_body">
                                                 <label class="tp_set_label">Name</label>
@@ -7345,7 +7345,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                 <span class="tp_set_pill_unused">Never used</span>
                                             </div>
                                             <div class="tp_set_cr_actions">
-                                                <button type="button" class="tp_set_cr_edit" title="Edit" t-on-click="() => this.startEditCancelReason(r.id)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round"/></svg></button>
+                                                <button type="button" class="tp_set_cr_edit" title="Edit" t-on-click="() => this.openCancelEdit(r.id)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round"/></svg></button>
                                                 <button type="button" class="tp_set_cr_del" title="Delete" t-on-click="() => this.deleteSettingsListItem('transporters.cancel.reason', r.id)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                                             </div>
                                         </section>

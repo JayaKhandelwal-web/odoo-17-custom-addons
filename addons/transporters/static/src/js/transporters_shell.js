@@ -1480,6 +1480,13 @@ export class TransportersShell extends Component {
             return;
         }
         try {
+            if (a.id) {
+                await this.orm.write('transporters.cancel.reason', [a.id], { name, counts_as: a.counts_as || false });
+                await this.loadSettingsLists();
+                this.state.cancelAdd = null;
+                this.setFlash('settingsBanner', { type: 'ok', text: 'Cancelled Reason Updated!' });
+                return;
+            }
             await this.addSettingsListItem('transporters.cancel.reason', { name, counts_as: a.counts_as || false });
             this.state.cancelAdd = null;
             this.setFlash('settingsBanner', { type: 'ok', text: 'Cancelled Reason Added!' });
@@ -1488,8 +1495,14 @@ export class TransportersShell extends Component {
         }
     }
 
+    openCancelEdit(id) {
+        const r = this.state.cancelReasons.find((x) => x.id === id);
+        if (!r) return;
+        this.state.cancelAdd = { id, origName: r.name, name: r.name, counts_as: r.counts_as || '' };
+    }
+
     startEditCancelReason(id) {
-        this.state.cancelEditId = id;
+        this.openCancelEdit(id);
     }
 
     async finishEditCancelReason(id, value) {
