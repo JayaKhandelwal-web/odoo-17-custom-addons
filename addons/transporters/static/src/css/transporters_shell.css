@@ -6936,3 +6936,12 @@ textarea.tp_set_input { min-height:80px; resize:vertical; }
 .tp_brand_grid { cursor:pointer; color:#e5e7eb; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:6px; }
 .tp_brand_grid:hover { background:rgba(255,255,255,.08); }
 .tp_brand_grid svg { width:20px; height:20px; display:block; }
+
+/* Sidebar apps grid (opened by the grid icon) */
+.tp_apps_backdrop { position:fixed; inset:0; z-index:1200; background:transparent; }
+.tp_apps_panel { position:fixed; top:12px; left:12px; width:300px; max-height:70vh; overflow:auto; z-index:1201; background:#fff; border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,.25); padding:12px; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.tp_apps_tile { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 4px; border-radius:8px; cursor:pointer; text-align:center; }
+.tp_apps_tile:hover { background:#f3f4f6; }
+.tp_apps_tile img, .tp_apps_fallback { width:36px; height:36px; object-fit:contain; border-radius:8px; }
+.tp_apps_fallback { background:#e5e7eb; color:#374151; display:flex; align-items:center; justify-content:center; font-weight:600; }
+.tp_apps_name { font-size:12px; color:#1f2937; line-height:1.2; }

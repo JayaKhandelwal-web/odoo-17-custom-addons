@@ -396,9 +396,11 @@ export class TransportersShell extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.user = useService("user");
+        this.menuSvc = useService("menu");
 
         this.state = useState({
             activePage: 'dashboard',
+            appsOpen: false,
             isLoading: true,
             settingsSection: 'Company Details',
             settingsActiveKey: 'General>Company Details',
@@ -1739,13 +1741,20 @@ export class TransportersShell extends Component {
     get currencySymbolDisplay() { return this.state.currencySymbol || '₹'; }
 
     goToAppsHome() {
-        // Open Odoo's apps grid through the navbar apps button (the grid icon at the top-left of Odoo).
-        const toggle = document.querySelector('.o_navbar_apps_menu button.dropdown-toggle, .o_navbar_apps_menu > button');
-        if (toggle) {
-            toggle.click();
-            return;
-        }
-        window.location.href = '/web';
+        this.state.appsOpen = !this.state.appsOpen;
+    }
+
+    closeAppsGrid() {
+        this.state.appsOpen = false;
+    }
+
+    getAppsGrid() {
+        return this.menuSvc.getApps();
+    }
+
+    openOdooApp(app) {
+        this.state.appsOpen = false;
+        this.menuSvc.selectMenu(app);
     }
 
     // ── Record dialogs (reuse native Odoo forms) ────────────────────
