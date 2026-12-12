@@ -7361,7 +7361,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                 <label class="tp_cp_search">Search: <input type="search" class="tp_cp_input" t-att-value="state.cpQuery" t-on-input="(ev) => this.setCpQuery(ev)"/></label>
                                             </div>
                                             <table class="tp_cp_table">
-                                                <thead><tr><th>ID <span class="tp_cp_arrow">▲</span></th><th>PROFILE NAME</th><th>ACTION</th></tr></thead>
+                                                <thead><tr><th class="tp_cp_sort">ID <span class="tp_cp_arrow tp_cp_arrow_on">▲</span></th><th class="tp_cp_sort">PROFILE NAME <span class="tp_cp_arrow">⇅</span></th><th class="tp_cp_sort">ACTION <span class="tp_cp_arrow">⇅</span></th></tr></thead>
                                                 <tbody>
                                                     <t t-if="!cpFiltered().length"><tr><td colspan="3" class="tp_cp_empty">No data available in table</td></tr></t>
                                                     <t t-foreach="cpFiltered()" t-as="p" t-key="p.id">
@@ -7387,7 +7387,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                         </tr>
                                                     </t>
                                                 </tbody>
-                                                <tfoot><tr><th>ID</th><th>PROFILE NAME</th><th>ACTION</th></tr></tfoot>
+                                                <tfoot><tr><th class="tp_cp_sort">ID <span class="tp_cp_arrow tp_cp_arrow_on">▲</span></th><th class="tp_cp_sort">PROFILE NAME <span class="tp_cp_arrow">⇅</span></th><th class="tp_cp_sort">ACTION <span class="tp_cp_arrow">⇅</span></th></tr></tfoot>
                                             </table>
                                             <div class="tp_cp_foot">
                                                 <span>Showing <t t-esc="cpFiltered().length ? 1 : 0"/> to <t t-esc="cpFiltered().length"/> of <t t-esc="cpFiltered().length"/> entries</span>
