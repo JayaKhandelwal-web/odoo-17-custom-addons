@@ -6937,11 +6937,16 @@ textarea.tp_set_input { min-height:80px; resize:vertical; }
 .tp_brand_grid:hover { background:rgba(255,255,255,.08); }
 .tp_brand_grid svg { width:20px; height:20px; display:block; }
 
-/* Sidebar apps grid (opened by the grid icon) */
-.tp_apps_backdrop { position:fixed; inset:0; z-index:1200; background:transparent; }
-.tp_apps_panel { position:fixed; top:12px; left:12px; width:300px; max-height:70vh; overflow:auto; z-index:1201; background:#fff; border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,.25); padding:12px; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
-.tp_apps_tile { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 4px; border-radius:8px; cursor:pointer; text-align:center; }
-.tp_apps_tile:hover { background:#f3f4f6; }
-.tp_apps_tile img, .tp_apps_fallback { width:36px; height:36px; object-fit:contain; border-radius:8px; }
-.tp_apps_fallback { background:#e5e7eb; color:#374151; display:flex; align-items:center; justify-content:center; font-weight:600; }
-.tp_apps_name { font-size:12px; color:#1f2937; line-height:1.2; }
+/* Sidebar apps page (opened by the grid icon): full-screen, like Odoo's home menu */
+.tp_apps_panel { position:fixed; inset:0; z-index:1201; background:radial-gradient(ellipse at center, #5b7a8f 0%, #3b5669 60%, #2b4152 100%); display:flex; flex-direction:column; color:#fff; }
+.tp_apps_bar { height:46px; flex:0 0 46px; display:flex; align-items:center; gap:14px; padding:0 14px; background:#212a32; }
+.tp_apps_close { width:30px; height:30px; display:flex; align-items:center; justify-content:center; border-radius:6px; cursor:pointer; color:#e5e7eb; }
+.tp_apps_close:hover { background:rgba(255,255,255,.1); }
+.tp_apps_close svg { width:18px; height:18px; }
+.tp_apps_bar_title { font-size:16px; font-weight:500; color:#e5e7eb; }
+.tp_apps_grid { flex:1; overflow:auto; display:grid; grid-template-columns:repeat(auto-fill, 150px); justify-content:center; gap:26px 20px; padding:48px 24px; }
+.tp_apps_tile { display:flex; flex-direction:column; align-items:center; gap:10px; padding:8px; border-radius:10px; cursor:pointer; text-align:center; }
+.tp_apps_tile:hover { background:rgba(255,255,255,.08); }
+.tp_apps_tile img, .tp_apps_fallback { width:72px; height:72px; object-fit:contain; border-radius:10px; background:#fff; padding:8px; box-sizing:border-box; }
+.tp_apps_fallback { display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:600; color:#374151; }
+.tp_apps_name { font-size:14px; color:#fff; line-height:1.25; }
