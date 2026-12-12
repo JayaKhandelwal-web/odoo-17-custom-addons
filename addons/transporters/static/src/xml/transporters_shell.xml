@@ -7352,7 +7352,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 <t t-elif="state.settingsSection === 'Company Profiles'">
                                     <t t-if="state.profileAdd">
                                         <h2 class="tp_set_title"><span class="tp_set_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="1.5" fill="#f08a24"/><rect x="8" y="6" width="3" height="3" fill="#fff"/><rect x="13" y="6" width="3" height="3" fill="#fff"/><rect x="8" y="11" width="3" height="3" fill="#fff"/><rect x="13" y="11" width="3" height="3" fill="#fff"/><rect x="10" y="16" width="4" height="5.5" fill="#fff"/></svg></span>Company Profile</h2>
-                                        <section class="tp_set_add_card">
+                                        <section class="tp_set_add_card tp_cp_form">
                                             <div class="tp_set_add_body">
                                                 <label class="tp_set_label">Profile Name</label>
                                                 <input type="text" class="tp_set_input" t-att-value="state.profileAdd.name" t-on-input="(ev) => this.setProfileAddField('name', ev.target.value)"/>

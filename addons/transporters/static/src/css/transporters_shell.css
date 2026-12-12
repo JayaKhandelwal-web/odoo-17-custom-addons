@@ -6963,3 +6963,4 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_cp_help .tp_set_help_item p { font-size:14px; color:#374151; }
 .tp_cp_help_ico { display:inline-flex; vertical-align:middle; margin-right:8px; }
 .tp_cp_help_ico svg { width:18px; height:18px; display:block; }
+.tp_cp_form .tp_set_add_body input, .tp_cp_form .tp_set_add_body textarea, .tp_cp_form .tp_set_add_body select { background:#fff; }
