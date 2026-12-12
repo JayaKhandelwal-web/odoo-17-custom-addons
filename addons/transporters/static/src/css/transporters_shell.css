@@ -6859,3 +6859,11 @@ textarea.tp_set_input { min-height:80px; resize:vertical; }
 .tp_set_anim { display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .38s cubic-bezier(.4,0,.2,1), opacity .28s ease, visibility 0s linear .38s; }
 .tp_set_anim.tp_set_anim_open { grid-template-rows:1fr; opacity:1; visibility:visible; transition:grid-template-rows .38s cubic-bezier(.4,0,.2,1), opacity .32s ease .06s, visibility 0s; }
 .tp_set_anim > .tp_set_anim_inner { min-height:0; overflow:hidden; }
+
+/* Units and measurements: touchspin-style steppers (matches live -/+ buttons) */
+.tp_set_stepper { display:flex; align-items:stretch; }
+.tp_set_stepper .tp_set_step { width:38px; flex:0 0 38px; border:1px solid #d1d5db; background:#f9fafb; color:#374151; font-size:16px; line-height:1; cursor:pointer; }
+.tp_set_stepper .tp_set_step:first-child { border-radius:6px 0 0 6px; }
+.tp_set_stepper .tp_set_step:last-child { border-radius:0 6px 6px 0; }
+.tp_set_stepper .tp_set_input { border-radius:0; text-align:center; margin:0; flex:1 1 auto; min-width:0; }
+.tp_set_stepper .tp_set_step:hover { background:#f3f4f6; }

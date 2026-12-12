@@ -1401,6 +1401,19 @@ export class TransportersShell extends Component {
         this.state.ts.message = '';
     }
 
+    fmtTs(field, decimals) {
+        const v = this.state.ts[field];
+        if (v === null || v === undefined || v === '') return '';
+        const n = Number(v) || 0;
+        return decimals ? n.toFixed(2) : String(n);
+    }
+
+    stepTs(field, delta, decimals) {
+        const cur = Number(this.state.ts[field]) || 0;
+        const next = Math.max(0, Number((cur + delta).toFixed(decimals ? 2 : 0)));
+        this.setTs(field, next);
+    }
+
     async saveTransporterSettings() {
         const ts = this.state.ts;
         ts.saving = true;
