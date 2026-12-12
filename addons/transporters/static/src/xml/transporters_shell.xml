@@ -7408,11 +7408,11 @@ QR-AAA-112,Bob Jones,3C</div>
                                                     <t t-if="!cpFiltered().length"><tr><td colspan="3" class="tp_cp_empty">No data available in table</td></tr></t>
                                                     <t t-foreach="cpFiltered()" t-as="p" t-key="p.id">
                                                         <tr>
-                                                            <td><t t-esc="p.id"/></td>
-                                                            <td><t t-esc="p.name"/></td>
+                                                            <td class="tp_cp_idcell" t-att-style="'background:' + (p.colour || '#e5e7eb')"><t t-esc="p.id"/></td>
+                                                            <td><span class="tp_cp_name_link"><t t-esc="p.name"/></span></td>
                                                             <td>
-                                                                <button type="button" class="tp_set_link_btn" t-on-click="() => this.toggleSettingsEdit(p.id)">Edit</button>
-                                                                <button type="button" class="tp_set_del" t-on-click="() => this.deleteSettingsListItem('transporters.company.profile', p.id)">Delete</button>
+                                                                <button type="button" class="tp_cp_pencil" title="Edit" t-on-click="() => this.toggleSettingsEdit(p.id)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round"/></svg></button>
+                                                                <button type="button" class="tp_cp_trash" title="Delete" t-on-click="() => this.deleteSettingsListItem('transporters.company.profile', p.id)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                                                             </td>
                                                         </tr>
                                                         <tr t-if="state.settingsEditId === p.id">
@@ -7433,7 +7433,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                             </table>
                                             <div class="tp_cp_foot">
                                                 <span>Showing <t t-esc="cpFiltered().length ? 1 : 0"/> to <t t-esc="cpFiltered().length"/> of <t t-esc="cpFiltered().length"/> entries</span>
-                                                <span class="tp_cp_pager"><button type="button" class="tp_cp_pg" disabled="disabled">Previous</button><button type="button" class="tp_cp_pg" disabled="disabled">Next</button></span>
+                                                <span class="tp_cp_pager"><button type="button" class="tp_cp_pg" disabled="disabled">Previous</button><button type="button" class="tp_cp_pg tp_cp_pg_on">1</button><button type="button" class="tp_cp_pg" disabled="disabled">Next</button></span>
                                             </div>
                                         </section>
                                         <aside class="tp_set_card tp_set_help tp_cp_help">

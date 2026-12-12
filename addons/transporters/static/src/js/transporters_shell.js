@@ -773,7 +773,7 @@ export class TransportersShell extends Component {
     async loadSettingsLists() {
         const order = { order: 'sequence, id' };
         this.state.cancelReasons = await this.orm.searchRead('transporters.cancel.reason', [], ['name', 'sequence', 'counts_as'], order);
-        this.state.companyProfiles = await this.orm.searchRead('transporters.company.profile', [], ['name', 'email', 'phone', 'address'], { order: 'id' });
+        this.state.companyProfiles = await this.orm.searchRead('transporters.company.profile', [], ['name', 'email', 'phone', 'address', 'colour'], { order: 'id' });
         this.state.followupStages = await this.orm.searchRead(FU_MODEL, [], FU_FIELDS, order);
         this.state.abTests = await this.orm.searchRead('transporters.ab.test', [], ['name', 'description', 'active'], { order: 'id' });
         const tGroups = await this.orm.searchRead('res.groups', [['category_id.name', 'ilike', 'Transporters']], ['name'], { order: 'id' });
@@ -1847,7 +1847,7 @@ export class TransportersShell extends Component {
         await this.orm.create('transporters.company.profile', [vals]);
         this.state.profileAdd = null;
         await this.loadSettingsLists();
-        this.setFlash('settingsBanner', { type: 'ok', text: 'Company Profile Added!' });
+        this.setFlash('settingsBanner', { type: 'ok', text: 'Profile Added!' });
     }
 
     setCpQuery(ev) {

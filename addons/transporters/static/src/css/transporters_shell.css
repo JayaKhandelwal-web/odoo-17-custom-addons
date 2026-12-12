@@ -6982,3 +6982,8 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_cp_logo_prev { margin-bottom:10px; }
 .tp_cp_logo_prev img { display:block; width:220px; height:160px; object-fit:cover; }
 .tp_cp_logo_name { font-size:13px; color:#111827; margin-top:4px; }
+.tp_cp_idcell { color:#111827; }
+.tp_cp_name_link { color:#2563eb; }
+.tp_cp_pencil, .tp_cp_trash { background:none; border:0; cursor:pointer; padding:4px; margin-right:4px; }
+.tp_cp_pencil svg, .tp_cp_trash svg { width:16px; height:16px; display:block; }
+.tp_cp_pg_on { background:#f08a24; border-color:#f08a24; color:#fff; }
