@@ -1442,8 +1442,20 @@ export class TransportersShell extends Component {
         return this.state.ts.timezone;
     }
 
+    // Transient banners (save notices, flashes) hide themselves after 3 seconds.
+    setFlash(key, value) {
+        this.state[key] = value;
+        this._flashIds = this._flashIds || {};
+        const id = (this._flashIds[key] || 0) + 1;
+        this._flashIds[key] = id;
+        if (!value) return;
+        setTimeout(() => {
+            if (this._flashIds[key] === id) this.state[key] = key === 'settingsBanner' ? null : '';
+        }, 3000);
+    }
+
     dismissSettingsBanner() {
-        this.state.settingsBanner = null;
+        this.setFlash('settingsBanner', null);
     }
 
     openCancelAdd() {
@@ -1464,15 +1476,15 @@ export class TransportersShell extends Component {
         if (!a) return;
         const name = (a.name || '').trim();
         if (!name) {
-            this.state.settingsBanner = { type: 'err', text: 'Name is required.' };
+            this.setFlash('settingsBanner', { type: 'err', text: 'Name is required.' });
             return;
         }
         try {
             await this.addSettingsListItem('transporters.cancel.reason', { name, counts_as: a.counts_as || false });
             this.state.cancelAdd = null;
-            this.state.settingsBanner = { type: 'ok', text: 'Cancelled Reason Added!' };
+            this.setFlash('settingsBanner', { type: 'ok', text: 'Cancelled Reason Added!' });
         } catch (err) {
-            this.state.settingsBanner = { type: 'err', text: 'Could not add reason: ' + (err.message || 'unknown error') };
+            this.setFlash('settingsBanner', { type: 'err', text: 'Could not add reason: ' + (err.message || 'unknown error') });
         }
     }
 
@@ -1499,10 +1511,10 @@ export class TransportersShell extends Component {
             await this.orm.write('transporters.settings', [ts.id], vals);
             ts.dirty = false;
             ts.message = 'Saved.';
-            this.state.settingsBanner = { type: 'ok', text: 'Settings Updated!' };
+            this.setFlash('settingsBanner', { type: 'ok', text: 'Settings Updated!' });
         } catch (err) {
             ts.message = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
-            this.state.settingsBanner = { type: 'err', text: ts.message };
+            this.setFlash('settingsBanner', { type: 'err', text: ts.message });
         } finally {
             ts.saving = false;
         }
@@ -5478,7 +5490,7 @@ export class TransportersShell extends Component {
     openFuBulk() {
         if (!this.followupsSelectedCount) return;
         this.state.fuBulkOpen = true;
-        this.state.fuBulkNotice = '';
+        this.setFlash('fuBulkNotice', '');
         this.state.fuBulkText = '';
     }
 
@@ -5495,11 +5507,11 @@ export class TransportersShell extends Component {
         ].filter((g) => g.n > 0);
     }
 
-    setFuBulkText(ev) { this.state.fuBulkText = ev.target.value; this.state.fuBulkNotice = ''; }
+    setFuBulkText(ev) { this.state.fuBulkText = ev.target.value; this.setFlash('fuBulkNotice', ''); }
 
     confirmFuBulk() {
         // Sending needs an SMS / email service this app doesn't have yet, so nothing is sent.
-        this.state.fuBulkNotice = 'Not sent: message sending is not connected in this app yet.';
+        this.setFlash('fuBulkNotice', 'Not sent: message sending is not connected in this app yet.');
     }
 
     // "N selected — set to: Email / SMS / None" sets the follow-up channel of each ticked order.
@@ -6144,11 +6156,11 @@ export class TransportersShell extends Component {
         await this.fetchCustomers();
         this.state.customersPage = 1;
         if (editId) {
-            this.state.customersFlash = `${name} - Customer Updated!`;
+            this.setFlash('customersFlash', `${name} - Customer Updated!`);
             await this.openCustomerView(editId);
             return;
         }
-        this.state.customersFlash = `${name} - Customer Created!`;
+        this.setFlash('customersFlash', `${name} - Customer Created!`);
         this.setPage('customers');
     }
     formatDayLabel(dt) {
@@ -6471,7 +6483,7 @@ export class TransportersShell extends Component {
         });
         this.state.noteModal = false;
         this.state.customerNotes = await this.fetchNotes(this.state.customerViewId);
-        this.state.customersFlash = 'Note added';
+        this.setFlash('customersFlash', 'Note added');
     }
     async refreshCustomerView() {
         const id = this.state.customerViewId;
@@ -6495,7 +6507,7 @@ export class TransportersShell extends Component {
     }
     sendEmailUnavailable() {
         this.state.emailModal = false;
-        this.state.customersFlash = 'Email sending is not set up yet';
+        this.setFlash('customersFlash', 'Email sending is not set up yet');
     }
     openDriverSendEmail() {
         const v = this.state.driverView;
@@ -6515,7 +6527,7 @@ export class TransportersShell extends Component {
     }
     sendListMail() {
         this.state.listMailOpen = false;
-        this.state.customersFlash = 'Email sending is not set up yet';
+        this.setFlash('customersFlash', 'Email sending is not set up yet');
     }
     async openDriverAddress() {
         this.state.customerViewMenu = '';
@@ -6542,11 +6554,11 @@ export class TransportersShell extends Component {
         }]);
         await this.openDriverView(driverId);
         this.state.driverTab = 'addresses';
-        this.state.customersFlash = 'Address Created!';
+        this.setFlash('customersFlash', 'Address Created!');
     }
     async saveDriverEmailPrefs() {
         await this.orm.write('transporters.driver', [this.state.driverView.id], { disable_triggered_emails: !!this.state.driverDisableEmails });
-        this.state.customersFlash = 'Email preferences saved';
+        this.setFlash('customersFlash', 'Email preferences saved');
     }
     async openDriverLegacy() {
         const v = this.state.driverView;
@@ -6572,7 +6584,7 @@ export class TransportersShell extends Component {
     }
     sendDriverMail() {
         this.state.driverMailOpen = false;
-        this.state.customersFlash = 'Email sending is not set up yet';
+        this.setFlash('customersFlash', 'Email sending is not set up yet');
     }
     get dayOptions() {
         return [
@@ -6639,7 +6651,7 @@ export class TransportersShell extends Component {
     }
     driverMenuItemsRaw(name) {
         const v = this.state.driverView;
-        const notSet = (label) => ({ label: label, run: () => { this.state.customersFlash = `${label} is not set up yet`; } });
+        const notSet = (label) => ({ label: label, run: () => { this.setFlash('customersFlash', `${label} is not set up yet`); } });
         const tab = (t) => () => { this.state.driverTab = t; };
         if (name === 'communicate') return [
             { label: 'Send email', run: () => this.openDriverSendEmail() },
@@ -6648,7 +6660,7 @@ export class TransportersShell extends Component {
             { label: 'Open driver settings page', run: () => this.openDriverSettingsPage() },
             { label: 'Copy driver link', run: () => {
                 if (navigator.clipboard) navigator.clipboard.writeText(window.location.href);
-                this.state.customersFlash = 'Driver link copied';
+                this.setFlash('customersFlash', 'Driver link copied');
             } },
         ];
         if (name === 'create') return [notSet('Add note'), { label: 'Add contact', run: () => this.openDriverContact() }, { label: 'Add address', run: () => this.openDriverAddress() }];
@@ -6693,7 +6705,7 @@ export class TransportersShell extends Component {
         }]);
         await this.openDriverView(driverId);
         this.state.driverTab = 'contacts';
-        this.state.customersFlash = `${name} - Contact Created!`;
+        this.setFlash('customersFlash', `${name} - Contact Created!`);
     }
     backToDrivers() {
         this.state.activePage = 'drivers';
@@ -6761,7 +6773,7 @@ export class TransportersShell extends Component {
         this.state.driverEditId = null;
         this.state.activePage = 'drivers';
         await this.fetchDrivers();
-        this.state.customersFlash = 'Driver Deleted!';
+        this.setFlash('customersFlash', 'Driver Deleted!');
     }
     async openAddDriver() {
         this.state.driverEditId = null;
@@ -6804,7 +6816,7 @@ export class TransportersShell extends Component {
         if (!window.confirm(message)) return;
         await this.orm.unlink('transporters.driver', [id]);
         await this.fetchDrivers();
-        this.state.customersFlash = 'Driver Deleted!';
+        this.setFlash('customersFlash', 'Driver Deleted!');
     }
     onMapKeydown(ev) {
         if (ev.key === 'Enter' && this.state.mapSuggestions.length) {
@@ -6890,12 +6902,12 @@ export class TransportersShell extends Component {
         this.state.driverEditId = null;
         if (editId) {
             await this.openDriverView(editId);
-            this.state.customersFlash = `${name} - Driver Updated!`;
+            this.setFlash('customersFlash', `${name} - Driver Updated!`);
             return;
         }
         this.state.activePage = 'drivers';
         await this.fetchDrivers();
-        this.state.customersFlash = `${name} - Driver Created!`;
+        this.setFlash('customersFlash', `${name} - Driver Created!`);
     }
     driverExportColumns() {
         return [
@@ -6968,7 +6980,7 @@ export class TransportersShell extends Component {
         await this.orm.write('res.partner', [this.state.customerViewId], { transporters_credit_limit: value });
         partner.transporters_credit_limit = value;
         this.state.creditDraft = null;
-        this.state.customersFlash = 'Credit limit saved';
+        this.setFlash('customersFlash', 'Credit limit saved');
     }
     downloadPassSample() {
         const csv = ['barcode,name,seat', 'QR-AAA-111,Alice Smith,12A', 'QR-AAA-112,Bob Jones,3C'].join(String.fromCharCode(10));
@@ -7009,7 +7021,7 @@ export class TransportersShell extends Component {
             country_id: d.country_id ? Number(d.country_id) : false,
         }]);
         await this.openCustomerView(this.state.customerViewId);
-        this.state.customersFlash = `${name} - Address Created!`;
+        this.setFlash('customersFlash', `${name} - Address Created!`);
         this.state.customerViewTab = 'addresses';
     }
     async submitAddContact(ev) {
@@ -7027,7 +7039,7 @@ export class TransportersShell extends Component {
             function: d.position || false,
         }]);
         await this.openCustomerView(this.state.customerViewId);
-        this.state.customersFlash = `${name} - Contact Created!`;
+        this.setFlash('customersFlash', `${name} - Contact Created!`);
         this.state.customerViewTab = 'contacts';
     }
     get invoiceRows() {
@@ -7057,7 +7069,7 @@ export class TransportersShell extends Component {
         this.state.customerEditId = null;
         await this.fetchCustomers();
         this.setPage('customers');
-        this.state.customersFlash = 'Customer Deleted!';
+        this.setFlash('customersFlash', 'Customer Deleted!');
     }
 
     async deleteCustomerFromView() {
@@ -7069,7 +7081,7 @@ export class TransportersShell extends Component {
         this.state.customerView = null;
         await this.fetchCustomers();
         this.setPage('customers');
-        this.state.customersFlash = 'Customer Deleted!';
+        this.setFlash('customersFlash', 'Customer Deleted!');
     }
 
     async gdprDeleteCustomer() {
@@ -7081,7 +7093,7 @@ export class TransportersShell extends Component {
         this.state.customerView = null;
         await this.fetchCustomers();
         this.setPage('customers');
-        this.state.customersFlash = 'Customer Deleted!';
+        this.setFlash('customersFlash', 'Customer Deleted!');
     }
 
     async onDeleteCustomerRow(id, ev) {
@@ -7089,7 +7101,7 @@ export class TransportersShell extends Component {
         if (!window.confirm('Are you sure?')) return;
         await this.orm.unlink('res.partner', [id]);
         await this.fetchCustomers();
-        this.state.customersFlash = 'Customer Deleted!';
+        this.setFlash('customersFlash', 'Customer Deleted!');
     }
 
     // ── Drivers page ─────────────────────────────────────────────
@@ -7572,7 +7584,7 @@ export class TransportersShell extends Component {
 
     sendJobSheetEmail(ev) {
         ev.preventDefault();
-        this.state.customersFlash = 'Sending job sheet emails is not set up yet';
+        this.setFlash('customersFlash', 'Sending job sheet emails is not set up yet');
     }
 
     // ── Vehicle Check Forms page (Drivers > Vehicle Check Forms) ──
@@ -7719,10 +7731,10 @@ export class TransportersShell extends Component {
         this.state.vehicleCheckEditId = null;
         this.state.activePage = 'vehicle_checks';
         await this.fetchVehicleChecks();
-        this.state.vehicleCheckFlash = wasEdit ? `${name} was updated.` : `${name} was created.`;
+        this.setFlash('vehicleCheckFlash', wasEdit ? `${name} was updated.` : `${name} was created.`);
     }
 
-    closeVehicleCheckFlash() { this.state.vehicleCheckFlash = ''; }
+    closeVehicleCheckFlash() { this.setFlash('vehicleCheckFlash', ''); }
 
     openReviewChecks() {
         this.state.reviewMode = 'all';
@@ -7742,15 +7754,15 @@ export class TransportersShell extends Component {
         if (!window.confirm(`Delete "${row.name}"? Checks already submitted stay in the review.`)) return;
         await this.orm.unlink('transporters.vehicle.check.form', [row.id]);
         await this.fetchVehicleChecks();
-        this.state.vehicleCheckFlash = `${row.name} was deleted. Checks already submitted stay in the review.`;
+        this.setFlash('vehicleCheckFlash', `${row.name} was deleted. Checks already submitted stay in the review.`);
     }
 
     async toggleVehicleCheckPause(row) {
         await this.orm.write('transporters.vehicle.check.form', [row.id], { active: !row.active });
         await this.fetchVehicleChecks();
-        this.state.vehicleCheckFlash = row.active
+        this.setFlash('vehicleCheckFlash', row.active
             ? `${row.name} is paused: drivers will not be asked to complete it.`
-            : `${row.name} is active: drivers will be asked to complete it.`;
+            : `${row.name} is active: drivers will be asked to complete it.`);
     }
 
     // ── Finance page ─────────────────────────────────────────────
@@ -8525,7 +8537,7 @@ export class TransportersShell extends Component {
     }
 
     sendNvSelected() {
-        this.state.customersFlash = 'Sending selected jobs is not set up yet';
+        this.setFlash('customersFlash', 'Sending selected jobs is not set up yet');
     }
 
     openAgedFromPayments() { this.state.activePage = 'aged_debtors'; this.loadPage('aged_debtors'); }
@@ -8564,7 +8576,7 @@ export class TransportersShell extends Component {
         URL.revokeObjectURL(url);
     }
 
-    notAgedYet(what) { this.state.customersFlash = `${what} is not set up yet`; }
+    notAgedYet(what) { this.setFlash('customersFlash', `${what} is not set up yet`); }
 
     async fetchFinance() {
         const domain = [['payment_state', '=', this.state.financeTab], ['state', 'in', ['confirmed', 'unconfirmed', 'completed']]];
