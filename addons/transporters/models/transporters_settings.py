@@ -203,6 +203,12 @@ class TransportersCompanyProfile(models.Model):
     email = fields.Char(string='Email')
     phone = fields.Char(string='Telephone')
     address = fields.Text(string='Address')
+    website_domains = fields.Text(string='Website Domains')
+    logo = fields.Binary(string='Profile Logo', attachment=True)
+    sender_name = fields.Char(string='Email Sender Name')
+    sender_address = fields.Char(string='Email Sender Address')
+    custom_css = fields.Text(string='Custom CSS')
+    colour = fields.Char(string='Colour', default='#f08a24')
 
 
 class TransportersFollowupStage(models.Model):

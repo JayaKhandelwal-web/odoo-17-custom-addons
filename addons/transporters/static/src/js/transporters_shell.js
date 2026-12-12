@@ -400,6 +400,7 @@ export class TransportersShell extends Component {
         this.state = useState({
             activePage: 'dashboard',
             cpQuery: '',
+            profileAdd: null,
             isLoading: true,
             settingsSection: 'Company Details',
             settingsActiveKey: 'General>Company Details',
@@ -1738,6 +1739,44 @@ export class TransportersShell extends Component {
     get userName() { return this.user.name || ''; }
     get userInitial() { return (this.user.name || '?').charAt(0).toUpperCase(); }
     get currencySymbolDisplay() { return this.state.currencySymbol || '₹'; }
+
+    openProfileAdd() {
+        this.state.profileAdd = { name: '', website_domains: '', logo: false, address: '', phone: '', sender_name: '', sender_address: '', custom_css: '', colour: '#f08a24' };
+    }
+
+    closeProfileAdd(ev) {
+        if (ev) ev.preventDefault();
+        this.state.profileAdd = null;
+    }
+
+    setProfileAddField(field, value) {
+        if (this.state.profileAdd) this.state.profileAdd[field] = value;
+    }
+
+    setProfileLogo(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file || !this.state.profileAdd) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const s = String(reader.result || '');
+            this.state.profileAdd.logo = s.slice(s.indexOf(',') + 1);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async submitProfileAdd() {
+        const a = this.state.profileAdd;
+        if (!a) return;
+        if (!(a.name || '').trim()) {
+            this.setFlash('settingsBanner', { type: 'err', text: 'Profile Name is required.' });
+            return;
+        }
+        const vals = { name: a.name.trim(), website_domains: a.website_domains || false, address: a.address || false, phone: a.phone || false, sender_name: a.sender_name || false, sender_address: a.sender_address || false, custom_css: a.custom_css || false, colour: a.colour || false, logo: a.logo || false };
+        await this.orm.create('transporters.company.profile', [vals]);
+        this.state.profileAdd = null;
+        await this.loadSettingsLists();
+        this.setFlash('settingsBanner', { type: 'ok', text: 'Company Profile Added!' });
+    }
 
     setCpQuery(ev) {
         this.state.cpQuery = ev.target.value;
