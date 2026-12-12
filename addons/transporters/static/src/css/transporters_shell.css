@@ -6942,7 +6942,7 @@ body.tp_shell_active.tp_nav_peek .o_main_navbar { display: flex !important; }
 body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !important; }
 
 /* Company Profiles page (matches the live table, footer and Help panel) */
-.tp_cp_card { padding:18px 0 0; background:#fafaf7; overflow:hidden; }
+.tp_cp_card { border-color:#d1d5db; padding:18px 0 0; background:#fafaf7; overflow:hidden; }
 .tp_cp_ctrl { display:flex; flex-wrap:nowrap; justify-content:space-between; align-items:center; gap:16px; margin:0 20px 14px; font-size:13px; color:#374151; }
 .tp_cp_ctrl > label { display:flex; align-items:center; gap:6px; margin:0; font-size:13px; font-weight:400; color:#374151; text-transform:none; letter-spacing:0; white-space:nowrap; }
 .tp_cp_sel { margin:0 6px; padding:4px 26px 4px 10px; border:1px solid #d1d5db; border-radius:4px; background:#fff; font-size:13px; }
