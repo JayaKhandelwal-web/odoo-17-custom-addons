@@ -396,11 +396,9 @@ export class TransportersShell extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.user = useService("user");
-        this.menuSvc = useService("menu");
 
         this.state = useState({
             activePage: 'dashboard',
-            appsOpen: false,
             isLoading: true,
             settingsSection: 'Company Details',
             settingsActiveKey: 'General>Company Details',
@@ -1741,20 +1739,27 @@ export class TransportersShell extends Component {
     get currencySymbolDisplay() { return this.state.currencySymbol || '₹'; }
 
     goToAppsHome() {
-        this.state.appsOpen = !this.state.appsOpen;
-    }
-
-    closeAppsGrid() {
-        this.state.appsOpen = false;
-    }
-
-    getAppsGrid() {
-        return this.menuSvc.getApps();
-    }
-
-    openOdooApp(app) {
-        this.state.appsOpen = false;
-        this.menuSvc.selectMenu(app);
+        // Open Odoo's own Home Menu (the same page the navbar grid button opens elsewhere).
+        // Odoo's navbar is hidden while this shell is mounted, so show it for the moment the menu is open.
+        const toggle = document.querySelector('.o_navbar_apps_menu button.dropdown-toggle, .o_navbar_apps_menu > button');
+        if (!toggle) {
+            window.location.href = '/web';
+            return;
+        }
+        document.body.classList.add('tp_nav_peek');
+        toggle.click();
+        let seen = false;
+        let tries = 0;
+        const timer = setInterval(() => {
+            const menu = document.querySelector('.o_navbar_apps_menu .dropdown-menu');
+            const open = !!(menu && menu.classList.contains('show'));
+            if (open) seen = true;
+            tries += 1;
+            if ((seen && !open) || (!seen && tries > 10)) {
+                clearInterval(timer);
+                document.body.classList.remove('tp_nav_peek');
+            }
+        }, 300);
     }
 
     // ── Record dialogs (reuse native Odoo forms) ────────────────────
