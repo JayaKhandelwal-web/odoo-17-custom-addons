@@ -1571,6 +1571,8 @@ export class TransportersShell extends Component {
         if (!window.confirm('Are you sure?')) return;
         await this.orm.unlink(model, [id]);
         await this.loadSettingsLists();
+        const names = { 'transporters.cancel.reason': 'Cancelled Reason', 'transporters.company.profile': 'Company Profile', 'transporters.ab.test': 'A/B Test' };
+        this.setFlash('settingsBanner', { type: 'ok', text: (names[model] || 'Item') + ' deleted!' });
     }
 
     onCompanyNameInput(ev) {
