@@ -6964,3 +6964,7 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_cp_help_ico { display:inline-flex; vertical-align:middle; margin-right:8px; }
 .tp_cp_help_ico svg { width:18px; height:18px; display:block; }
 .tp_cp_form .tp_set_add_body input, .tp_cp_form .tp_set_add_body textarea, .tp_cp_form .tp_set_add_body select { background:#fff; }
+.tp_cp_logo { background:#f0972f; border-radius:6px; padding:8px; text-align:center; }
+.tp_cp_logo_btn { display:block; color:#fff; font-size:13px; margin-bottom:6px; }
+.tp_cp_logo_box { background:#fff; border-radius:6px; padding:8px 10px; text-align:left; }
+.tp_cp_logo_box input[type=file] { font-size:13px; }
