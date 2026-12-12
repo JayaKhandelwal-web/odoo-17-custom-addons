@@ -15,7 +15,7 @@
     border-radius: 20px;
     padding: 5px 10px 5px 14px;
     color: #fff;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
 }
 
@@ -96,7 +96,7 @@
 
 .kd-ltr-subitem {
     padding: 10px 22px 10px 40px;
-    font-size: 13.5px;
+    font-size: 13px;
     color: #475569;
     cursor: pointer;
     font-weight: 500;
@@ -138,7 +138,7 @@
 }
 
 .kd-ltr-subtitle {
-    font-size: 13.5px;
+    font-size: 13px;
     color: #64748b;
     margin-bottom: 22px;
 }
@@ -197,7 +197,7 @@
     border: 1px solid #1976d2;
     border-radius: 5px;
     padding: 11px 14px;
-    font-size: 13.5px;
+    font-size: 13px;
     color: #1c2a3a;
     outline: none;
     background: #fff;
@@ -225,11 +225,11 @@
     color: #3730a3;
     border-radius: 14px;
     padding: 4px 10px;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
 }
 
-.kd-ltr-employee-chip i { cursor: pointer; font-size: 10px; }
+.kd-ltr-employee-chip i { cursor: pointer; font-size: 11px; }
 
 .kd-ltr-emp-dropdown {
     position: absolute;
@@ -257,7 +257,7 @@
 
 .kd-ltr-emp-empty {
     padding: 12px 14px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: #94a3b8;
     text-align: center;
 }
@@ -345,7 +345,7 @@
 }
 
 .kd-ltr-req-emp-name {
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     color: #1c2a3a;
 }
@@ -554,7 +554,7 @@
 
 .kd-ltr-mergefield-option {
     padding: 9px 14px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: #1c2a3a;
     cursor: pointer;
 }
@@ -567,7 +567,7 @@
     border-radius: 0 0 6px 6px;
     min-height: 420px;
     padding: 26px 30px;
-    font-size: 13.5px;
+    font-size: 13px;
     line-height: 1.7;
     color: #1c2a3a;
     outline: none;
