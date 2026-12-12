@@ -6972,7 +6972,7 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_cpk_btn { display:flex; align-items:center; gap:4px; padding:4px 6px; border:1px solid #d9b08a; border-radius:3px; background:#fff; cursor:pointer; }
 .tp_cpk_sw { display:block; width:22px; height:22px; border:1px solid #cfcfcf; }
 .tp_cpk_caret { font-size:9px; color:#111827; }
-.tp_cpk_pop { position:absolute; top:calc(100% + 4px); left:0; z-index:1300; width:230px; padding:10px; background:#efefef; border:1px solid #f0b27a; border-radius:3px; box-shadow:0 6px 16px rgba(0,0,0,.18); }
+.tp_cpk_pop { position:absolute; bottom:calc(100% + 4px); left:0; z-index:1300; width:230px; padding:10px; background:#efefef; border:1px solid #f0b27a; border-radius:3px; box-shadow:0 6px 16px rgba(0,0,0,.18); }
 .tp_cpk_top { display:flex; gap:8px; }
 .tp_cpk_sv { position:relative; width:170px; height:150px; cursor:crosshair; background-image:linear-gradient(to top,#000,rgba(0,0,0,0)),linear-gradient(to right,#fff,rgba(255,255,255,0)); border:1px solid #bdbdbd; }
 .tp_cpk_dot { position:absolute; width:10px; height:10px; margin:-5px 0 0 -5px; border:2px solid #fff; border-radius:50%; box-shadow:0 0 0 1px #333; pointer-events:none; }
