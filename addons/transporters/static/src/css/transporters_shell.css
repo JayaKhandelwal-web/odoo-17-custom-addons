@@ -6943,7 +6943,8 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 
 /* Company Profiles page (matches the live table, footer and Help panel) */
 .tp_cp_card { padding:18px 20px; }
-.tp_cp_ctrl { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:14px; font-size:13px; color:#374151; }
+.tp_cp_ctrl { display:flex; flex-wrap:nowrap; justify-content:space-between; align-items:center; gap:16px; margin-bottom:14px; font-size:13px; color:#374151; }
+.tp_cp_ctrl > label { display:flex; align-items:center; gap:6px; margin:0; font-size:13px; font-weight:400; color:#374151; text-transform:none; letter-spacing:0; white-space:nowrap; }
 .tp_cp_sel { margin:0 6px; padding:4px 26px 4px 10px; border:1px solid #d1d5db; border-radius:4px; background:#fff; font-size:13px; }
 .tp_cp_search { display:flex; align-items:center; gap:8px; }
 .tp_cp_input { width:220px; padding:6px 10px; border:1px solid #d1d5db; border-radius:4px; font-size:13px; }
