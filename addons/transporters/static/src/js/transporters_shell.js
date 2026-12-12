@@ -1556,6 +1556,7 @@ export class TransportersShell extends Component {
     }
 
     async deleteSettingsListItem(model, id) {
+        if (!window.confirm('Are you sure?')) return;
         await this.orm.unlink(model, [id]);
         await this.loadSettingsLists();
     }
