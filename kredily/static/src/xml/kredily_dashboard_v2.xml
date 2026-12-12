@@ -8040,11 +8040,54 @@
           <div class="knd2-att-tabs">
             <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'hub' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('hub')">&#10022; Hub</button>
             <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'approvals' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('approvals')">Approvals</button>
+            <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'team_calendar' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('team_calendar')">Team Calendar</button>
             <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'leave_rules' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('leave_rules')">Leave Rules</button>
             <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'balances' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('balances')">Balances</button>
             <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'accruals' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('accruals')">Accruals</button>
             <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'settings' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('settings')">Settings</button>
           </div>
+
+          <!-- Team Calendar: who is out, per day (approved leave) -->
+          <t t-if="state.leaveV2Tab === 'team_calendar'">
+            <div class="knd2-ltc-toolbar">
+              <div class="knd2-ltc-nav">
+                <button type="button" class="knd2-ltc-pill" t-on-click="leaveTeamCalToday">Today</button>
+                <button type="button" class="knd2-ltc-arrow" t-on-click="() => this.shiftLeaveTeamCal(-1)">&#9664;</button>
+                <button type="button" class="knd2-ltc-arrow" t-on-click="() => this.shiftLeaveTeamCal(1)">&#9654;</button>
+                <span class="knd2-ltc-month" t-esc="'Team Calendar · ' + ltcMonthLabel.charAt(0) + ltcMonthLabel.slice(1).toLowerCase()"/>
+              </div>
+              <div class="knd2-ltc-right">
+                <div class="knd2-ltc-legend">
+                  <span class="knd2-ltc-chip"><i class="knd2-ltc-dot knd2-ltc-dot-leave"/> Team on leave</span>
+                  <span class="knd2-ltc-chip"><i class="knd2-ltc-dot knd2-ltc-dot-risk"/> Coverage risk</span>
+                  <span class="knd2-ltc-chip"><i class="knd2-ltc-dot knd2-ltc-dot-hol"/> Holiday</span>
+                </div>
+                <select class="knd2-ltc-select" t-model="state.leaveTeamCal.filter">
+                  <option value="">All team</option>
+                  <option t-foreach="ltcPeople" t-as="p" t-key="p" t-att-value="p" t-esc="p"/>
+                </select>
+              </div>
+            </div>
+            <div class="knd2-ltc-cal">
+              <div class="knd2-ltc-wk">
+                <div t-foreach="holWeekdays" t-as="wd" t-key="wd" t-esc="wd"/>
+              </div>
+              <div class="knd2-ltc-week" t-foreach="ltcWeeks" t-as="week" t-key="week_index">
+                <div t-foreach="week" t-as="cell" t-key="cell.iso"
+                     t-attf-class="knd2-ltc-day{{ cell.inMonth ? '' : ' out' }}{{ cell.isWeekend ? ' wknd' : '' }}{{ cell.isToday ? ' today' : '' }}{{ cell.coverageRisk ? ' risk' : '' }}">
+                  <div class="knd2-ltc-num" t-esc="cell.day"/>
+                  <div t-foreach="cell.holidays" t-as="h" t-key="'h' + h_index" class="knd2-ltc-hol" t-esc="h.name"/>
+                  <div t-foreach="cell.leaves.slice(0, 3)" t-as="lv" t-key="cell.iso + '-' + lv.id"
+                       class="knd2-ltc-leave" t-att-title="lv.employee_name + ' · ' + lv.leave_type">
+                    <span class="knd2-ltc-leave-name" t-esc="lv.employee_name"/>
+                    <span class="knd2-ltc-leave-type" t-esc="lv.leave_type"/>
+                  </div>
+                  <div t-if="cell.leaves.length > 3" class="knd2-ltc-more" t-esc="'+' + (cell.leaves.length - 3) + ' more'"/>
+                </div>
+              </div>
+            </div>
+            <div class="knd2-ltc-empty" t-if="state.leaveTeamCal.loaded and !state.leaveTeamCal.rows.length">No approved leave this month.</div>
+          </t>
 
           <!-- Hub: employee self-service view -->
           <t t-if="state.leaveV2Tab === 'hub' and state.dashRole === 'employee'">

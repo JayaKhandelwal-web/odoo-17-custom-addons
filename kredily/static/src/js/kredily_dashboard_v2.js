@@ -514,6 +514,10 @@ export class KredilyDashboard extends Component {
                 logsFilters: { serial: '', date: '', status: '' }, logsFilterOpen: '', logsSortBy: '', logsSortDir: 'asc', logsPage: 1, logsPerPage: 10,
             },
             leaveV2Tab: 'hub',
+            leaveTeamCal: {
+                loaded: false, loading: false, token: 0, rows: [],
+                year: new Date().getFullYear(), month: new Date().getMonth() + 1, filter: '',
+            },
             myLeaveTab: 'hub',
             myLeaveEmp: {
                 loaded: false, loading: false, apps: [], holidays: [], team: [],
@@ -14995,8 +14999,67 @@ export class KredilyDashboard extends Component {
         }
     }
 
+    async loadLeaveTeamCal() {
+        const st = this.state.leaveTeamCal;
+        const token = ++st.token;
+        try {
+            const res = await this.rpc('/kredily/leave/team_calendar', { year: st.year, month: st.month });
+            if (token !== st.token) return; // a newer month was requested meanwhile
+            st.rows = (res && res.rows) || [];
+            st.loaded = true;
+        } catch (e) {
+            console.error('Team calendar load error:', e);
+        }
+    }
+
+    shiftLeaveTeamCal(delta) {
+        const st = this.state.leaveTeamCal;
+        const d = new Date(st.year, st.month - 1 + delta, 1);
+        st.year = d.getFullYear();
+        st.month = d.getMonth() + 1;
+        this.loadLeaveTeamCal();
+    }
+
+    leaveTeamCalToday() {
+        const now = new Date();
+        this.state.leaveTeamCal.year = now.getFullYear();
+        this.state.leaveTeamCal.month = now.getMonth() + 1;
+        this.loadLeaveTeamCal();
+    }
+
+    get ltcMonthLabel() {
+        const st = this.state.leaveTeamCal;
+        return `${this.holMonthNames[st.month - 1].toUpperCase()} ${st.year}`;
+    }
+
+    get ltcPeople() {
+        const names = this.state.leaveTeamCal.rows.map((r) => r.employee_name).filter(Boolean);
+        return [...new Set(names)].sort();
+    }
+
+    get ltcWeeks() {
+        const st = this.state.leaveTeamCal;
+        const RISK_AT = 3; // this many people out on the same day => coverage risk
+        return this._holWeeksFor(st.year, st.month).map((week) => week.map((cell) => {
+            const leaves = cell.inMonth
+                ? st.rows.filter((r) => r.start_iso <= cell.iso && r.end_iso >= cell.iso
+                    && (!st.filter || r.employee_name === st.filter))
+                : [];
+            const dow = new Date(cell.year, cell.month - 1, cell.day).getDay();
+            return {
+                iso: cell.iso, day: cell.day, inMonth: cell.inMonth, isToday: cell.isToday,
+                isWeekend: dow === 0 || dow === 6,
+                holidays: cell.holidays || [],
+                leaves, coverageRisk: leaves.length >= RISK_AT,
+            };
+        }));
+    }
+
     setLeaveV2Tab(tab) {
         this.state.leaveV2Tab = tab;
+        if (tab === 'team_calendar') {
+            this.loadLeaveTeamCal();
+        }
         if (tab === 'approvals' && !this.state.leaveApprovals.loaded && !this.state.leaveApprovals.loading) {
             this.loadLeaveV2Approvals();
         }
