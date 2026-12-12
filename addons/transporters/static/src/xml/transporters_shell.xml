@@ -7395,7 +7395,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                             </div>
                                         </section>
                                         <aside class="tp_set_card tp_set_help tp_cp_help">
-                                            <h3 class="tp_set_card_head">Help</h3>
+                                            <h3 class="tp_set_card_head"><span class="tp_cp_help_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#f08a24" stroke-width="2.2"/><circle cx="12" cy="12" r="4" fill="none" stroke="#f08a24" stroke-width="2.2"/><path d="M5.6 5.6l3.6 3.6M18.4 5.6l-3.6 3.6M18.4 18.4l-3.6-3.6M5.6 18.4l3.6-3.6" stroke="#f08a24" stroke-width="2.2"/></svg></span>Help</h3>
                                             <div class="tp_set_help_item"><div class="tp_set_help_h">What are company profiles?</div><p>Company profiles enable you to use and promote different companies or brands from inside a single Transporters.io system.</p><p>Each website or Quote form that you promote can be linked to a profile and all jobs that arrive via that source will have the profile set.</p><p>If details such as the company name, address or logo are set inside the profile then this will be displayed on links and emails, replacing the system default.</p></div>
                                         </aside>
                                     </div>
