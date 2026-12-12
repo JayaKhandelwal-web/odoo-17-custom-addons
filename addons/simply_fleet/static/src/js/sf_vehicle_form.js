@@ -1931,6 +1931,16 @@ class SfVehicleFormView extends Component {
         const [rec] = await this.orm.read("simply.fleet.document.version", [v.id], ["document_file"]);
         if (rec && rec.document_file) this._downloadPdf(rec.document_file, v.file_name);
     }
+    _reminderSig(r) {
+        return JSON.stringify([!!r.enabled, r.due_date || "", String(r.renew_value ?? ""), r.renew_unit, String(r.notify_value ?? ""), r.notify_unit,
+            [...(r.user_ids || [])].sort(), r.note || ""]);
+    }
+    /* A saved document whose reminder was neither edited nor re-armed by a new
+       file is left exactly as it is: it needs no recipients just to be saved
+       along with the vehicle. */
+    _reminderUntouched(d) {
+        return !!(d.id && d.reminder.loaded && !d.fileChanged && d.reminderSig && d.reminderSig === this._reminderSig(d.reminder));
+    }
     async _loadDocReminders(docIds) {
         if (!docIds.length) return;
         try {
@@ -1952,6 +1962,7 @@ class SfVehicleFormView extends Component {
                     notify_value: notify.value, notify_unit: notify.unit,
                     user_ids: r.notify_user_ids || [], note: r.notify_email_note || "",
                 };
+                doc.reminderSig = this._reminderSig(doc.reminder);
             }
         } catch (e) { /* no access to renewals: documents still load */ }
     }
@@ -1972,40 +1983,55 @@ class SfVehicleFormView extends Component {
     }
 
     async _load() {
-        try {
-            this.state.canManage = !!(await this.orm.call("res.users", "has_group", ["simply_fleet.group_simply_fleet_manager"]));
-        } catch (e) { this.state.canManage = false; }
-        /* Only the system Admin may create new Vehicle Types and Makes. */
-        try {
-            this.state.isAdmin = !!(await this.orm.call("res.users", "has_group", ["base.group_system"]));
-        } catch (e) { this.state.isAdmin = false; }
-        const [vehicleTypes, groups, users, documentNames] = await Promise.all([
+        /* Everything the form needs that does not depend on another answer is
+           asked for in ONE go (not one after another), and the heavy document
+           files are NOT downloaded here: only the document that is on screen
+           gets its file straight away, the rest follow in the background. */
+        const VEHICLE_FIELDS = [
+            "name", "license_number", "vehicle_type_id", "brand", "model", "year", "chassis_number",
+            "group_id", "assigned_user_ids", "initial_odometer", "current_odometer",
+            "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def", "fuel_tank_capacity", "fuel_tank_capacity_secondary", "purchase_price", "primary_meter", "active",
+            "state", "image_1920", "asset_condition", "recommend_maintenance_schedule",
+            "spec_width", "spec_height", "spec_length", "spec_weight", "spec_cargo_volume", "spec_max_payload",
+            "front_tire_info", "front_tire_psi", "rear_tire_info", "rear_tire_psi",
+            "fuel_quality", "oil", "oil_capacity", "custom_specs",
+        ];
+        const resId = this.state.resId;
+        const [canManage, isAdmin, vehicleTypes, groups, users, documentNames, vehicleModels, agents, vehicleRecs, docs, linkedEquipment] = await Promise.all([
+            this.orm.call("res.users", "has_group", ["simply_fleet.group_simply_fleet_manager"]).then(r => !!r, () => false),
+            /* Only the system Admin may create new Vehicle Types and Makes. */
+            this.orm.call("res.users", "has_group", ["base.group_system"]).then(r => !!r, () => false),
             this.orm.searchRead("simply.fleet.vehicle.type", [], ["id", "name", "code"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name", "fleet_manager_ids"], { limit: 0 }),
             this.orm.searchRead("res.users", [["share", "=", false]], ["id", "name"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.document.name", [], ["id", "name"], { limit: 0 }),
+            this.orm.searchRead("simply.fleet.vehicle.model", [], ["id", "name", "brand"], { limit: 0 }).catch(() => []),
+            this.orm.searchRead("simply.fleet.document.agent", [], ["id", "name", "phone"], { order: "name", limit: 0 }).catch(() => []),
+            resId ? this.orm.read("simply.fleet.vehicle", [resId], VEHICLE_FIELDS) : Promise.resolve([]),
+            resId ? this.orm.searchRead(
+                "simply.fleet.document",
+                [["vehicle_id", "=", resId]],
+                ["id", "document_name_id", "agent_id", "file_name", "available_to_driver", "custom_details", "write_date"],
+                { limit: 0 }
+            ) : Promise.resolve([]),
+            resId ? this.orm.searchRead(
+                "simply.fleet.equipment",
+                [["linked_vehicle_id", "=", resId]],
+                ["id", "name", "equipment_type_id", "license_number", "image_1920"],
+                { limit: 0 }
+            ) : Promise.resolve([]),
         ]);
+        this.state.canManage = canManage;
+        this.state.isAdmin = isAdmin;
         this.state.vehicleTypes = vehicleTypes;
-        try {
-            this.state.vehicleModels = await this.orm.searchRead("simply.fleet.vehicle.model", [], ["id", "name", "brand"], { limit: 0 });
-        } catch (e) { this.state.vehicleModels = []; }
+        this.state.vehicleModels = vehicleModels;
         this.state.groups = groups;
         this.state.users = users;
         this.state.documentNames = documentNames;
-        try {
-            this.state.agents = await this.orm.searchRead("simply.fleet.document.agent", [], ["id", "name", "phone"], { order: "name", limit: 0 });
-        } catch (e) { this.state.agents = []; }
+        this.state.agents = agents;
 
         if (this.state.resId) {
-            const [rec] = await this.orm.read("simply.fleet.vehicle", [this.state.resId], [
-                "name", "license_number", "vehicle_type_id", "brand", "model", "year", "chassis_number",
-                "group_id", "assigned_user_ids", "initial_odometer", "current_odometer",
-                "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def", "fuel_tank_capacity", "fuel_tank_capacity_secondary", "purchase_price", "primary_meter", "active",
-                "state", "image_1920", "asset_condition", "recommend_maintenance_schedule",
-                "spec_width", "spec_height", "spec_length", "spec_weight", "spec_cargo_volume", "spec_max_payload",
-                "front_tire_info", "front_tire_psi", "rear_tire_info", "rear_tire_psi",
-                "fuel_quality", "oil", "oil_capacity", "custom_specs",
-            ]);
+            const [rec] = vehicleRecs;
             Object.assign(this.state.form, {
                 name: rec.name || "",
                 license_number: rec.license_number || "",
@@ -2049,17 +2075,12 @@ class SfVehicleFormView extends Component {
             });
             this.state.originalOdometer = rec.current_odometer || 0;
 
-            const docs = await this.orm.searchRead(
-                "simply.fleet.document",
-                [["vehicle_id", "=", this.state.resId]],
-                ["id", "document_name_id", "agent_id", "file_name", "document_file", "available_to_driver", "custom_details", "write_date"],
-                { limit: 0 }
-            );
             const docIds = docs.map(d => d.id);
+            /* Which extra photos each document has (without the heavy image data). */
             const extraImageRecs = docIds.length ? await this.orm.searchRead(
                 "simply.fleet.document.image",
                 [["document_id", "in", docIds]],
-                ["id", "document_id", "image", "file_name", "sequence"],
+                ["id", "document_id", "file_name", "sequence"],
                 { limit: 0, order: "sequence, id" }
             ) : [];
             this.state.documents = docs.map(d => ({
@@ -2072,7 +2093,8 @@ class SfVehicleFormView extends Component {
                 agent_label: Array.isArray(d.agent_id) ? d.agent_id[1] : "",
                 agent_phone: (this.state.agents.find(a => Array.isArray(d.agent_id) && a.id === d.agent_id[0]) || {}).phone || "",
                 file_name: d.file_name || "",
-                file_data: d.document_file || "",
+                file_data: "",
+                filesLoaded: false,
                 fileChanged: false,
                 previewRotation: 0,
                 updated_date: d.write_date ? d.write_date.slice(0, 10) : "",
@@ -2084,25 +2106,54 @@ class SfVehicleFormView extends Component {
                     .map(img => ({
                         key: "di" + (_docImageSeq++),
                         id: img.id,
-                        file_data: img.image || "",
+                        file_data: "",
                         file_name: img.file_name || "",
                         rotation: 0,
                         removed: false,
                     })),
             }));
             if (this.state.documents.length) this.state.selectedDocKey = this.state.documents[0].key;
-            await this._loadDocReminders(docIds);
-            await this._loadDocVersions(docIds);
-
-            this.state.linkedEquipment = await this.orm.searchRead(
-                "simply.fleet.equipment",
-                [["linked_vehicle_id", "=", this.state.resId]],
-                ["id", "name", "equipment_type_id", "license_number", "image_1920"],
-                { limit: 0 }
-            );
+            await Promise.all([
+                this._loadDocReminders(docIds),
+                this._loadDocVersions(docIds),
+                this.state.documents.length ? this._ensureDocFiles(this.state.documents[0]) : null,
+            ]);
+            this.state.linkedEquipment = linkedEquipment;
         }
 
         this.state.loading = false;
+        this._prefetchDocFiles();
+    }
+
+    /* Download a saved document's file and extra photos (once). */
+    _ensureDocFiles(doc) {
+        if (!doc || !doc.id || doc.filesLoaded) return Promise.resolve();
+        if (doc._filesPromise) return doc._filesPromise;
+        doc._filesPromise = (async () => {
+            try {
+                const imgIds = doc.extraImages.filter(i => i.id).map(i => i.id);
+                const [[rec], imgs] = await Promise.all([
+                    this.orm.read("simply.fleet.document", [doc.id], ["document_file"]),
+                    imgIds.length ? this.orm.read("simply.fleet.document.image", imgIds, ["image"]) : Promise.resolve([]),
+                ]);
+                /* A file the user already replaced/removed while this was loading wins. */
+                if (!doc.fileChanged) doc.file_data = (rec && rec.document_file) || "";
+                for (const im of imgs) {
+                    const e = doc.extraImages.find(x => x.id === im.id);
+                    if (e && !e.file_data) e.file_data = im.image || "";
+                }
+                doc.filesLoaded = true;
+            } catch (e) {
+                doc._filesPromise = null;
+            }
+        })();
+        return doc._filesPromise;
+    }
+    /* The other documents' files arrive quietly after the form is on screen. */
+    async _prefetchDocFiles() {
+        for (const doc of this.state.documents.slice()) {
+            await this._ensureDocFiles(doc);
+        }
     }
 
     isSel(id, formVal) { return String(id) === String(formVal); }
@@ -2567,11 +2618,13 @@ class SfVehicleFormView extends Component {
     get selectedDocument() {
         return this.state.documents.find(d => d.key === this.state.selectedDocKey) || this.state.documents[0];
     }
-    onSelectDocument(key) {
+    async onSelectDocument(key) {
         this.state.selectedDocKey = key;
         this.state.mobDocDetailOpen = true;
         this.state.docPreviewIndex = 0;
         const doc = this.selectedDocument;
+        /* Its file must be here before the snapshot below is taken. */
+        await this._ensureDocFiles(doc);
         /* Snapshot an already-saved document's fields on open, so that
            leaving via Back (instead of the navbar Save icon) can revert
            any edits instead of silently letting them ride along on the
@@ -2889,6 +2942,7 @@ class SfVehicleFormView extends Component {
     async _saveDocReminder(d) {
         const r = d.reminder;
         if (!r || (!r.enabled && !r.loaded)) return;
+        if (this._reminderUntouched(d)) return;
         await this.orm.call("simply.fleet.document", "sf_save_reminder", [[d.id], {
             enabled: r.enabled,
             due_date: r.due_date || false,
@@ -2898,6 +2952,7 @@ class SfVehicleFormView extends Component {
             note: r.note || false,
         }]);
         r.loaded = r.enabled;
+        d.reminderSig = this._reminderSig(r);
     }
     get docReminderRecipients() {
         const doc = this.selectedDocument;
@@ -3001,7 +3056,7 @@ class SfVehicleFormView extends Component {
     }
     get hasDocumentsError() {
         if (!this.state.attemptedSave) return false;
-        return this.state.documents.some(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length) || (d.agent_id && !this.isPhoneOk(d.agent_phone)));
+        return this.state.documents.some(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length && !this._reminderUntouched(d)) || (d.agent_id && !this.isPhoneOk(d.agent_phone)));
     }
 
     /* ── Tab error indicators ─────────────────────────────────── */
@@ -3059,7 +3114,7 @@ class SfVehicleFormView extends Component {
             this.notification.add("Dual fuel is only available for Petrol + CNG. Select the Secondary Fuel Type.", { type: "danger" });
             return;
         }
-        const invalidDoc = this.state.documents.find(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length) || (d.agent_id && !this.isPhoneOk(d.agent_phone)));
+        const invalidDoc = this.state.documents.find(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length && !this._reminderUntouched(d)) || (d.agent_id && !this.isPhoneOk(d.agent_phone)));
         if (invalidDoc) {
             this.state.selectedDocKey = invalidDoc.key;
             this.state.activeTab = "documents";
