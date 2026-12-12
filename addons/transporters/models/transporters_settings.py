@@ -187,6 +187,11 @@ class TransportersCancelReason(models.Model):
 
     name = fields.Char(string='Reason', required=True)
     sequence = fields.Integer(default=10)
+    counts_as = fields.Selection([
+        ('missing_info', 'Missing key information'),
+        ('region', 'Vehicle not offered in that region'),
+        ('spam_test', 'Spam or test'),
+    ], string='Counts as')
 
 
 class TransportersCompanyProfile(models.Model):

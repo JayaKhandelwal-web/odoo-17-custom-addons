@@ -7148,6 +7148,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 </t>
                             </aside>
                             <main class="tp_set_main">
+                                <div t-if="state.settingsBanner" t-attf-class="tp_set_banner {{ state.settingsBanner.type === 'err' ? 'tp_set_banner_err' : '' }}"><span><t t-esc="state.settingsBanner.text"/></span><button type="button" class="tp_set_banner_x" t-on-click="() => this.dismissSettingsBanner()">×</button></div>
                                 <t t-if="state.settingsSection === 'Company Details'">
                                     <h2 class="tp_set_title"><span class="tp_set_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2" width="18" height="20" rx="2.5" fill="#f0962d"/><rect x="6" y="5" width="12" height="5" rx="1" fill="#fff"/><rect x="6" y="12" width="3" height="3" fill="#fff"/><rect x="10.5" y="12" width="3" height="3" fill="#fff"/><rect x="15" y="12" width="3" height="3" fill="#fff"/><rect x="6" y="17" width="3" height="3" fill="#fff"/><rect x="10.5" y="17" width="3" height="3" fill="#fff"/><rect x="15" y="17" width="3" height="3" fill="#fff"/></svg></span>Company Details</h2>
                                     <div class="tp_set_cd">
@@ -7303,21 +7304,52 @@ QR-AAA-112,Bob Jones,3C</div>
                                     </div>
                                 </t>
                                 <t t-elif="state.settingsSection === 'Cancelled Reasons'">
+                                    <t t-if="state.cancelAdd">
+                                        <h2 class="tp_set_title">Add Cancelled Reason</h2>
+                                        <section class="tp_set_add_card">
+                                            <div class="tp_set_add_body">
+                                                <label class="tp_set_label">Name</label>
+                                                <input type="text" class="tp_set_input" t-att-value="state.cancelAdd.name" t-on-input="(ev) => this.setCancelAddField('name', ev.target.value)"/>
+                                                <label class="tp_set_label">Counts as</label>
+                                                <select class="tp_set_input" t-on-change="(ev) => this.setCancelAddField('counts_as', ev.target.value)">
+                                                    <option value="" t-att-selected="!state.cancelAdd.counts_as">Nothing else (an ordinary cancellation)</option>
+                                                    <option value="missing_info" t-att-selected="state.cancelAdd.counts_as === 'missing_info'">Missing key information</option>
+                                                    <option value="region" t-att-selected="state.cancelAdd.counts_as === 'region'">Vehicle not offered in that region</option>
+                                                    <option value="spam_test" t-att-selected="state.cancelAdd.counts_as === 'spam_test'">Spam or test</option>
+                                                </select>
+                                                <p>In the commercial reports, an order cancelled with this reason counts as a not-viable enquiry of this kind (for example spam or test). A viability choice made on the order itself still wins.</p>
+                                            </div>
+                                            <div class="tp_set_add_foot">
+                                                <button type="button" class="tp_set_save" t-on-click="() => this.submitCancelAdd()">Submit</button>
+                                                <a href="#" class="tp_set_cancel_link" t-on-click="(ev) => this.closeCancelAdd(ev)">Cancel</a>
+                                            </div>
+                                        </section>
+                                    </t>
+                                    <t t-else="">
                                     <div class="tp_set_head_row">
                                         <div>
-                                            <h2 class="tp_set_title">Cancelled Reasons</h2>
+                                            <h2 class="tp_set_title"><span class="tp_set_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1f2937"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></span>Cancelled Reasons</h2>
                                             <p class="tp_set_muted">Drag to reorder. Stats reflect cancelled-status orders only — soft-deleted orders are excluded.</p>
                                             <p t-if="state.settingsSectionError" class="tp_set_msg"><t t-esc="state.settingsSectionError"/></p>
                                         </div>
-                                        <button type="button" class="tp_set_save" t-on-click="() => this.addSettingsListItem('transporters.cancel.reason', {name: 'New reason'})">Add reason</button>
+                                        <button type="button" class="tp_set_save" t-on-click="() => this.openCancelAdd()">Add reason</button>
                                     </div>
-                                    <t t-if="!state.cancelReasons.length"><section class="tp_set_card"><p class="tp_set_muted">No cancelled reasons defined yet. <span class="tp_set_link">Add your first reason</span></p></section></t>
+                                    <div t-if="state.cancelReasons.length" class="tp_set_stats"><t t-esc="state.cancelReasons.length"/> reasons · 0 total cancellations recorded</div>
+                                    <div t-if="!state.cancelReasons.length" class="tp_set_empty"><span class="tp_set_empty_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#9ca3af"/><rect x="11" y="10.5" width="2" height="6.5" fill="#fff"/><circle cx="12" cy="7.5" r="1.3" fill="#fff"/></svg></span><p>No cancelled reasons defined yet.</p><button type="button" class="tp_set_save" t-on-click="() => this.openCancelAdd()">Add your first reason</button></div>
                                     <t t-foreach="state.cancelReasons" t-as="r" t-key="r.id">
-                                        <section class="tp_set_card tp_set_list_row" draggable="true" t-on-dragstart="(ev) => this.dragSettingsStart('transporters.cancel.reason', r.id, ev)" t-on-dragover="(ev) => this.dragSettingsOver('transporters.cancel.reason', ev)" t-on-drop="(ev) => this.dragSettingsDrop('transporters.cancel.reason', r.id, ev)">
-                                            <span class="tp_set_handle" title="Drag to reorder">⋮⋮</span>
-                                            <input type="text" class="tp_set_input" t-att-value="r.name" t-on-change="(ev) => this.updateSettingsListItem('transporters.cancel.reason', r.id, 'name', ev.target.value)"/>
-                                            <button type="button" class="tp_set_del" t-on-click="() => this.deleteSettingsListItem('transporters.cancel.reason', r.id)">Delete</button>
+                                        <section class="tp_set_cr_row" draggable="true" t-on-dragstart="(ev) => this.dragSettingsStart('transporters.cancel.reason', r.id, ev)" t-on-dragover="(ev) => this.dragSettingsOver('transporters.cancel.reason', ev)" t-on-drop="(ev) => this.dragSettingsDrop('transporters.cancel.reason', r.id, ev)">
+                                            <span class="tp_set_handle" title="Drag to reorder">≡</span>
+                                            <div class="tp_set_cr_body">
+                                                <input t-if="state.cancelEditId === r.id" type="text" class="tp_set_input tp_set_cr_input" t-att-value="r.name" t-on-change="(ev) => this.finishEditCancelReason(r.id, ev.target.value)"/>
+                                                <div t-else="" class="tp_set_cr_name"><t t-esc="r.name"/></div>
+                                                <span class="tp_set_pill_unused">Never used</span>
+                                            </div>
+                                            <div class="tp_set_cr_actions">
+                                                <button type="button" class="tp_set_cr_edit" title="Edit" t-on-click="() => this.startEditCancelReason(r.id)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round"/></svg></button>
+                                                <button type="button" class="tp_set_cr_del" title="Delete" t-on-click="() => this.deleteSettingsListItem('transporters.cancel.reason', r.id)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                                            </div>
                                         </section>
+                                    </t>
                                     </t>
                                 </t>
                                 <t t-elif="state.settingsSection === 'Company Profiles'">

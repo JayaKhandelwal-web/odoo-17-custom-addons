@@ -1442,6 +1442,51 @@ export class TransportersShell extends Component {
         return this.state.ts.timezone;
     }
 
+    dismissSettingsBanner() {
+        this.state.settingsBanner = null;
+    }
+
+    openCancelAdd() {
+        this.state.cancelAdd = { name: '', counts_as: '' };
+    }
+
+    closeCancelAdd(ev) {
+        if (ev) ev.preventDefault();
+        this.state.cancelAdd = null;
+    }
+
+    setCancelAddField(field, value) {
+        this.state.cancelAdd[field] = value;
+    }
+
+    async submitCancelAdd() {
+        const a = this.state.cancelAdd;
+        if (!a) return;
+        const name = (a.name || '').trim();
+        if (!name) {
+            this.state.settingsBanner = { type: 'err', text: 'Name is required.' };
+            return;
+        }
+        try {
+            await this.addSettingsListItem('transporters.cancel.reason', { name, counts_as: a.counts_as || false });
+            this.state.cancelAdd = null;
+            this.state.settingsBanner = { type: 'ok', text: 'Cancelled Reason Added!' };
+        } catch (err) {
+            this.state.settingsBanner = { type: 'err', text: 'Could not add reason: ' + (err.message || 'unknown error') };
+        }
+    }
+
+    startEditCancelReason(id) {
+        this.state.cancelEditId = id;
+    }
+
+    async finishEditCancelReason(id, value) {
+        this.state.cancelEditId = null;
+        const name = (value || '').trim();
+        if (!name) return;
+        await this.updateSettingsListItem('transporters.cancel.reason', id, 'name', name);
+    }
+
     async saveTransporterSettings() {
         const ts = this.state.ts;
         ts.saving = true;
@@ -1454,8 +1499,10 @@ export class TransportersShell extends Component {
             await this.orm.write('transporters.settings', [ts.id], vals);
             ts.dirty = false;
             ts.message = 'Saved.';
+            this.state.settingsBanner = { type: 'ok', text: 'Settings Updated!' };
         } catch (err) {
             ts.message = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+            this.state.settingsBanner = { type: 'err', text: ts.message };
         } finally {
             ts.saving = false;
         }

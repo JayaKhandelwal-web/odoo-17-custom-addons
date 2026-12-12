@@ -6897,3 +6897,34 @@ textarea.tp_set_input { min-height:80px; resize:vertical; }
 .tp_sdd_item:hover { background:#f3f4f6; }
 .tp_sdd_item.tp_sdd_active { background:#fff4e6; color:#c2410c; font-weight:600; }
 .tp_sdd_backdrop { position:fixed; inset:0; z-index:1055; background:transparent; }
+
+/* Settings save banner (green on success, red on error), as on the live page */
+.tp_set_banner { display:flex; align-items:center; justify-content:space-between; gap:12px; background:#dcfce7; border:1px solid #bbf7d0; color:#14532d; border-radius:6px; padding:12px 16px; margin:0 0 18px; font-size:13px; font-weight:600; }
+.tp_set_banner_err { background:#fee2e2; border-color:#fecaca; color:#991b1b; }
+.tp_set_banner_x { background:none; border:0; color:inherit; font-size:18px; line-height:1; cursor:pointer; padding:0 4px; }
+
+/* Cancelled Reasons empty state, as on the live page */
+.tp_set_empty { border:1px dashed #cbd5e1; border-radius:8px; background:#f3f4f6; text-align:center; padding:44px 20px; margin-top:8px; }
+.tp_set_empty_ico { display:block; }
+.tp_set_empty_ico svg { width:22px; height:22px; display:block; margin:0 auto 12px; }
+.tp_set_empty p { margin:0 0 14px; color:#4b5563; font-size:14px; }
+
+/* Cancelled Reasons: add form, stats bar and rows, as on the live page */
+.tp_set_add_card { background:#fff; border:1px solid #e5e7eb; border-radius:8px; max-width:520px; overflow:hidden; margin-top:8px; }
+.tp_set_add_body { padding:18px 18px 8px; }
+.tp_set_add_body .tp_set_label { display:block; margin:12px 0 6px; font-weight:600; }
+.tp_set_add_body .tp_set_input { width:100%; box-sizing:border-box; }
+.tp_set_add_body p { font-size:13px; color:#6b7280; line-height:1.5; margin:12px 0 14px; }
+.tp_set_add_foot { background:#f9fafb; border-top:1px solid #e5e7eb; padding:14px 18px; display:flex; align-items:center; gap:18px; }
+.tp_set_cancel_link { color:#1d6fb8; font-size:14px; text-decoration:none; }
+.tp_set_stats { background:#f3f4f6; border:1px solid #e5e7eb; border-radius:6px; padding:12px 16px; margin:0 0 16px; font-size:13px; color:#374151; }
+.tp_set_cr_row { display:flex; align-items:center; gap:14px; background:#fff; border:1px solid #e5e7eb; border-radius:8px; padding:14px 16px; margin-bottom:12px; }
+.tp_set_cr_row .tp_set_handle { color:#9ca3af; font-size:18px; line-height:1; cursor:grab; }
+.tp_set_cr_body { flex:1; min-width:0; }
+.tp_set_cr_name { font-weight:600; color:#111827; font-size:14px; margin-bottom:6px; }
+.tp_set_cr_input { font-weight:600; margin-bottom:6px; max-width:360px; }
+.tp_set_pill_unused { display:inline-block; background:#fee2e2; color:#b91c1c; font-size:12px; font-weight:600; border-radius:999px; padding:3px 10px; }
+.tp_set_cr_actions { display:flex; gap:8px; }
+.tp_set_cr_actions button { width:32px; height:32px; border-radius:6px; border:1px solid #d1d5db; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
+.tp_set_cr_actions svg { width:14px; height:14px; }
+.tp_set_cr_del { background:#dc2626 !important; border-color:#dc2626 !important; }
