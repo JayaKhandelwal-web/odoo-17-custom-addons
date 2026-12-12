@@ -401,6 +401,7 @@ export class TransportersShell extends Component {
             activePage: 'dashboard',
             cpQuery: '',
             profileAdd: null,
+            colourPick: { open: false, h: 28, s: 0.9, v: 0.94 },
             isLoading: true,
             settingsSection: 'Company Details',
             settingsActiveKey: 'General>Company Details',
@@ -1751,6 +1752,75 @@ export class TransportersShell extends Component {
 
     setProfileAddField(field, value) {
         if (this.state.profileAdd) this.state.profileAdd[field] = value;
+    }
+
+    togglePickColour() {
+        const cp = this.state.colourPick;
+        if (!cp.open) {
+            const hsv = this.hexToHsv((this.state.profileAdd && this.state.profileAdd.colour) || '#f08a24');
+            cp.h = hsv.h; cp.s = hsv.s; cp.v = hsv.v;
+        }
+        cp.open = !cp.open;
+    }
+
+    syncPickedColour() {
+        const cp = this.state.colourPick;
+        this.setProfileAddField('colour', this.hsvToHex(cp.h, cp.s, cp.v));
+    }
+
+    setColourHex(value) {
+        const v = (value || '').trim();
+        if (!/^#[0-9a-fA-F]{6}$/.test(v)) return;
+        const hsv = this.hexToHsv(v);
+        const cp = this.state.colourPick;
+        cp.h = hsv.h; cp.s = hsv.s; cp.v = hsv.v;
+        this.setProfileAddField('colour', v.toLowerCase());
+    }
+
+    dragColour(kind, ev) {
+        ev.preventDefault();
+        const el = ev.currentTarget;
+        const clamp = (n) => Math.min(1, Math.max(0, n));
+        const move = (e) => {
+            const r = el.getBoundingClientRect();
+            const x = clamp((e.clientX - r.left) / r.width);
+            const y = clamp((e.clientY - r.top) / r.height);
+            const cp = this.state.colourPick;
+            if (kind === 'sv') { cp.s = x; cp.v = 1 - y; } else { cp.h = (1 - y) * 360; }
+            this.syncPickedColour();
+        };
+        move(ev);
+        const up = () => {
+            window.removeEventListener('mousemove', move);
+            window.removeEventListener('mouseup', up);
+        };
+        window.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', up);
+    }
+
+    hsvToHex(h, s, v) {
+        const f = (n) => {
+            const k = (n + h / 60) % 6;
+            const c = v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+            return Math.round(c * 255).toString(16).padStart(2, '0');
+        };
+        return '#' + f(5) + f(3) + f(1);
+    }
+
+    hexToHsv(hex) {
+        const m = /^#?([0-9a-fA-F]{6})$/.exec(hex || '');
+        if (!m) return { h: 28, s: 0.9, v: 0.94 };
+        const n = parseInt(m[1], 16);
+        const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+        let h = 0;
+        if (d) {
+            if (max === r) h = 60 * (((g - b) / d) % 6);
+            else if (max === g) h = 60 * ((b - r) / d + 2);
+            else h = 60 * ((r - g) / d + 4);
+        }
+        if (h < 0) h += 360;
+        return { h, s: max ? d / max : 0, v: max };
     }
 
     setProfileLogo(ev) {

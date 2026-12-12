@@ -7372,7 +7372,17 @@ QR-AAA-112,Bob Jones,3C</div>
                                                 <label class="tp_set_label">Custom CSS</label>
                                                 <textarea class="tp_set_input" t-on-input="(ev) => this.setProfileAddField('custom_css', ev.target.value)"><t t-esc="state.profileAdd.custom_css"/></textarea>
                                                 <label class="tp_set_label">Colour</label>
-                                                <input type="color" t-att-value="state.profileAdd.colour" t-on-input="(ev) => this.setProfileAddField('colour', ev.target.value)"/>
+                                                <div class="tp_cpk">
+                                                    <div t-if="state.colourPick.open" class="tp_sdd_backdrop" t-on-click="() => this.togglePickColour()"></div>
+                                                    <button type="button" class="tp_cpk_btn" t-on-click="() => this.togglePickColour()"><span class="tp_cpk_sw" t-att-style="'background:' + state.profileAdd.colour"></span><span class="tp_cpk_caret">▼</span></button>
+                                                    <div t-if="state.colourPick.open" class="tp_cpk_pop">
+                                                        <div class="tp_cpk_top">
+                                                            <div class="tp_cpk_sv" t-att-style="'background-color:hsl(' + state.colourPick.h + ',100%,50%)'" t-on-mousedown="(ev) => this.dragColour('sv', ev)"><div class="tp_cpk_dot" t-att-style="'left:' + (state.colourPick.s * 100) + '%;top:' + ((1 - state.colourPick.v) * 100) + '%'"></div></div>
+                                                            <div class="tp_cpk_hue" t-on-mousedown="(ev) => this.dragColour('hue', ev)"><div class="tp_cpk_hdot" t-att-style="'top:' + ((1 - state.colourPick.h / 360) * 100) + '%'"></div></div>
+                                                        </div>
+                                                        <input type="text" class="tp_cpk_hex" t-att-value="state.profileAdd.colour" t-on-change="(ev) => this.setColourHex(ev.target.value)"/>
+                                                    </div>
+                                                </div>
                                             </div>
                                             <div class="tp_set_add_foot">
                                                 <button type="button" class="tp_set_save" t-on-click="() => this.submitProfileAdd()">Submit</button>
