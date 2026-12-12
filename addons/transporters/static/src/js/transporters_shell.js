@@ -1414,6 +1414,34 @@ export class TransportersShell extends Component {
         this.setTs(field, next);
     }
 
+    toggleTsDd(key) {
+        this.state.tsDd = this.state.tsDd === key ? null : key;
+        this.state.tsDdQuery = '';
+    }
+
+    setTsDdQuery(ev) {
+        this.state.tsDdQuery = ev.target.value;
+    }
+
+    pickTsDd(field, value) {
+        this.setTs(field, value);
+        this.state.tsDd = null;
+    }
+
+    tsDdFiltered(key) {
+        const list = key === 'currency' ? this.tsLists.currencies : this.tsLists.timezones;
+        const q = (this.state.tsDdQuery || '').trim().toLowerCase();
+        return q ? list.filter((o) => String(o[1]).toLowerCase().includes(q)) : list;
+    }
+
+    tsLabel(key) {
+        if (key === 'currency') {
+            const c = this.tsLists.currencies.find((o) => o[0] === this.state.ts.currency_code);
+            return c ? c[1] : this.state.ts.currency_code;
+        }
+        return this.state.ts.timezone;
+    }
+
     async saveTransporterSettings() {
         const ts = this.state.ts;
         ts.saving = true;
