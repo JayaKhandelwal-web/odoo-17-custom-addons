@@ -1739,10 +1739,10 @@ export class TransportersShell extends Component {
     get currencySymbolDisplay() { return this.state.currencySymbol || '₹'; }
 
     goToAppsHome() {
-        // Open Odoo's apps grid through its own navbar button (the same grid the Odoo navbar shows).
-        const gridBtn = document.querySelector('.o_grid_apps_menu__button');
-        if (gridBtn) {
-            gridBtn.click();
+        // Open Odoo's apps grid through the navbar apps button (the grid icon at the top-left of Odoo).
+        const toggle = document.querySelector('.o_navbar_apps_menu button.dropdown-toggle, .o_navbar_apps_menu > button');
+        if (toggle) {
+            toggle.click();
             return;
         }
         window.location.href = '/web';
