@@ -7351,7 +7351,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 </t>
                                 <t t-elif="state.settingsSection === 'Company Profiles'">
                                     <t t-if="state.profileAdd">
-                                        <h2 class="tp_set_title"><span class="tp_set_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="1.5" fill="#f08a24"/><rect x="8" y="6" width="3" height="3" fill="#fff"/><rect x="13" y="6" width="3" height="3" fill="#fff"/><rect x="8" y="11" width="3" height="3" fill="#fff"/><rect x="13" y="11" width="3" height="3" fill="#fff"/><rect x="10" y="16" width="4" height="5.5" fill="#fff"/></svg></span>Company Profile</h2>
+                                        <h2 class="tp_set_title"><span class="tp_set_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="1.5" fill="#f08a24"/><rect x="8" y="6" width="3" height="3" fill="#fff"/><rect x="13" y="6" width="3" height="3" fill="#fff"/><rect x="8" y="11" width="3" height="3" fill="#fff"/><rect x="13" y="11" width="3" height="3" fill="#fff"/><rect x="10" y="16" width="4" height="5.5" fill="#fff"/></svg></span><t t-if="state.profileAdd.id">Company Profile #<t t-esc="state.profileAdd.id"/></t><t t-else="">Company Profile</t></h2>
                                         <section class="tp_set_add_card tp_cp_form">
                                             <div class="tp_set_add_body">
                                                 <label class="tp_set_label">Profile Name</label>
@@ -7360,7 +7360,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                 <textarea class="tp_set_input" placeholder="partybusguru.com.au, www.partybusguru.com.au" t-on-input="(ev) => this.setProfileAddField('website_domains', ev.target.value)"><t t-esc="state.profileAdd.website_domains"/></textarea>
                                                 <p class="tp_set_muted">Enquiries from these websites are attributed to this profile when the quote form does not send a profile itself. One per line or comma separated; subdomains are included.</p>
                                                 <label class="tp_set_label">Profile Logo</label>
-                                                <div t-if="state.profileAdd.logoPreview" class="tp_cp_logo_prev"><img t-att-src="state.profileAdd.logoPreview" alt=""/><div class="tp_cp_logo_name"><t t-esc="state.profileAdd.logoName"/></div></div>
+                                                <div t-if="state.profileAdd.logoPreview" class="tp_cp_logo_prev"><img t-att-src="state.profileAdd.logoPreview" alt=""/><div t-if="state.profileAdd.logoName" class="tp_cp_logo_name"><t t-esc="state.profileAdd.logoName"/></div></div>
                                                 <div class="tp_cp_logo"><span class="tp_cp_logo_btn">Browse …</span><div class="tp_cp_logo_box"><input type="file" accept="image/*" t-on-change="(ev) => this.setProfileLogo(ev)"/></div></div>
                                                 <label class="tp_set_label">Address</label>
                                                 <textarea class="tp_set_input" t-on-input="(ev) => this.setProfileAddField('address', ev.target.value)"><t t-esc="state.profileAdd.address"/></textarea>
@@ -7411,7 +7411,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                             <td class="tp_cp_idcell" t-att-style="'background:' + (p.colour || '#e5e7eb')"><t t-esc="p.id"/></td>
                                                             <td><span class="tp_cp_name_link"><t t-esc="p.name"/></span></td>
                                                             <td>
-                                                                <button type="button" class="tp_cp_pencil" title="Edit" t-on-click="() => this.toggleSettingsEdit(p.id)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round"/></svg></button>
+                                                                <button type="button" class="tp_cp_pencil" title="Edit" t-on-click="() => this.openProfileEdit(p)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="#374151" stroke-width="2" stroke-linejoin="round"/></svg></button>
                                                                 <button type="button" class="tp_cp_trash" title="Delete" t-on-click="() => this.deleteSettingsListItem('transporters.company.profile', p.id)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                                                             </td>
                                                         </tr>

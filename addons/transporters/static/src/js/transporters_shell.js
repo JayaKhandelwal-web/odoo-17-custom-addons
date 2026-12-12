@@ -773,7 +773,7 @@ export class TransportersShell extends Component {
     async loadSettingsLists() {
         const order = { order: 'sequence, id' };
         this.state.cancelReasons = await this.orm.searchRead('transporters.cancel.reason', [], ['name', 'sequence', 'counts_as'], order);
-        this.state.companyProfiles = await this.orm.searchRead('transporters.company.profile', [], ['name', 'email', 'phone', 'address', 'colour'], { order: 'id' });
+        this.state.companyProfiles = await this.orm.searchRead('transporters.company.profile', [], ['name', 'email', 'phone', 'address', 'colour', 'website_domains', 'logo', 'sender_name', 'sender_address', 'custom_css'], { order: 'id' });
         this.state.followupStages = await this.orm.searchRead(FU_MODEL, [], FU_FIELDS, order);
         this.state.abTests = await this.orm.searchRead('transporters.ab.test', [], ['name', 'description', 'active'], { order: 'id' });
         const tGroups = await this.orm.searchRead('res.groups', [['category_id.name', 'ilike', 'Transporters']], ['name'], { order: 'id' });
@@ -1741,6 +1741,18 @@ export class TransportersShell extends Component {
     get userInitial() { return (this.user.name || '?').charAt(0).toUpperCase(); }
     get currencySymbolDisplay() { return this.state.currencySymbol || '₹'; }
 
+    openProfileEdit(p) {
+        this.state.profileAdd = {
+            id: p.id, name: p.name || '', website_domains: p.website_domains || '', logo: false,
+            logoPreview: p.logo ? 'data:image/png;base64,' + p.logo : null, logoName: null,
+            address: p.address || '', phone: p.phone || '', sender_name: p.sender_name || '',
+            sender_address: p.sender_address || '', custom_css: p.custom_css || '', colour: p.colour || '#f08a24',
+        };
+        const hsv = this.hexToHsv(this.state.profileAdd.colour);
+        const cp = this.state.colourPick;
+        cp.h = hsv.h; cp.s = hsv.s; cp.v = hsv.v; cp.open = false;
+    }
+
     openProfileAdd() {
         this.state.profileAdd = { name: '', website_domains: '', logo: false, address: '', phone: '', sender_name: '', sender_address: '', custom_css: '', colour: '#f08a24' };
     }
@@ -1844,10 +1856,15 @@ export class TransportersShell extends Component {
             return;
         }
         const vals = { name: a.name.trim(), website_domains: a.website_domains || false, address: a.address || false, phone: a.phone || false, sender_name: a.sender_name || false, sender_address: a.sender_address || false, custom_css: a.custom_css || false, colour: a.colour || false, logo: a.logo || false };
-        await this.orm.create('transporters.company.profile', [vals]);
+        if (!a.logo) delete vals.logo;
+        if (a.id) {
+            await this.orm.write('transporters.company.profile', [a.id], vals);
+        } else {
+            await this.orm.create('transporters.company.profile', [vals]);
+        }
         this.state.profileAdd = null;
         await this.loadSettingsLists();
-        this.setFlash('settingsBanner', { type: 'ok', text: 'Profile Added!' });
+        this.setFlash('settingsBanner', { type: 'ok', text: a.id ? 'Profile Updated!' : 'Profile Added!' });
     }
 
     setCpQuery(ev) {
