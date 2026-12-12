@@ -399,6 +399,7 @@ export class TransportersShell extends Component {
 
         this.state = useState({
             activePage: 'dashboard',
+            cpQuery: '',
             isLoading: true,
             settingsSection: 'Company Details',
             settingsActiveKey: 'General>Company Details',
@@ -1737,6 +1738,17 @@ export class TransportersShell extends Component {
     get userName() { return this.user.name || ''; }
     get userInitial() { return (this.user.name || '?').charAt(0).toUpperCase(); }
     get currencySymbolDisplay() { return this.state.currencySymbol || '₹'; }
+
+    setCpQuery(ev) {
+        this.state.cpQuery = ev.target.value;
+    }
+
+    cpFiltered() {
+        const q = (this.state.cpQuery || '').trim().toLowerCase();
+        const list = this.state.companyProfiles || [];
+        if (!q) return list;
+        return list.filter((p) => [p.name, p.email, p.phone, p.address].some((v) => (v || '').toLowerCase().includes(q)));
+    }
 
     goToAppsHome() {
         // Open Odoo's own Home Menu (the same page the navbar grid button opens elsewhere).

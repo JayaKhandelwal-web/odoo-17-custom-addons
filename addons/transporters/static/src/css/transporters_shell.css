@@ -6940,3 +6940,21 @@ textarea.tp_set_input { min-height:80px; resize:vertical; }
 /* Grid icon: show Odoo's navbar and its Home Menu while the Transporters screen steps aside */
 body.tp_shell_active.tp_nav_peek .o_main_navbar { display: flex !important; }
 body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !important; }
+
+/* Company Profiles page (matches the live table, footer and Help panel) */
+.tp_cp_card { padding:18px 20px; }
+.tp_cp_ctrl { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:14px; font-size:13px; color:#374151; }
+.tp_cp_sel { margin:0 6px; padding:4px 26px 4px 10px; border:1px solid #d1d5db; border-radius:4px; background:#fff; font-size:13px; }
+.tp_cp_search { display:flex; align-items:center; gap:8px; }
+.tp_cp_input { width:220px; padding:6px 10px; border:1px solid #d1d5db; border-radius:4px; font-size:13px; }
+.tp_cp_input:focus { outline:none; border-color:#f08a24; box-shadow:0 0 0 2px rgba(240,138,36,.2); }
+.tp_cp_table { width:100%; border-collapse:collapse; font-size:13px; }
+.tp_cp_table th { text-align:left; padding:10px 8px; font-size:12px; font-weight:600; color:#374151; text-transform:uppercase; border-top:1px solid #e5e7eb; border-bottom:1px solid #e5e7eb; }
+.tp_cp_table td { padding:12px 8px; border-bottom:1px solid #e5e7eb; color:#111827; vertical-align:middle; }
+.tp_cp_table tfoot th { border-bottom:0; }
+.tp_cp_arrow { font-size:9px; color:#9ca3af; margin-left:4px; }
+.tp_cp_empty { text-align:center; color:#374151; padding:18px 8px !important; }
+.tp_cp_foot { display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:12px; color:#374151; text-transform:uppercase; }
+.tp_cp_pg { margin-left:8px; padding:6px 14px; border:1px solid #d1d5db; border-radius:4px; background:#fff; color:#9ca3af; font-size:13px; }
+.tp_cp_help .tp_set_help_h { font-size:15px; font-weight:600; text-transform:none; letter-spacing:0; color:#111827; }
+.tp_cp_help .tp_set_help_item p { font-size:14px; color:#374151; }

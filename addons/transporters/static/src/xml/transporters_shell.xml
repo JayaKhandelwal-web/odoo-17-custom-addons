@@ -7350,17 +7350,21 @@ QR-AAA-112,Bob Jones,3C</div>
                                     </t>
                                 </t>
                                 <t t-elif="state.settingsSection === 'Company Profiles'">
-                                    <div class="tp_set_grid">
-                                        <section class="tp_set_card">
-                                            <div class="tp_set_head_row">
-                                                <h3 class="tp_set_card_head">Company Profiles</h3>
-                                                <button type="button" class="tp_set_save" t-on-click="() => this.addSettingsListItem('transporters.company.profile', {name: 'New profile'})">Add Profile</button>
+                                    <div class="tp_set_head_row">
+                                        <h2 class="tp_set_title"><span class="tp_set_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="1.5" fill="#f08a24"/><rect x="8" y="6" width="3" height="3" fill="#fff"/><rect x="13" y="6" width="3" height="3" fill="#fff"/><rect x="8" y="11" width="3" height="3" fill="#fff"/><rect x="13" y="11" width="3" height="3" fill="#fff"/><rect x="10" y="16" width="4" height="5.5" fill="#fff"/></svg></span>Company Profiles</h2>
+                                        <button type="button" class="tp_set_save" t-on-click="() => this.addSettingsListItem('transporters.company.profile', {name: 'New profile'})">Add Profile</button>
+                                    </div>
+                                    <div class="tp_set_units_layout">
+                                        <section class="tp_set_units_card tp_cp_card">
+                                            <div class="tp_cp_ctrl">
+                                                <label class="tp_cp_show">Show <select class="tp_cp_sel"><option>10</option><option>25</option><option>50</option></select> entries</label>
+                                                <label class="tp_cp_search">Search: <input type="search" class="tp_cp_input" t-att-value="state.cpQuery" t-on-input="(ev) => this.setCpQuery(ev)"/></label>
                                             </div>
-                                            <table class="tp_set_table">
-                                                <thead><tr><th>ID</th><th>Profile Name</th><th>Action</th></tr></thead>
+                                            <table class="tp_cp_table">
+                                                <thead><tr><th>ID <span class="tp_cp_arrow">▲</span></th><th>PROFILE NAME</th><th>ACTION</th></tr></thead>
                                                 <tbody>
-                                                    <t t-if="!state.companyProfiles.length"><tr><td colspan="3" class="tp_set_muted">No profiles yet.</td></tr></t>
-                                                    <t t-foreach="state.companyProfiles" t-as="p" t-key="p.id">
+                                                    <t t-if="!cpFiltered().length"><tr><td colspan="3" class="tp_cp_empty">No data available in table</td></tr></t>
+                                                    <t t-foreach="cpFiltered()" t-as="p" t-key="p.id">
                                                         <tr>
                                                             <td><t t-esc="p.id"/></td>
                                                             <td><t t-esc="p.name"/></td>
@@ -7383,12 +7387,17 @@ QR-AAA-112,Bob Jones,3C</div>
                                                         </tr>
                                                     </t>
                                                 </tbody>
+                                                <tfoot><tr><th>ID</th><th>PROFILE NAME</th><th>ACTION</th></tr></tfoot>
                                             </table>
+                                            <div class="tp_cp_foot">
+                                                <span>Showing <t t-esc="cpFiltered().length ? 1 : 0"/> to <t t-esc="cpFiltered().length"/> of <t t-esc="cpFiltered().length"/> entries</span>
+                                                <span class="tp_cp_pager"><button type="button" class="tp_cp_pg" disabled="disabled">Previous</button><button type="button" class="tp_cp_pg" disabled="disabled">Next</button></span>
+                                            </div>
                                         </section>
-                                        <section class="tp_set_card tp_set_help">
+                                        <aside class="tp_set_card tp_set_help tp_cp_help">
                                             <h3 class="tp_set_card_head">Help</h3>
                                             <div class="tp_set_help_item"><div class="tp_set_help_h">What are company profiles?</div><p>Company profiles enable you to use and promote different companies or brands from inside a single Transporters.io system.</p><p>Each website or Quote form that you promote can be linked to a profile and all jobs that arrive via that source will have the profile set.</p><p>If details such as the company name, address or logo are set inside the profile then this will be displayed on links and emails, replacing the system default.</p></div>
-                                        </section>
+                                        </aside>
                                     </div>
                                 </t>
                                 <t t-elif="state.settingsSection === 'Display options'">
