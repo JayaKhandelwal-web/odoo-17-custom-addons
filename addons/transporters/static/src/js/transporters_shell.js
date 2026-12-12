@@ -1739,7 +1739,8 @@ export class TransportersShell extends Component {
     get currencySymbolDisplay() { return this.state.currencySymbol || '₹'; }
 
     goToAppsHome() {
-        this.action.doAction("menu");
+        // The apps home is the client action with tag 'menu' (doAction('menu') looks up a server action and fails).
+        this.action.doAction({ type: 'ir.actions.client', tag: 'menu' }, { clearBreadcrumbs: true });
     }
 
     // ── Record dialogs (reuse native Odoo forms) ────────────────────

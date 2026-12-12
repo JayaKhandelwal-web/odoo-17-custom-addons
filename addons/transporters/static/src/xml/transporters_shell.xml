@@ -6,9 +6,7 @@
             <!-- ═══════════ SIDEBAR ═══════════ -->
             <div class="tp_sidebar">
                 <div class="tp_brand" t-on-click="goToAppsHome">
-                    <span class="tp_brand_logo">
-                        <img src="/transporters/static/src/img/brand_icon.webp" alt="Transporters" width="22" height="22"/>
-                    </span>
+                    <span class="tp_brand_logo tp_brand_grid" title="Apps" t-on-click.stop="goToAppsHome"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="17" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="3" y="10" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="10" width="4" height="4" rx="1" fill="currentColor"/><rect x="17" y="10" width="4" height="4" rx="1" fill="currentColor"/><rect x="3" y="17" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="17" width="4" height="4" rx="1" fill="currentColor"/><rect x="17" y="17" width="4" height="4" rx="1" fill="currentColor"/></svg></span>
                     <span class="tp_brand_name">Transporters</span>
                 </div>
                 <nav class="tp_nav">
