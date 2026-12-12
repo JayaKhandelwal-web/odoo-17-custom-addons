@@ -6867,3 +6867,18 @@ textarea.tp_set_input { min-height:80px; resize:vertical; }
 .tp_set_stepper .tp_set_step:last-child { border-radius:0 6px 6px 0; }
 .tp_set_stepper .tp_set_input { border-radius:0; text-align:center; margin:0; flex:1 1 auto; min-width:0; }
 .tp_set_stepper .tp_set_step:hover { background:#f3f4f6; }
+
+/* Units and measurements: single-column rows like the live page (label left, control right) */
+.tp_set_units_layout { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:24px; align-items:start; }
+.tp_set_units_card { background:#fff; border:1px solid #e5e7eb; border-radius:8px; padding:24px 28px; }
+.tp_set_units_row { display:grid; grid-template-columns:230px minmax(0,1fr); align-items:center; gap:16px; margin-bottom:16px; }
+.tp_set_units_row > .tp_set_label { margin:0; font-weight:600; color:#1f2a37; }
+.tp_set_units_row > .tp_set_input, .tp_set_units_row > select.tp_set_input { width:100%; max-width:300px; }
+.tp_set_units_row > .tp_set_stepper { max-width:300px; }
+.tp_set_units_group { background:#f3f4f6; border:1px solid #d1d5db; border-radius:6px; padding:14px 16px 6px; margin:0 0 16px; }
+.tp_set_units_group .tp_set_units_row { margin-bottom:12px; }
+.tp_set_units_group .tp_set_radios { display:flex; flex-wrap:wrap; gap:14px 22px; padding:0 0 10px 246px; }
+.tp_set_stepper .tp_set_unit { display:flex; align-items:center; padding:0 10px; border-top:1px solid #d1d5db; border-bottom:1px solid #d1d5db; background:#fff; color:#6b7280; font-size:13px; white-space:nowrap; }
+.tp_set_units_actions { display:flex; align-items:center; gap:12px; margin:20px -28px -24px; border-top:1px solid #e5e7eb; }
+.tp_set_units_actions .tp_set_save { flex:1 1 auto; width:100%; border-radius:0 0 8px 8px; padding:12px; }
+.tp_set_units_layout .tp_set_help { padding:18px; }
