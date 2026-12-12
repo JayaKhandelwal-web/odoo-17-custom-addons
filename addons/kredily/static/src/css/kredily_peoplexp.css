@@ -9,7 +9,7 @@
 .pxp-icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid #e3e6ee; background: #fff; cursor: pointer; font-size: 14px; }
 .pxp-recognize { height: 28px; padding: 5px 11px; border: 0; border-radius: 20px; background: linear-gradient(135deg,#5b5bff,#8a4dff); color: #fff; font-weight: 600; font-size: 12px; cursor: pointer; box-shadow: rgba(255,255,255,.45) 0 1px 0 0 inset, rgba(15,18,30,.18) 0 -1px 0 0 inset, rgba(91,91,255,.44) 0 12px 24px -4px, rgba(138,77,255,.4) 0 24px 48px -12px; transform: translateY(-2px); transition: transform .15s; }
 .pxp-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; margin-bottom: 14px; border-radius: 16px; background: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.95); }
-.pxp-tab { border: 0; background: none; padding: 7px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; color: rgba(14,17,22,.7); cursor: pointer; transition: color .15s; }
+.pxp-tab { border: 0; background: none; padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; color: rgba(14,17,22,.7); cursor: pointer; transition: color .15s; }
 .pxp-tab:hover { color: #0e1116; background: none; }
 .pxp-tab.active { color: #0e1116; background: #fff; box-shadow: rgba(15,18,30,.12) 0 2px 8px -2px; }
 .pxp-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }

@@ -18514,6 +18514,17 @@ th.kd-cal-fixed-col {
 }
 .knd2-tb-icon-btn:hover { background: rgba(30,34,60,.85); color: #fff; }
 .knd2-tb-weather { width: auto; padding: 0 10px; gap: 5px; font-size: 13px; }
+.knd2-tb-avatar-wrap { position: relative; flex-shrink: 0; }
+.knd2-tb-avatar { cursor: pointer; }
+.knd2-tb-acct-menu {
+    position: absolute; top: 46px; right: 0; width: 220px; z-index: 50;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 8px;
+    box-shadow: 0 12px 30px rgba(15,18,30,.18);
+}
+.knd2-tb-acct-name { font-weight: 700; font-size: 14px; padding: 8px 10px; color: #1b1c29; border-bottom: 1px solid #eef0f6; margin-bottom: 4px; }
+.knd2-tb-acct-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; cursor: pointer; font-size: 14px; color: #1b1c29; }
+.knd2-tb-acct-item:hover { background: #f3f4fb; }
+.knd2-profile-card { cursor: pointer; }
 .knd2-tb-avatar {
     position: relative; width: 36px; height: 36px; border-radius: 50%;
     background: linear-gradient(135deg, #6366f1, #5b5bff); color: #fff; font-size: 14px; font-weight: 700;
@@ -18551,16 +18562,19 @@ th.kd-cal-fixed-col {
 }
 .knd2-scene-darklight-btn:hover { background: #f5f3fc; }
 
-.knd2-home[data-scene="dawn"] .knd2-topbar,
-.knd2-home[data-scene="dawn"] .knd2-topbar,
-.knd2-home[data-scene="dawn"] .knd2-body { background-image: linear-gradient(180deg, rgba(255,160,120,0.38), rgba(255,255,255,0) 260px); }
-.knd2-home[data-scene="midday"] .knd2-topbar,
-.knd2-home[data-scene="midday"] .knd2-body { background-image: linear-gradient(180deg, rgba(255,218,90,0.34), rgba(255,255,255,0) 260px); }
-.knd2-home[data-scene="afternoon"] .knd2-topbar,
-.knd2-home[data-scene="afternoon"] .knd2-body { background-image: linear-gradient(180deg, rgba(255,180,90,0.34), rgba(255,255,255,0) 260px); }
-.knd2-home[data-scene="dusk"] .knd2-topbar,
-.knd2-home[data-scene="dusk"] .knd2-body { background-image: linear-gradient(180deg, rgba(190,100,180,0.38), rgba(255,255,255,0) 260px); }
-.knd2-home[data-scene="night"] .knd2-topbar,
+/* Navbar follows the chosen scene: a solid tint per scene, clearly visible. */
+.knd2-home[data-theme="light"][data-scene="dawn"] .knd2-topbar { background: linear-gradient(90deg, rgba(246,240,240,.96), rgba(238,232,234,.92)) !important; }
+.knd2-home[data-theme="light"][data-scene="morning"] .knd2-topbar { background: linear-gradient(90deg, rgba(248,248,250,.96), rgba(240,241,245,.92)) !important; }
+.knd2-home[data-theme="light"][data-scene="midday"] .knd2-topbar { background: linear-gradient(90deg, rgba(248,248,250,.96), rgba(240,241,245,.92)) !important; }
+.knd2-home[data-theme="light"][data-scene="afternoon"] .knd2-topbar { background: linear-gradient(90deg, rgba(247,242,240,.96), rgba(238,233,232,.92)) !important; }
+.knd2-home[data-theme="light"][data-scene="dusk"] .knd2-topbar { background: linear-gradient(90deg, rgba(236,233,244,.96), rgba(222,218,234,.92)) !important; }
+.knd2-home[data-theme="light"][data-scene="dusk"] .knd2-tb-weather { background: rgba(30, 34, 60, .7) !important; }
+.knd2-home[data-theme="light"][data-scene="night"] .knd2-topbar { background: linear-gradient(90deg, #cfd1f3, #aeb3e6) !important; }
+.knd2-home[data-scene="dawn"] .knd2-body { background-image: linear-gradient(180deg, rgba(255,200,190,0.12), rgba(255,255,255,0) 260px); }
+.knd2-home[data-scene="morning"] .knd2-body { background-image: none; }
+.knd2-home[data-scene="midday"] .knd2-body { background-image: none; }
+.knd2-home[data-scene="afternoon"] .knd2-body { background-image: linear-gradient(180deg, rgba(255,215,190,0.12), rgba(255,255,255,0) 260px); }
+.knd2-home[data-scene="dusk"] .knd2-body { background-image: linear-gradient(180deg, rgba(118,124,152,0.34), rgba(255,255,255,0) 260px); }
 .knd2-home[data-scene="night"] .knd2-body { background-image: linear-gradient(180deg, rgba(50,50,130,0.42), rgba(255,255,255,0) 260px); }
 
 .knd2-home[data-theme="dark"] { background: #14151f; }
@@ -18776,6 +18790,10 @@ th.kd-cal-fixed-col {
 }
 .knd2-odoo-home-btn:hover { background: #4f46e5; color: #fff; border-color: #4f46e5; }
 .knd2-odoo-home-btn:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+/* Hand cursor on bottom-left logo / profile footer and top brand logo */
+.knd2-nav-footer, .knd2-nav-footer *, .knd2-brand-logo, .knd2-brand-logo *, .knd2-brand-text { cursor: pointer; }
+/* Hand cursor on the navbar logo */
+.knd2-tb-brand, .knd2-tb-brand * { cursor: pointer; }
 .knd2-home[data-theme="dark"] .knd2-odoo-home-btn { background: rgba(255,255,255,.08); color: #c7c4ff; border-color: rgba(255,255,255,.15); }
 .knd2-home[data-theme="dark"] .knd2-odoo-home-btn:hover { background: #4f46e5; color: #fff; }
 .knd2-brand.knd2-nav-collapsed .knd2-brand-logo { display: none !important; }
@@ -18869,7 +18887,25 @@ body.kredily-show-home.kredily-force-fullscreen .o_main_navbar {
 .knd2-home { --wfx-particle: rgba(90,110,150,0.55); --wfx-rain-top: rgba(80,120,190,0); --wfx-rain-bot: rgba(80,120,190,0.6); }
 .knd2-home[data-theme="dark"] { --wfx-particle: rgba(255,255,255,0.85); --wfx-rain-top: rgba(147,197,253,0); --wfx-rain-bot: rgba(147,197,253,0.65); }
 
-.knd2-weather-fx { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.knd2-weather-fx { position: absolute; inset: 0; left: -40px; z-index: -1; overflow: hidden; pointer-events: none; }
+/* Storm: same grey-blue page tint as the real Kredily background layer */
+.knd2-weather-fx[data-weather="storm"] { background: rgba(180, 200, 230, .3); opacity: .3; }
+/* Light scenes: neutral grey-white page like the real Kredily (no pink wash) */
+.knd2-home[data-theme="light"][data-scene="morning"],
+.knd2-home[data-theme="light"][data-scene="midday"] { background-image: linear-gradient(180deg, #f1f2f5 0%, #e6e8ee 100%) !important; }
+.knd2-home[data-theme="light"][data-scene="dawn"] { background-image: linear-gradient(180deg, #f4eff0 0%, #e8e3e5 100%) !important; }
+.knd2-home[data-theme="light"][data-scene="afternoon"] { background-image: linear-gradient(180deg, #f3f0ee 0%, #e8e5e2 100%) !important; }
+/* Dusk + storm: grey-lavender page like the real Kredily (not pink) */
+.knd2-home[data-theme="light"][data-scene="dusk"] { background-image: linear-gradient(180deg, #d4d5e0 0%, #c3c5d3 100%) !important; }
+.knd2-home[data-theme="light"][data-scene="dusk"] .knd2-weather-fx[data-weather="storm"] { background: rgba(150, 158, 185, .3); opacity: .3; }
+/* Dusk: translucent grey-glass cards like the real Kredily */
+.knd2-home[data-theme="light"][data-scene="dusk"] .knd2-side-card,
+.knd2-home[data-theme="light"][data-scene="dusk"] .knd2-cpv2-card,
+.knd2-home[data-theme="light"][data-scene="dusk"] .p2-card,
+.knd2-home[data-theme="light"][data-scene="dusk"] .p2-kpi-tile {
+    background: linear-gradient(rgba(255,255,255,.7), rgba(255,255,255,.5)) !important;
+    backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1);
+}
 
 .knd2-wfx-drop {
     position: absolute; top: -6%; width: 1.5px; height: 18px;
@@ -18987,6 +19023,16 @@ body.kredily-show-home.kredily-force-fullscreen .o_main_navbar {
 .knd2-clock-label { font-size: 13px; font-weight: 800; color: #5b5ef5; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 12px; }
 .knd2-clock-info { text-align: center; }
 .knd2-clock-card .knd2-side-note { color: #4a4458; font-size: 16px; font-weight: 500; margin-top: 0; padding-bottom: 8px; }
+.knd2-clock-timer { font-size: 32px; font-weight: 800; color: #16a34a; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.knd2-clock-sub { font-size: 13px; color: #6b6480; margin-top: 4px; }
+.knd2-side-clock-btn {
+    width: 100%; margin: 6px 0 4px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(90deg, #16a34a, #15803d); color: #fff;
+    border: none; border-radius: 14px; padding: 12px; font-size: 17px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 6px 16px rgba(22, 163, 74, .3);
+}
+.knd2-side-clock-btn:disabled { opacity: .6; cursor: default; }
 .knd2-clockin-btn {
     width: 100%;
     display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -23543,6 +23589,15 @@ td.ktbl-empty { padding: 32px 0 !important; }
 
 /* Company Profile tabs: 0.2cm less height, lighter weight, clearer text */
 .knd2-cp2-tabs .knd2-ppl-tab { padding: calc(11px - 0.2cm) 18px; font-weight: 600; }
+/* Company Profile tabs: same single-row container as My Profile */
+.knd2-cp2-tabs { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; border-radius: 20px; padding: 7px !important; }
+/* Light scenes (not Dusk): company hero is neutral glass like My Profile, no pink */
+.knd2-home:not([data-theme="dark"]):not([data-scene="dusk"]) .knd2-cp2-hero { background: linear-gradient(rgba(255,255,255,.78), rgba(255,255,255,.58)) !important; }
+/* Dusk: company hero uses the same transparent glass header as My Profile */
+.knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-cp2-hero { background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.35) !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+/* Dusk: same transparent glass tab container as My Profile */
+.knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-cp2-tabs { background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.35) !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.knd2-cp2-tabs .knd2-ppl-tab { font-size: 13px !important; padding: 8px 10px !important; white-space: nowrap; }
 .knd2-cp2-tabs .knd2-ppl-tab.active { font-weight: 700; }
 .knd2-home:not([data-theme="dark"]) .knd2-cp2-tabs .knd2-ppl-tab { color: #2b2f3d; }
 .knd2-home:not([data-theme="dark"]) .knd2-cp2-tabs .knd2-ppl-tab.active { color: #1a1d29; }
@@ -23571,6 +23626,28 @@ td.ktbl-empty { padding: 32px 0 !important; }
 
 /* My Profile hero: light border, percentage centred inside the ring */
 .knd2-home:not([data-theme="dark"]) .knd2-mp-header { border: 1px solid #e9e6f8; }
+/* Light scenes: neutral glass profile header (no pink) */
+.knd2-home:not([data-theme="dark"]):not([data-scene="dusk"]) .knd2-mp-header { background: linear-gradient(rgba(255,255,255,.78), rgba(255,255,255,.58)); }
+/* Dusk: grey glass profile header like the real Kredily */
+.knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-mp-header,
+.knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-mp-tabs.p2-subtabs { background: linear-gradient(rgba(128,132,156,.26), rgba(128,132,156,.18)) !important; border: 1px solid rgba(255,255,255,.4) !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-mp-tabs .p2-stab { color: #2a2e40; }
+.knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-mp-tabs .p2-stab.active { background: #fff; color: #1a1d29; }
+/* My Profile (Dusk) colours sampled from the real Kredily screenshot:
+   page #AEA4A5, header/tabs #B1ABB0, cards #E8E6E7 */
+.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) { background: linear-gradient(180deg, #a9a1a2, #a49b9c) !important; }
+.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) .knd2-body { background-image: none !important; }
+.knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-mp-header,
+.knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-mp-tabs.p2-subtabs { background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.35) !important; }
+.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) .knd2-cpv2-card { background: linear-gradient(rgba(255,255,255,.7), rgba(255,255,255,.62)) !important; }
+/* My Profile (Dusk) sidebar and top bar, sampled from the real Kredily screenshot */
+.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) .knd2-nav { background: linear-gradient(180deg, #ebe9e7 0%, #e8e6e7 50%, #dfddd9 100%) !important; }
+.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) .knd2-nav-item.knd2-nav-active { background: #ddd8e8 !important; }
+.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) .knd2-topbar { background: linear-gradient(90deg, #f9f7f5 0%, #e8e6e4 100%) !important; }
+.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) .knd2-tb-search { background: #eceeee !important; }
+/* Profile tabs stay on one row, scrolling sideways if they run out of width */
+.knd2-mp-tabs { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+.knd2-mp-tabs .p2-stab { padding: 8px 10px !important; font-size: 13px !important; }
 .knd2-mp-header .knd2-mp-ring-label,
 .knd2-cp2-hero .knd2-mp-ring-label { bottom: auto; height: 80px; }
 

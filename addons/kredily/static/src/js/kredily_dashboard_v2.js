@@ -486,9 +486,11 @@ export class KredilyDashboard extends Component {
             mobileNotVerifiedCount: 2,
             clockedIn: false,
             clockLoading: false,
+            accountMenuOpen: false,
             attV2Tab: 'hub',
             attClockInIso: null,
             attElapsedSeconds: 0,
+            attClosedTodaySeconds: 0,
             attCalMonth: new Date().getMonth(),
             attCalYear: new Date().getFullYear(),
             attLogsSubTab: 'daily',
@@ -529,6 +531,10 @@ export class KredilyDashboard extends Component {
                 logsFilters: { serial: '', date: '', status: '' }, logsFilterOpen: '', logsSortBy: '', logsSortDir: 'asc', logsPage: 1, logsPerPage: 10,
             },
             leaveV2Tab: 'hub',
+            leaveTeamCal: {
+                loaded: false, loading: false, token: 0, rows: [],
+                year: new Date().getFullYear(), month: new Date().getMonth() + 1, filter: '',
+            },
             myLeaveTab: 'hub',
             myLeaveEmp: {
                 loaded: false, loading: false, apps: [], holidays: [], team: [],
@@ -2360,6 +2366,7 @@ export class KredilyDashboard extends Component {
                 this.state.clockedIn = res.checked_in;
                 this.state.clockReq = res.requirements || this.state.clockReq;
                 this.state.attClockInIso = res.check_in_iso || null;
+                this.state.attClosedTodaySeconds = res.closed_seconds_today || 0;
                 this.state.attElapsedSeconds = res.check_in_iso
                     ? Math.max(0, Math.floor((Date.now() - new Date(res.check_in_iso).getTime()) / 1000))
                     : 0;
@@ -2480,6 +2487,7 @@ export class KredilyDashboard extends Component {
                 ? Math.max(0, Math.floor((Date.now() - new Date(res.check_in_iso).getTime()) / 1000))
                 : 0;
             this.closeSelfieModal();
+            this.loadClockStatus();
         } catch (e) {
             console.error('Error toggling clock:', e);
             alert('Failed to record attendance.');
@@ -13403,6 +13411,10 @@ export class KredilyDashboard extends Component {
 
     setDashRole(role) {
         this.state.dashRole = role;
+        if (role === 'ceo') {
+            // Manager toggle reopens Leave Operations on its Hub tab
+            this.state.leaveV2Tab = 'hub';
+        }
         this.ensureMyLettersLoaded();
         this.ensureAttHubLoaded();
         if (role === 'employee' && !this.state.myAttendanceMonthlyLog.rows.length && !this.state.myAttendanceMonthlyLog.loading) {
@@ -15138,8 +15150,67 @@ export class KredilyDashboard extends Component {
         }
     }
 
+    async loadLeaveTeamCal() {
+        const st = this.state.leaveTeamCal;
+        const token = ++st.token;
+        try {
+            const res = await this.rpc('/kredily/leave/team_calendar', { year: st.year, month: st.month });
+            if (token !== st.token) return; // a newer month was requested meanwhile
+            st.rows = (res && res.rows) || [];
+            st.loaded = true;
+        } catch (e) {
+            console.error('Team calendar load error:', e);
+        }
+    }
+
+    shiftLeaveTeamCal(delta) {
+        const st = this.state.leaveTeamCal;
+        const d = new Date(st.year, st.month - 1 + delta, 1);
+        st.year = d.getFullYear();
+        st.month = d.getMonth() + 1;
+        this.loadLeaveTeamCal();
+    }
+
+    leaveTeamCalToday() {
+        const now = new Date();
+        this.state.leaveTeamCal.year = now.getFullYear();
+        this.state.leaveTeamCal.month = now.getMonth() + 1;
+        this.loadLeaveTeamCal();
+    }
+
+    get ltcMonthLabel() {
+        const st = this.state.leaveTeamCal;
+        return `${this.holMonthNames[st.month - 1].toUpperCase()} ${st.year}`;
+    }
+
+    get ltcDepartments() {
+        const names = this.state.leaveTeamCal.rows.map((r) => r.department).filter(Boolean);
+        return [...new Set(names)].sort();
+    }
+
+    get ltcWeeks() {
+        const st = this.state.leaveTeamCal;
+        const RISK_AT = 3; // this many people out on the same day => coverage risk
+        return this._holWeeksFor(st.year, st.month).map((week) => week.map((cell) => {
+            const leaves = cell.inMonth
+                ? st.rows.filter((r) => r.start_iso <= cell.iso && r.end_iso >= cell.iso
+                    && (!st.filter || r.department === st.filter))
+                : [];
+            const dow = new Date(cell.year, cell.month - 1, cell.day).getDay();
+            return {
+                iso: cell.iso, day: cell.day, inMonth: cell.inMonth, isToday: cell.isToday,
+                isWeekend: dow === 0 || dow === 6,
+                holidays: cell.holidays || [],
+                leaves, coverageRisk: leaves.length >= RISK_AT,
+            };
+        }));
+    }
+
     setLeaveV2Tab(tab) {
         this.state.leaveV2Tab = tab;
+        if (tab === 'team_calendar') {
+            this.loadLeaveTeamCal();
+        }
         if (tab === 'approvals' && !this.state.leaveApprovals.loaded && !this.state.leaveApprovals.loading) {
             this.loadLeaveV2Approvals();
         }
@@ -18626,6 +18697,19 @@ export class KredilyDashboard extends Component {
         return `${hh}:${mm}:${ss}`;
     }
 
+    get clockInTimeLabel() {
+        if (!this.state.attClockInIso) return '—';
+        return new Date(this.state.attClockInIso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+    }
+
+    get sidebarWorkedLabel() {
+        const s = (this.state.attClosedTodaySeconds || 0) + (this.state.clockedIn ? this.state.attElapsedSeconds : 0);
+        const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+        const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return `${hh}:${mm}:${ss}`;
+    }
+
     get attWorkedLabel() {
         const s = this.state.attElapsedSeconds;
         const h = Math.floor(s / 3600);
@@ -18836,6 +18920,16 @@ export class KredilyDashboard extends Component {
             this.state.myEmployeeName = (res && res.name) || '';
         }
         return this.state.myEmployeeId;
+    }
+
+    toggleAccountMenu(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.accountMenuOpen = !this.state.accountMenuOpen;
+    }
+
+    openMyProfileFromAccount() {
+        this.state.accountMenuOpen = false;
+        return this.openMyProfileV2();
     }
 
     async openMyProfileV2() {
@@ -19624,6 +19718,12 @@ export class KredilyDashboard extends Component {
         this.state.myProfileV2.updateModalOpen = true;
     }
 
+    openUpdateInfoInline() {
+        // Real Kredily: Update info opens the Personal tab's editable form in place (no popup).
+        this.setMyProfileV2Tab('personal');
+        this.startEditProfileSection('personal');
+    }
+
     onCustomFieldValueChange(fieldId, ev) {
         this.state.myProfileV2.updateForm.customFieldValues[fieldId] = ev.target.value;
     }
@@ -20186,8 +20286,15 @@ export class KredilyDashboard extends Component {
     }
 
     setScene(scene) {
+        // Night is the dark theme in the real Kredily; other scenes use the light theme.
+        if (scene === 'night') {
+            this.state.darkMode = true;
+        } else if (this.state.scene === 'night') {
+            this.state.darkMode = false;
+        }
         this.state.scene = scene;
         localStorage.setItem('kd_scene', scene);
+        localStorage.setItem('kd_dark_mode', this.state.darkMode ? '1' : '0');
     }
 
     setWeather(weather) {

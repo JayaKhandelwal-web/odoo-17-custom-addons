@@ -761,7 +761,7 @@
           <button type="button" class="knd2-tb-menu" title="Collapse sidebar" t-on-click="toggleSidebarCollapse">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 16 16" width="16" height="16"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
           </button>
-          <div class="knd2-tb-brand" title="Kredily HRMS">
+          <div class="knd2-tb-brand" title="Kredily HRMS" t-on-click="openAppLauncher">
             <img class="knd2-tb-brand-logo-img" src="/kredily/static/src/img/kredily_logo_ref.svg" alt="Kredily"/>
           </div>
           <div class="knd2-tb-search" t-on-click="openCommandPalette">
@@ -808,9 +808,17 @@
           <button type="button" class="knd2-tb-icon-btn" title="Notifications">
             <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2a5 5 0 0 0-5 5c0 4-1.5 5.5-2 6h14c-.5-.5-2-2-2-6a5 5 0 0 0-5-5Z" stroke-linejoin="round"/><path d="M8 16a2 2 0 0 0 4 0" stroke-linecap="round"/></svg>
           </button>
-          <div class="knd2-tb-avatar" title="Account">
-            <span t-esc="userInitials"/>
-            <img t-att-src="avatarUrl" alt=""/>
+          <div class="knd2-tb-avatar-wrap">
+            <div class="knd2-tb-avatar" title="Account" t-on-click="toggleAccountMenu">
+              <span t-esc="userInitials"/>
+              <img t-att-src="avatarUrl" alt=""/>
+            </div>
+            <div class="knd2-tb-acct-menu" t-if="state.accountMenuOpen">
+              <div class="knd2-tb-acct-name" t-esc="userName"/>
+              <div class="knd2-tb-acct-item" t-on-click="openMyProfileFromAccount">
+                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="6" r="2.6"/><path d="M5 17c0-2.76 2.24-5 5-5s5 2.24 5 5"/></svg><span>My Profile</span>
+              </div>
+            </div>
           </div>
       </header>
 
@@ -960,7 +968,7 @@
         </div>
 
         <div class="knd2-nav-footer">
-          <div class="knd2-profile-card">
+          <div class="knd2-profile-card" t-on-click="openMyProfileV2">
             <img t-att-src="avatarUrl" class="knd2-profile-avatar" alt="User"/>
             <div class="knd2-profile-info">
               <div class="knd2-profile-name" t-esc="userName"/>
@@ -3629,7 +3637,7 @@
                 <span class="knd2-mp-tag">&#8593; REPORTS TO <t t-esc="(state.myProfileV2.data.reporting_managers[0] &amp;&amp; state.myProfileV2.data.reporting_managers[0].name) || '—'"/></span>
               </div>
             </div>
-            <button type="button" class="btn bp bsm" t-on-click="openUpdateInfoModal">&#9998; Update info</button>
+            <button type="button" class="btn bp bsm" t-on-click="openUpdateInfoInline">&#9998; Update info</button>
             <div class="knd2-mp-ring-wrap">
               <svg viewBox="0 0 80 80" width="80" height="80" class="knd2-mp-ring">
                 <circle cx="40" cy="40" r="34" fill="none" stroke="#eef0f6" stroke-width="8"/>
@@ -8082,11 +8090,51 @@
           <div class="knd2-att-tabs">
             <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'hub' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('hub')">&#10022; Hub</button>
             <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'approvals' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('approvals')">Approvals</button>
+            <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'team_calendar' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('team_calendar')">Team Calendar</button>
             <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'leave_rules' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('leave_rules')">Leave Rules</button>
             <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'balances' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('balances')">Balances</button>
             <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'accruals' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('accruals')">Accruals</button>
             <button type="button" t-att-class="'knd2-att-tab' + (state.leaveV2Tab === 'settings' ? ' active' : '')" t-on-click="() => this.setLeaveV2Tab('settings')">Settings</button>
           </div>
+
+          <!-- Team Calendar: who is out, per day (approved leave) -->
+          <t t-if="state.leaveV2Tab === 'team_calendar'">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap;">
+              <button type="button" class="btn bs bxs" aria-label="Previous month" t-on-click="() => this.shiftLeaveTeamCal(-1)">&#9664;</button>
+              <div style="font-size: 15px; font-weight: 700; min-width: 220px;" t-esc="'Team Calendar · ' + ltcMonthLabel.charAt(0) + ltcMonthLabel.slice(1).toLowerCase()"/>
+              <button type="button" class="btn bs bxs" aria-label="Next month" t-on-click="() => this.shiftLeaveTeamCal(1)">&#9654;</button>
+              <div style="display: flex; align-items: center; gap: 14px; font-size: 11.5px; color: var(--ink-muted, #6b6e78); margin-left: 14px;">
+                <span style="display: flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: rgba(46, 99, 255, 0.4);"/>Team on leave</span>
+                <span style="display: flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: rgba(224, 138, 0, 0.4);"/>Coverage risk</span>
+                <span style="display: flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: rgba(124, 58, 237, 0.4);"/>Holiday</span>
+              </div>
+              <div style="margin-left: auto; display: flex; gap: 8px;">
+                <select class="f-input f-select" aria-label="Filter by department" style="width: auto; padding: 5px 10px; font-size: 12.5px;" t-model="state.leaveTeamCal.filter">
+                  <option value="">All team</option>
+                  <option t-foreach="ltcDepartments" t-as="d" t-key="d" t-att-value="d" t-esc="d"/>
+                </select>
+              </div>
+            </div>
+            <div class="knd2-ltc-cal">
+              <div class="knd2-ltc-wk">
+                <div t-foreach="holWeekdays" t-as="wd" t-key="wd" t-esc="wd"/>
+              </div>
+              <div class="knd2-ltc-week" t-foreach="ltcWeeks" t-as="week" t-key="week_index">
+                <div t-foreach="week" t-as="cell" t-key="cell.iso"
+                     t-attf-class="knd2-ltc-day{{ cell.inMonth ? '' : ' out' }}{{ cell.isWeekend ? ' wknd' : '' }}{{ cell.isToday ? ' today' : '' }}{{ cell.coverageRisk ? ' risk' : '' }}">
+                  <div class="knd2-ltc-num" t-esc="cell.day"/>
+                  <div t-foreach="cell.holidays" t-as="h" t-key="'h' + h_index" class="knd2-ltc-hol" t-esc="h.name"/>
+                  <div t-foreach="cell.leaves.slice(0, 3)" t-as="lv" t-key="cell.iso + '-' + lv.id"
+                       class="knd2-ltc-leave" t-att-title="lv.employee_name + ' · ' + lv.leave_type">
+                    <span class="knd2-ltc-leave-name" t-esc="lv.employee_name"/>
+                    <span class="knd2-ltc-leave-type" t-esc="lv.leave_type"/>
+                  </div>
+                  <div t-if="cell.leaves.length > 3" class="knd2-ltc-more" t-esc="'+' + (cell.leaves.length - 3) + ' more'"/>
+                </div>
+              </div>
+            </div>
+            <div class="knd2-ltc-empty" t-if="state.leaveTeamCal.loaded and !state.leaveTeamCal.rows.length">No approved leave this month.</div>
+          </t>
 
           <!-- Hub: employee self-service view -->
           <t t-if="state.leaveV2Tab === 'hub' and state.dashRole === 'employee'">
@@ -12091,7 +12139,13 @@
         <div class="knd2-side-card knd2-clock-card">
           <div class="knd2-clock-label">&#9201; Work Hours</div>
           <div class="knd2-clock-info">
-            <div class="knd2-side-note">Office hours: &#8212;</div>
+            <button type="button" t-attf-class="knd2-side-clock-btn {{ state.clockedIn ? 'out' : '' }}" t-on-click="toggleClock" t-att-disabled="state.clockLoading">
+              <t t-esc="state.clockedIn ? '● Clock Out' : '● Clock In'"/>
+            </button>
+            <div class="knd2-clock-timer" t-esc="sidebarWorkedLabel"/>
+            <div class="knd2-clock-sub">worked today</div>
+            <div class="knd2-clock-sub" t-if="state.clockedIn &amp;&amp; state.attClockInIso">Clocked in at <strong t-esc="clockInTimeLabel"/></div>
+            <div class="knd2-clock-sub" t-else="">Not clocked in yet</div>
           </div>
         </div>
 

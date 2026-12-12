@@ -1798,9 +1798,29 @@ class KredilyController(http.Controller):
             ('employee_id', '=', employee.id), ('check_out', '=', False),
         ], limit=1)
         requirements = self._clock_requirements(employee)
+        # Total of sessions already closed today (employee's local day), in seconds.
+        local_now = fields.Datetime.context_timestamp(employee, fields.Datetime.now())
+        local_midnight = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
+        day_start = local_midnight.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        closed_atts = request.env['hr.attendance'].search([
+            ('employee_id', '=', employee.id),
+            ('check_out', '!=', False),
+            ('check_in', '>=', day_start),
+        ])
+        closed_seconds = sum((a.check_out - a.check_in).total_seconds() for a in closed_atts)
         if open_att:
-            return {'checked_in': True, 'check_in_iso': open_att.check_in.isoformat() + 'Z', 'requirements': requirements}
-        return {'checked_in': False, 'check_in_iso': None, 'requirements': requirements}
+            return {
+                'checked_in': True,
+                'check_in_iso': open_att.check_in.isoformat() + 'Z',
+                'closed_seconds_today': int(closed_seconds),
+                'requirements': requirements,
+            }
+        return {
+            'checked_in': False,
+            'check_in_iso': None,
+            'closed_seconds_today': int(closed_seconds),
+            'requirements': requirements,
+        }
 
     @http.route('/kredily/attendance/clock_toggle', type='json', auth='user')
     def attendance_clock_toggle(self, photo=None, latitude=None, longitude=None):
@@ -4774,6 +4794,7 @@ class KredilyController(http.Controller):
         ])
         return {'rows': [{
             'id': r.id, 'employee_id': r.employee_id.id, 'employee_name': r.employee_id.name or '',
+            'department': r.employee_id.department_id.name or '',
             'leave_type': r.leave_type, 'start_iso': r.start_date.isoformat(), 'end_iso': r.end_date.isoformat(),
         } for r in recs]}
 

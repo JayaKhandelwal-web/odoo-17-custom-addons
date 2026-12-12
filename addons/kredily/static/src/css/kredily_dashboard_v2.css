@@ -787,3 +787,35 @@ body:has(.kp-pdf-overlay) .knd2-topbar { visibility: hidden !important; }
 .ids-cf-input:focus { outline: none; border-color: var(--accent, #7015f9); }
 .ids-cf-del { border: none; background: transparent; color: #9ca3af; cursor: pointer; font-size: 12px; padding: 0 4px; }
 .ids-cf-del:hover { color: #ef4444; }
+
+/* ===== Leave Operations: Team Calendar tab ===== */
+.knd2-ltc-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin: 4px 0 14px; }
+.knd2-ltc-nav, .knd2-ltc-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.knd2-ltc-month { font-size: 18px; font-weight: 800; color: #1f1f2b; margin-left: 4px; }
+.knd2-ltc-pill, .knd2-ltc-arrow { background: #fff; border: 1px solid #e4e1f2; border-radius: 10px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; color: #1f1f2b; cursor: pointer; }
+.knd2-ltc-pill:hover, .knd2-ltc-arrow:hover { background: #f4f1ff; }
+.knd2-ltc-legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.knd2-ltc-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: #4a4458; }
+.knd2-ltc-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.knd2-ltc-dot-leave { background: #93c5fd; }
+.knd2-ltc-dot-risk { background: #fcd34d; }
+.knd2-ltc-dot-hol { background: #c4b5fd; }
+.knd2-ltc-select { background: #fff; border: 1px solid #e4e1f2; border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 600; color: #1f1f2b; }
+.knd2-ltc-cal { background: rgba(255,255,255,.85); border: 1px solid #fff; border-radius: 22px; padding: 10px; box-shadow: 0 6px 22px rgba(80,60,140,.08); overflow-x: auto; }
+.knd2-ltc-wk, .knd2-ltc-week { display: grid; grid-template-columns: repeat(7, minmax(120px, 1fr)); }
+.knd2-ltc-wk > div { font-size: 11.5px; font-weight: 800; letter-spacing: .6px; color: #6b6e78; text-align: center; text-transform: uppercase; padding: 10px 6px; }
+.knd2-ltc-day { min-height: 108px; border: 1px solid #f0eef8; padding: 8px 8px 6px; display: flex; flex-direction: column; gap: 4px; background: #fff; }
+.knd2-ltc-day.out { background: #fafafc; color: #b8bac4; }
+.knd2-ltc-day.wknd:not(.out) { background: #f6f5fb; }
+.knd2-ltc-day.risk { background: #fffbeb; }
+.knd2-ltc-day.today { outline: 2px solid #6d4cf5; outline-offset: -2px; }
+.knd2-ltc-num { font-size: 13px; font-weight: 800; color: #1f1f2b; }
+.knd2-ltc-day.today .knd2-ltc-num { color: #6d4cf5; }
+.knd2-ltc-day.out .knd2-ltc-num { color: #b8bac4; font-weight: 500; }
+.knd2-ltc-hol { font-size: 10.5px; font-weight: 700; color: #6d28d9; background: #ede9fe; border-radius: 6px; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.knd2-ltc-leave { display: flex; flex-direction: column; background: #dbeafe; color: #1e40af; border-radius: 6px; padding: 3px 6px; line-height: 1.25; }
+.knd2-ltc-leave-name { font-size: 11.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.knd2-ltc-leave-type { font-size: 10px; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.knd2-ltc-more { font-size: 11px; font-weight: 700; color: #6b6e78; }
+.knd2-ltc-empty { text-align: center; padding: 22px; font-size: 14px; color: #8a8d96; }
+

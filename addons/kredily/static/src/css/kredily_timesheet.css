@@ -36,6 +36,7 @@
 .ts-intro { margin: 0 0 12px; }
 .ts-selectall { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #0e1116; }
 .ts-tabs { margin-top: 12px; }
+.ts-tabs .p2-stab { font-size: 14px !important; }
 @media (max-width: 900px) { .ts-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ts-dash-grid { grid-template-columns: 1fr; } }
 .ts-play { width: 62px; height: 62px; font-size: 18px; border-radius: 50%; border: 0; background: linear-gradient(135deg,#5b5bff,#8a4dff); color: #fff; font-size: 14px; cursor: pointer; box-shadow: 0 6px 14px -4px rgba(91,91,255,.5); }
 .ts-play:disabled { background: #cfd3e3; box-shadow: none; opacity: 1; cursor: default; }
