@@ -1751,8 +1751,9 @@ export class TransportersShell extends Component {
         let seen = false;
         let tries = 0;
         const timer = setInterval(() => {
-            const menu = document.querySelector('.o_navbar_apps_menu .dropdown-menu');
-            const open = !!(menu && menu.classList.contains('show'));
+            // Odoo marks the open state on the apps dropdown container itself.
+            const dropdown = document.querySelector('.o_navbar_apps_menu');
+            const open = !!(dropdown && dropdown.classList.contains('show'));
             if (open) seen = true;
             tries += 1;
             if ((seen && !open) || (!seen && tries > 10)) {
