@@ -10,7 +10,7 @@
                 <div class="tp_apps_grid">
                 <t t-foreach="getAppsGrid()" t-as="app" t-key="app.id">
                 <div class="tp_apps_tile" t-on-click="() => this.openOdooApp(app)">
-                    <img t-if="app.webIconData" t-att-src="app.webIconData" alt=""/>
+                    <img t-if="app.webIconData" t-att-src="'data:' + (app.webIconDataMimetype || 'image/png') + ';base64,' + app.webIconData" alt=""/>
                     <span t-else="" class="tp_apps_fallback"><t t-esc="app.name.charAt(0)"/></span>
                     <span class="tp_apps_name"><t t-esc="app.name"/></span>
                 </div>
