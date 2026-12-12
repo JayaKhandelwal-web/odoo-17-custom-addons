@@ -448,6 +448,113 @@ class CustomNewExpense(models.Model):
                 '<b>Amount:</b> ₹%s'
             )) % (ref, record.employee_id.name, record.total_amount))
 
+    def _cashfree_remove_beneficiary(self, config, beneficiary_id):
+        """Remove a payee from Cashfree. Tries the documented query-string form
+        first, then the path form. Returns True when Cashfree accepted it."""
+        headers = self._cashfree_headers(config)
+        for url, params in (
+            ('{}/beneficiary'.format(config['base_url']), {'beneficiary_id': beneficiary_id}),
+            ('{}/beneficiary/{}'.format(config['base_url'], beneficiary_id), None),
+        ):
+            try:
+                resp = requests.delete(url, headers=headers, params=params, timeout=15)
+            except Exception as e:
+                _logger.warning('Cashfree: error removing beneficiary %s: %s', beneficiary_id, e)
+                continue
+            _logger.info('Cashfree remove beneficiary %s: status=%s', beneficiary_id, resp.status_code)
+            if resp.status_code in (200, 201, 204):
+                return True
+        return False
+
+    def _cashfree_register_beneficiary(self, config, beneficiary_id):
+        """Register this employee's bank account in Cashfree under ``beneficiary_id``."""
+        employee = self.employee_id
+        bank_account = employee.bank_account_id
+        acc_number = re.sub(r'[^a-zA-Z0-9]', '', bank_account.acc_number or '')
+        ifsc = (bank_account.bank_id.bic or '').strip().upper()
+        if not acc_number or not ifsc:
+            raise UserError(_('Bank account number or IFSC missing for employee "%s".') % employee.name)
+        phone_digits = "".join(filter(str.isdigit, employee.work_phone or employee.mobile_phone or '9999999999'))
+        if len(phone_digits) < 8 or len(phone_digits) > 12:
+            phone_digits = '9999999999'
+        email = employee.work_email or 'sample@cashfree.com'
+        if '@' not in email or '.' not in email:
+            email = 'sample@cashfree.com'
+        payload = {
+            'beneficiary_id': beneficiary_id,
+            'beneficiary_name': re.sub(r'[^A-Za-z\s]', '', employee.name).strip()[:100] or 'Employee',
+            'beneficiary_instrument_details': {'bank_account_number': acc_number, 'bank_ifsc': ifsc},
+            'beneficiary_contact_details': {'beneficiary_email': email, 'beneficiary_phone': phone_digits},
+        }
+        try:
+            resp = requests.post('{}/beneficiary'.format(config['base_url']),
+                                 headers=self._cashfree_headers(config), json=payload, timeout=15)
+            data = resp.json()
+        except Exception as e:
+            raise UserError(_('Cashfree API error: %s') % str(e))
+        if resp.status_code not in (200, 201):
+            raise UserError(_(
+                'Could not register the payee again: %s\n\n'
+                'If Cashfree says the account already exists, remove the old payee for this employee '
+                'in the Cashfree Payouts dashboard and press Retry Payout again.'
+            ) % data.get('message', resp.text))
+
+    def action_retry_payout(self):
+        """Retry a failed payout with a freshly registered payee.
+
+        A payout can fail with BENE_NOT_REGISTERED when the payee saved in Cashfree
+        was rejected by the bank. Paying again with the same payee fails the same
+        way, so the payee is removed, registered again under a new ID and the
+        payment is sent to that.
+        """
+        self.ensure_one()
+        if not self.is_current_user_manager:
+            raise UserError(_('Only managers can retry Cashfree payouts.'))
+        if self.state != 'failed':
+            raise UserError(_('Only a failed payout can be retried.'))
+        if self.total_amount <= 0:
+            raise UserError(_('Total amount must be greater than zero.'))
+        bank_account = self.employee_id.bank_account_id
+        if not bank_account:
+            raise UserError(_('Employee "%s" does not have a bank account configured.') % self.employee_id.name)
+
+        config = self._get_cashfree_config()
+        old_id = (bank_account.cashfree_beneficiary_id or '').strip()
+        if old_id:
+            self._cashfree_remove_beneficiary(config, old_id)
+            bank_account.sudo().write({'cashfree_beneficiary_id': False})
+        new_id = 'EMP_{}_{}'.format(self.employee_id.id, uuid.uuid4().hex[:6].upper())
+        try:
+            self._cashfree_register_beneficiary(config, new_id)
+        except UserError as err:
+            # Do not raise: that would roll back clearing the old payee id and the
+            # bank account would keep pointing at a payee Cashfree no longer has.
+            self.message_post(body=Markup(_('⚠️ Retry Payout stopped: %s')) % err.args[0])
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {'title': _('Retry Payout stopped'), 'message': err.args[0],
+                           'type': 'danger', 'sticky': True},
+            }
+        bank_account.sudo().write({'cashfree_beneficiary_id': new_id})
+
+        ref, cf_id = self._cashfree_initiate_transfer(config, new_id)
+        self.write({
+            'transfer_id': ref,
+            'cf_transfer_id': cf_id or False,
+            'state': 'paid',
+            'payout_status': False,
+            'payout_status_code': False,
+            'payout_description': False,
+            'payout_utr': False,
+        })
+        self._schedule_check_status_and_send_receipt()
+        self.message_post(body=Markup(_(
+            '🔁 Payout retried with a new payee.<br/>'
+            '<b>Old payee:</b> %s<br/><b>New payee:</b> %s<br/>'
+            '<b>Reference:</b> %s<br/><b>Amount:</b> ₹%s'
+        )) % (old_id or '-', new_id, ref, self.total_amount))
+
     def _schedule_check_status_and_send_receipt(self):
         self.ensure_one()
         import threading

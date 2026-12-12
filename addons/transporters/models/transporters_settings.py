@@ -20,10 +20,10 @@ class TransportersSettings(models.Model):
     sender_address = fields.Char(string='Sender email address')
 
     # Units and measurements
-    currency_code = fields.Char(string='Primary currency', default='INR')
+    currency_code = fields.Char(string='Primary currency', default='USD')
     timezone = fields.Char(string='Timezone', default='Asia/Kolkata')
     unit_of_distance = fields.Selection([
-        ('km', 'Kilometre'),
+        ('km', 'Kilometre'), ('mile', 'Mile'), ('nmi', 'Nautical mile'),
     ], string='Unit of distance', default='km')
     price_rounding = fields.Float(string='Price rounding', default=5.0)
     deposit_due_basis = fields.Selection([

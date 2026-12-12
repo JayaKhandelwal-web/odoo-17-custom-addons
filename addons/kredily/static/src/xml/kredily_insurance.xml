@@ -1,0 +1,420 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="kredily.Insurance">
+  <div class="kin-page">
+    <input type="file" class="kin-hidden" t-ref="fileDoc" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg" t-on-change="onDoc"/>
+    <input type="file" class="kin-hidden" t-ref="fileClaim" accept=".pdf,application/pdf" t-on-change="onClaim"/>
+    <input type="file" class="kin-hidden" t-ref="fileStatement" accept=".csv,.xlsx" t-on-change="onStatement"/>
+    <input type="file" class="kin-hidden" t-ref="fileMembers" accept=".csv,.xlsx" t-on-change="onMembersFile"/>
+
+    <t t-if="state.loading"><div class="kin-empty">Loading insurance&#8230;</div></t>
+    <t t-elif="state.error"><div class="kin-empty kin-err" t-esc="state.error"/></t>
+    <t t-else="">
+      <div class="kin-head">
+        <div>
+          <div class="kin-title">Insurance <span class="kin-badge">GROUP HEALTH</span></div>
+          <div class="kin-sub" t-if="state.isManager">Configure your company group health policy and manage insured members &amp; dependents.</div>
+          <div class="kin-sub" t-else="">Your company group health policy and what it covers.</div>
+        </div>
+        <div class="kin-head-actions" t-if="state.isManager">
+          <button type="button" class="kin-btn kin-btn-ghost" t-on-click="pickDoc" t-att-disabled="state.busy === 'doc'">
+            <t t-if="state.busy === 'doc'">Reading document&#8230;</t><t t-else="">&#10024; Import from document</t>
+          </button>
+          <button type="button" class="kin-btn kin-btn-primary" t-on-click="manageMembers">Manage members &#8594;</button>
+        </div>
+      </div>
+
+      <!-- ═════════════ EMPLOYEE (read-only) ═════════════ -->
+      <t t-if="!state.isManager">
+        <div class="kin-card">
+          <div class="kin-card-title">Policy</div>
+          <div class="kin-grid">
+            <div class="kin-kv" t-if="state.form.insurer"><span>Insurer</span><b t-esc="state.form.insurer"/></div>
+            <div class="kin-kv" t-if="state.form.policy_number"><span>Policy number</span><b t-esc="state.form.policy_number"/></div>
+            <div class="kin-kv" t-if="state.form.start_date"><span>Valid</span><b><t t-esc="state.form.start_date"/> &#8594; <t t-esc="state.form.end_date || '&#8212;'"/></b></div>
+            <div class="kin-kv" t-if="state.form.cover_type"><span>Cover type</span><b t-esc="state.form.cover_type"/></div>
+            <div class="kin-kv" t-if="state.form.sum_insured"><span>Sum insured</span><b t-esc="fmtMoney(state.form.sum_insured)"/></div>
+            <div class="kin-kv" t-if="state.form.sum_insured_type"><span>Sum insured type</span><b t-esc="state.form.sum_insured_type === 'grade' ? 'Grade Based' : 'Fixed'"/></div>
+            <div class="kin-kv" t-if="state.form.maternity_normal"><span>Maternity (normal / C-section)</span><b><t t-esc="fmtMoney(state.form.maternity_normal)"/> / <t t-esc="fmtMoney(state.form.maternity_csection)"/></b></div>
+            <div class="kin-kv" t-if="state.form.room_rent_normal"><span>Room rent (normal / ICU)</span><b><t t-esc="state.form.room_rent_normal"/>% / <t t-esc="state.form.room_rent_icu"/>%</b></div>
+          </div>
+        </div>
+        <div class="kin-card">
+          <div class="kin-card-title">Additional benefits</div>
+          <div class="kin-grid">
+            <div class="kin-kv"><span>Wellness</span><b t-esc="state.form.wellness ? 'Yes' : 'No'"/></div>
+            <div class="kin-kv"><span>E Consultant</span><b t-esc="state.form.e_consultant ? 'Yes' : 'No'"/></div>
+            <div class="kin-kv"><span>Health Checkup</span><b t-esc="state.form.health_checkup ? 'Yes' : 'No'"/></div>
+            <div class="kin-kv"><span>Pre Existing Diseases Covered</span><b t-esc="state.form.pre_existing ? 'Yes' : 'No'"/></div>
+            <div class="kin-kv"><span>30 Days Waiting Period Waived Off</span><b t-esc="state.form.waiting_waived ? 'Yes' : 'No'"/></div>
+            <div class="kin-kv"><span>1 &amp; 2 Year Exclusions Waived Off</span><b t-esc="state.form.exclusions_waived ? 'Yes' : 'No'"/></div>
+            <div class="kin-kv"><span>Pre &amp; Post Hospitalization Covered</span><b t-esc="state.form.pre_post_hosp ? 'Yes' : 'No'"/></div>
+            <div class="kin-kv" t-if="state.form.ambulance"><span>Ambulance charges per incidence</span><b t-esc="fmtMoney(state.form.ambulance)"/></div>
+          </div>
+        </div>
+      </t>
+
+      <!-- ═════════════ MANAGER ═════════════ -->
+      <t t-else="">
+        <div class="kin-tabs">
+          <button type="button" t-att-class="'kin-tab' + (state.tab === 'details' ? ' on' : '')" t-on-click="() => this.setTab('details')">Insurance Details</button>
+          <button type="button" t-att-class="'kin-tab' + (state.tab === 'management' ? ' on' : '')" t-on-click="() => this.setTab('management')">Insurance Management</button>
+        </div>
+
+        <!-- DETAILS -->
+        <t t-if="state.tab === 'details'">
+          <div class="kin-drop" t-on-click="pickDoc">
+            <div class="kin-drop-ic">&#128196;</div>
+            <div class="kin-drop-t">Click to upload policy document</div>
+            <div class="kin-drop-s">&#10024; <b>AI will auto-fill</b> all details across all 3 tabs</div>
+            <div class="kin-drop-s">PDF or JPEG &#183; Max 5MB</div>
+          </div>
+
+          <div class="kin-steps">
+            <button type="button" t-foreach="steps" t-as="st" t-key="st.n" t-att-class="'kin-step' + (state.step === st.n ? ' on' : '')" t-on-click="() => this.setStep(st.n)">
+              <span class="kin-step-n" t-esc="st.n"/>
+              <span><span class="kin-step-t" t-esc="st.title"/><span class="kin-step-s" t-esc="st.sub"/></span>
+            </button>
+          </div>
+
+          <div class="kin-card">
+            <div class="kin-card-head">
+              <div class="kin-card-title" t-esc="steps[state.step - 1].title"/>
+              <label class="kin-preview">Employee preview
+                <span class="kin-switch"><input type="checkbox" t-att-checked="state.preview" t-on-change="onPreview"/><i/></span>
+              </label>
+            </div>
+
+            <!-- step 1 -->
+            <t t-if="state.step === 1">
+              <div class="kin-row" t-if="showField('insurer')">
+                <div class="kin-row-main">
+                  <div class="kin-lbl">Insurer Name</div>
+                  <select class="kin-input" t-on-change="(ev) => this.onField('insurer', ev)">
+                    <option t-foreach="state.options.insurers" t-as="ins" t-key="ins" t-att-value="ins" t-att-selected="state.form.insurer === ins" t-esc="ins"/>
+                  </select>
+                </div>
+                <label class="kin-show">Show to Employee <span class="kin-switch"><input type="checkbox" t-att-checked="state.show.insurer" t-on-change="(ev) => this.onShow('insurer', ev)"/><i/></span></label>
+              </div>
+              <div class="kin-row" t-if="showField('policy_number')">
+                <div class="kin-row-main">
+                  <div class="kin-lbl">Policy Number</div>
+                  <input class="kin-input kin-input-sm" type="text" t-att-value="state.form.policy_number" t-on-input="(ev) => this.onField('policy_number', ev)"/>
+                </div>
+                <label class="kin-show">Show to Employee <span class="kin-switch"><input type="checkbox" t-att-checked="state.show.policy_number" t-on-change="(ev) => this.onShow('policy_number', ev)"/><i/></span></label>
+              </div>
+              <div class="kin-row" t-if="!state.preview">
+                <div class="kin-row-main">
+                  <div class="kin-lbl">Policy Validity</div>
+                  <div class="kin-hint">Start and end date of the group policy period.</div>
+                  <div class="kin-dates">
+                    <input class="kin-input kin-input-sm" type="date" t-att-value="state.form.start_date" t-on-change="(ev) => this.onField('start_date', ev)"/>
+                    <span>&#8594;</span>
+                    <input class="kin-input kin-input-sm" type="date" t-att-value="state.form.end_date" t-att-min="state.form.start_date" t-on-change="(ev) => this.onField('end_date', ev)"/>
+                  </div>
+                </div>
+              </div>
+            </t>
+
+            <!-- step 2 -->
+            <t t-if="state.step === 2">
+              <div class="kin-row" t-if="showField('maternity')">
+                <div class="kin-row-main">
+                  <div class="kin-lbl">Maternity</div>
+                  <div class="kin-hint">Cover limit for normal delivery and C-section.</div>
+                  <div class="kin-dates">
+                    <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onSelectInt('maternity_normal', ev)">
+                      <option value="0">Not set</option>
+                      <option t-foreach="state.options.maternity" t-as="m" t-key="m" t-att-value="m" t-att-selected="state.form.maternity_normal === m" t-esc="fmtMoney(m)"/>
+                    </select>
+                    <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onSelectInt('maternity_csection', ev)">
+                      <option value="0">Not set</option>
+                      <option t-foreach="state.options.maternity" t-as="m" t-key="m" t-att-value="m" t-att-selected="state.form.maternity_csection === m" t-esc="fmtMoney(m)"/>
+                    </select>
+                  </div>
+                </div>
+                <label class="kin-show">Show to Employee <span class="kin-switch"><input type="checkbox" t-att-checked="state.show.maternity" t-on-change="(ev) => this.onShow('maternity', ev)"/><i/></span></label>
+              </div>
+              <div class="kin-row" t-if="showField('room_rent')">
+                <div class="kin-row-main">
+                  <div class="kin-lbl">Room Rent</div>
+                  <div class="kin-hint">Hospital room category &#8212; Normal (standard room) and ICU.</div>
+                  <div class="kin-dates">
+                    <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onSelectInt('room_rent_normal', ev)">
+                      <option value="0">Not set</option>
+                      <option t-foreach="state.options.room_rent" t-as="p" t-key="p" t-att-value="p" t-att-selected="state.form.room_rent_normal === p"><t t-esc="p"/>%</option>
+                    </select>
+                    <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onSelectInt('room_rent_icu', ev)">
+                      <option value="0">Not set</option>
+                      <option t-foreach="state.options.room_rent" t-as="p" t-key="p" t-att-value="p" t-att-selected="state.form.room_rent_icu === p"><t t-esc="p"/>%</option>
+                    </select>
+                  </div>
+                </div>
+                <label class="kin-show">Show to Employee <span class="kin-switch"><input type="checkbox" t-att-checked="state.show.room_rent" t-on-change="(ev) => this.onShow('room_rent', ev)"/><i/></span></label>
+              </div>
+              <div class="kin-row" t-if="showField('cover_type')">
+                <div class="kin-row-main">
+                  <div class="kin-lbl">Cover Type</div>
+                  <div class="kin-hint">Who is covered under the plan (Employee, Spouse, Children, Parents).</div>
+                  <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onField('cover_type', ev)">
+                    <option value="ESC" t-att-selected="state.form.cover_type === 'ESC'">ESC</option>
+                    <option value="ESCP" t-att-selected="state.form.cover_type === 'ESCP'">ESCP</option>
+                  </select>
+                </div>
+                <label class="kin-show">Show to Employee <span class="kin-switch"><input type="checkbox" t-att-checked="state.show.cover_type" t-on-change="(ev) => this.onShow('cover_type', ev)"/><i/></span></label>
+              </div>
+              <div class="kin-row" t-if="showField('sum_insured')">
+                <div class="kin-row-main">
+                  <div class="kin-lbl">Sum Insured</div>
+                  <div class="kin-hint">Maximum amount the insurer will pay for covered expenses.</div>
+                  <input class="kin-input kin-input-sm" type="number" min="0" step="1000" t-att-value="state.form.sum_insured" t-on-input="(ev) => this.onField('sum_insured', ev)"/>
+                </div>
+                <label class="kin-show">Show to Employee <span class="kin-switch"><input type="checkbox" t-att-checked="state.show.sum_insured" t-on-change="(ev) => this.onShow('sum_insured', ev)"/><i/></span></label>
+              </div>
+              <div class="kin-row" t-if="showField('sum_insured_type')">
+                <div class="kin-row-main">
+                  <div class="kin-lbl">Sum Insured Type</div>
+                  <div class="kin-hint">Flat (same for all) or graded (varies by factors).</div>
+                  <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onField('sum_insured_type', ev)">
+                    <option value="fixed" t-att-selected="state.form.sum_insured_type === 'fixed'">Fixed</option>
+                    <option value="grade" t-att-selected="state.form.sum_insured_type === 'grade'">Grade Based</option>
+                  </select>
+                </div>
+                <label class="kin-show">Show to Employee <span class="kin-switch"><input type="checkbox" t-att-checked="state.show.sum_insured_type" t-on-change="(ev) => this.onShow('sum_insured_type', ev)"/><i/></span></label>
+              </div>
+            </t>
+
+            <!-- step 3 -->
+            <t t-if="state.step === 3">
+              <div class="kin-hint kin-hint-top">These benefits are visible to employees by default.</div>
+              <div class="kin-row kin-row-line"><div class="kin-lbl">Wellness</div><label class="kin-yes"><span class="kin-switch on"><input type="checkbox" t-att-checked="state.form.wellness" t-on-change="(ev) => this.onBool('wellness', ev)"/><i/></span><b t-esc="state.form.wellness ? 'Yes' : 'No'"/></label></div>
+              <div class="kin-row kin-row-line"><div class="kin-lbl">E Consultant</div><label class="kin-yes"><span class="kin-switch on"><input type="checkbox" t-att-checked="state.form.e_consultant" t-on-change="(ev) => this.onBool('e_consultant', ev)"/><i/></span><b t-esc="state.form.e_consultant ? 'Yes' : 'No'"/></label></div>
+              <div class="kin-row kin-row-line">
+                <div><div class="kin-lbl">Claim Process</div><div class="kin-hint">Upload the insurer's claim process guide (PDF).</div></div>
+                <div class="kin-claim">
+                  <span class="kin-file" t-if="state.form.has_claim_file" t-esc="state.form.claim_process_filename"/>
+                  <button type="button" class="kin-btn kin-btn-ghost kin-btn-sm" t-on-click="pickClaim">&#11014; Upload</button>
+                </div>
+              </div>
+              <div class="kin-row kin-row-line"><div class="kin-lbl">Health Checkup</div><label class="kin-yes"><span class="kin-switch on"><input type="checkbox" t-att-checked="state.form.health_checkup" t-on-change="(ev) => this.onBool('health_checkup', ev)"/><i/></span><b t-esc="state.form.health_checkup ? 'Yes' : 'No'"/></label></div>
+              <div class="kin-row kin-row-line"><div class="kin-lbl">Pre Existing Diseases Covered</div><label class="kin-yes"><span class="kin-switch on"><input type="checkbox" t-att-checked="state.form.pre_existing" t-on-change="(ev) => this.onBool('pre_existing', ev)"/><i/></span><b t-esc="state.form.pre_existing ? 'Yes' : 'No'"/></label></div>
+              <div class="kin-row kin-row-line"><div class="kin-lbl">30 Days Waiting Period Waived Off</div><label class="kin-yes"><span class="kin-switch on"><input type="checkbox" t-att-checked="state.form.waiting_waived" t-on-change="(ev) => this.onBool('waiting_waived', ev)"/><i/></span><b t-esc="state.form.waiting_waived ? 'Yes' : 'No'"/></label></div>
+              <div class="kin-row kin-row-line">
+                <div class="kin-lbl">Ambulance Charges Per Incidence</div>
+                <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onSelectInt('ambulance', ev)">
+                  <option value="0">Not set</option>
+                  <option t-foreach="state.options.ambulance" t-as="a" t-key="a" t-att-value="a" t-att-selected="state.form.ambulance === a" t-esc="fmtMoney(a)"/>
+                </select>
+              </div>
+              <div class="kin-row kin-row-line"><div class="kin-lbl">1 Year And 2 Year Exclusions Waived Off</div><label class="kin-yes"><span class="kin-switch on"><input type="checkbox" t-att-checked="state.form.exclusions_waived" t-on-change="(ev) => this.onBool('exclusions_waived', ev)"/><i/></span><b t-esc="state.form.exclusions_waived ? 'Yes' : 'No'"/></label></div>
+              <div class="kin-row kin-row-line"><div class="kin-lbl">Pre And Post Hospitalization (30 And 60 Days) Covered</div><label class="kin-yes"><span class="kin-switch on"><input type="checkbox" t-att-checked="state.form.pre_post_hosp" t-on-change="(ev) => this.onBool('pre_post_hosp', ev)"/><i/></span><b t-esc="state.form.pre_post_hosp ? 'Yes' : 'No'"/></label></div>
+            </t>
+          </div>
+
+          <div class="kin-foot">
+            <button type="button" class="kin-btn kin-btn-ghost" t-on-click="cancel" t-att-disabled="!state.dirty">Cancel</button>
+            <button type="button" class="kin-btn kin-btn-primary" t-on-click="save" t-att-disabled="state.saving or !state.dirty">
+              <t t-if="state.saving">Saving&#8230;</t><t t-else="">Save policy</t>
+            </button>
+          </div>
+        </t>
+
+        <!-- MANAGEMENT -->
+        <t t-if="state.tab === 'management'">
+          <t t-if="!state.mgmt"><div class="kin-empty">Loading&#8230;</div></t>
+          <t t-else="">
+            <div class="kin-stats">
+              <div class="kin-stat"><span class="kin-stat-ic kin-g">+</span><div><div class="kin-stat-l">Additions</div><div class="kin-stat-v kin-g" t-esc="state.mgmt.additions"/><div class="kin-stat-s">Since last sync</div></div></div>
+              <div class="kin-stat"><span class="kin-stat-ic kin-r">&#8722;</span><div><div class="kin-stat-l">Deletions</div><div class="kin-stat-v kin-r" t-esc="state.mgmt.deletions"/><div class="kin-stat-s">Since last sync</div></div></div>
+              <div class="kin-stat"><span class="kin-stat-ic">&#10084;&#65039;</span><div><div class="kin-stat-l">Insured lives</div><div class="kin-stat-v" t-esc="state.mgmt.insured_lives"/><div class="kin-stat-s"><t t-esc="state.mgmt.employee_lives"/> employees + <t t-esc="state.mgmt.dependent_lives"/> dependents</div></div></div>
+              <div class="kin-stat"><span class="kin-stat-ic">&#128467;&#65039;</span><div><div class="kin-stat-l">Last synced to insurer</div><div class="kin-stat-v kin-stat-v-sm" t-esc="state.mgmt.last_synced || 'Not synced'"/><div class="kin-stat-s"><t t-esc="state.mgmt.pending"/> pending</div></div></div>
+            </div>
+
+            <div class="kin-tabs kin-tabs-sub">
+              <button type="button" t-att-class="'kin-tab' + (state.sub === 'endorsement' ? ' on' : '')" t-on-click="() => this.setSub('endorsement')">Endorsement</button>
+              <button type="button" t-att-class="'kin-tab' + (state.sub === 'reconcile' ? ' on' : '')" t-on-click="() => this.setSub('reconcile')">Reconcile with insurer</button>
+              <button type="button" t-att-class="'kin-tab' + (state.sub === 'members' ? ' on' : '')" t-on-click="() => this.setSub('members')">All Members</button>
+            </div>
+
+            <!-- endorsement -->
+            <t t-if="state.sub === 'endorsement' and state.endo">
+              <div class="kin-card">
+                <div class="kin-card-head">
+                  <div class="kin-card-title">CD Endorsement <span class="kin-muted"><t t-esc="state.mgmt.pending"/> pending changes</span></div>
+                  <div class="kin-endo-actions">
+                    <span class="kin-muted">Format</span>
+                    <select class="kin-input kin-input-sm kin-fmt" t-on-change="onInsurerFormat">
+                      <option t-foreach="state.options.insurers" t-as="ins" t-key="ins" t-att-value="ins" t-att-selected="state.mgmt.insurer === ins" t-esc="ins"/>
+                    </select>
+                    <button type="button" class="kin-btn kin-btn-ghost kin-btn-sm" t-on-click="exportEndorsement">&#11015; Export endorsement</button>
+                    <button type="button" class="kin-btn kin-btn-primary kin-btn-sm" t-on-click="lockSync">Lock &amp; mark synced</button>
+                  </div>
+                </div>
+                <div class="kin-note" t-if="!state.endo.baselined and state.endo.additions.length">&#128203; <b>Initial roster.</b> This company has not been baselined yet &#8212; every currently-covered member is listed as an addition. Locking &amp; syncing the first time snapshots this roster as the baseline; future endorsements show only genuine changes.</div>
+                <div class="kin-selbar">
+                  <span>Selected for this endorsement: <b><t t-esc="addSelected"/></b> of <t t-esc="state.endo.additions.length"/> additions &#183; <b><t t-esc="delSelected"/></b> of <t t-esc="state.endo.deletions.length"/> deletions</span>
+                  <span><a href="#" t-on-click.prevent="selectAll">Select all</a> <a href="#" t-on-click.prevent="clearSel">Clear</a></span>
+                </div>
+
+                <div class="kin-sec kin-g">+ Additions <span class="kin-pill" t-esc="state.endo.additions.length"/> <span class="kin-muted kin-sec-r">New joinees &#183; newborns &#183; marriages &#183; dependent adds &#8212; auto-pulled from HRMS</span></div>
+                <div class="kin-table-wrap" t-if="state.endo.additions.length">
+                  <table class="kin-table">
+                    <thead><tr><th><input type="checkbox" t-att-checked="allAddChecked" t-on-change="toggleAllAdd"/></th><th>MEMBER</th><th>EMPLOYEE</th><th>RELATIONSHIP</th><th>REASON</th><th>DOB</th><th>GENDER</th><th>SUM INSURED</th><th>EFFECTIVE</th></tr></thead>
+                    <tbody>
+                      <tr t-foreach="state.endo.additions" t-as="r" t-key="r.key">
+                        <td><input type="checkbox" t-att-checked="state.addSel[r.key]" t-on-change="() => this.toggleAdd(r.key)"/></td>
+                        <td><b t-esc="r.name"/><div class="kin-muted" t-if="r.reason === 'Initial roster'">&#8627; Baseline</div><div class="kin-muted" t-if="r.is_dependent">&#8627; Dependent</div></td>
+                        <td><span class="kin-av" t-esc="(r.employee || r.name).slice(0, 2).toUpperCase()"/> <b t-esc="r.employee || r.name"/><div class="kin-muted" t-esc="r.code"/></td>
+                        <td t-esc="r.relationship"/>
+                        <td><span class="kin-tag" t-esc="r.reason"/></td>
+                        <td t-esc="r.dob || '&#8212;'"/><td t-esc="r.gender || '&#8212;'"/>
+                        <td t-esc="fmtMoney(r.sum_insured)"/><td t-esc="r.effective || '&#8212;'"/>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="kin-empty kin-empty-sm" t-else="">No additions.</div>
+
+                <div class="kin-sec kin-r">&#8722; Deletions <span class="kin-pill kin-pill-r" t-esc="state.endo.deletions.length"/> <span class="kin-muted kin-sec-r">Exits &#183; dependent removals</span></div>
+                <div class="kin-table-wrap" t-if="state.endo.deletions.length">
+                  <table class="kin-table">
+                    <thead><tr><th/><th>MEMBER</th><th>EMPLOYEE</th><th>RELATIONSHIP</th><th>REASON</th><th>SUM INSURED</th></tr></thead>
+                    <tbody>
+                      <tr t-foreach="state.endo.deletions" t-as="r" t-key="r.key">
+                        <td><input type="checkbox" t-att-checked="state.delSel[r.key]" t-on-change="() => this.toggleDel(r.key)"/></td>
+                        <td><b t-esc="r.name"/><div class="kin-muted" t-if="r.is_dependent">&#8627; Dependent</div></td><td t-esc="r.employee || r.name"/><td t-esc="r.relationship"/><td><span class="kin-tag" t-esc="r.reason"/></td><td t-esc="fmtMoney(r.sum_insured)"/>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="kin-empty kin-empty-sm" t-else="">No deletions.</div>
+              </div>
+            </t>
+
+            <!-- reconcile -->
+            <t t-if="state.sub === 'reconcile'">
+              <div class="kin-card">
+                <div class="kin-card-head">
+                  <div class="kin-card-title">Reconcile with insurer <span class="kin-muted"><t t-if="state.reconcile.uploaded">Statement uploaded <t t-esc="state.reconcile.uploaded"/></t><t t-else="">No statement uploaded yet</t></span></div>
+                  <div class="kin-endo-actions">
+                    <button type="button" class="kin-btn kin-btn-ghost kin-btn-sm" t-on-click="pickStatement">&#11014; Upload insurer statement</button>
+                    <button type="button" class="kin-btn kin-btn-primary kin-btn-sm" t-on-click="buildFromGaps">Build endorsement from gaps</button>
+                  </div>
+                </div>
+                <div class="kin-note">&#128269; Comparing current HRMS membership against the insurer's last CD statement. Upload the insurer's latest statement to refresh, then build an endorsement from the gaps.</div>
+                <t t-if="state.reconcile.uploaded">
+                  <div class="kin-stats kin-stats-3">
+                    <div class="kin-stat"><div><div class="kin-stat-l">In insurer statement</div><div class="kin-stat-v" t-esc="state.reconcile.statement_count"/></div></div>
+                    <div class="kin-stat"><div><div class="kin-stat-l">Matched to HRMS</div><div class="kin-stat-v kin-g" t-esc="state.reconcile.matched"/></div></div>
+                    <div class="kin-stat"><div><div class="kin-stat-l">Missing at insurer</div><div class="kin-stat-v kin-r" t-esc="state.reconcile.missing_at_insurer.length"/></div></div>
+                  </div>
+                  <div class="kin-sec kin-r" t-if="state.reconcile.missing_at_insurer.length">In HRMS but not in the insurer statement</div>
+                  <div class="kin-chips"><span class="kin-chip" t-foreach="state.reconcile.missing_at_insurer.slice(0, 60)" t-as="m" t-key="m.id" t-esc="m.name"/></div>
+                  <div class="kin-sec" t-if="state.reconcile.not_in_hrms.length">In the statement but not matched to an employee</div>
+                  <div class="kin-chips"><span class="kin-chip kin-chip-w" t-foreach="state.reconcile.not_in_hrms" t-as="n" t-key="n_index" t-esc="n"/></div>
+                </t>
+                <div class="kin-empty kin-empty-sm" t-else="">Upload the insurer's CD statement (.xlsx or .csv) to reconcile membership.</div>
+              </div>
+            </t>
+
+            <!-- members -->
+            <t t-if="state.sub === 'members'">
+              <div class="kin-card">
+                <div class="kin-card-head">
+                  <div class="kin-card-title">Insured Members <span class="kin-muted"><t t-esc="state.members.total"/> employees &#183; <t t-esc="state.members.covered"/> covered on this page</span></div>
+                  <div class="kin-endo-actions">
+                    <button type="button" class="kin-btn kin-btn-ghost kin-btn-sm" t-on-click="pickMembers">&#11014; Upload active list</button>
+                    <button type="button" class="kin-btn kin-btn-ghost kin-btn-sm" t-on-click="pickMembers">&#11014; Import Excel</button>
+                    <button type="button" class="kin-btn kin-btn-ghost kin-btn-sm" t-on-click="exportMembers">&#11015; Export</button>
+                  </div>
+                </div>
+                <div class="kin-filters">
+                  <input class="kin-input kin-search" type="text" placeholder="Search employee, ID, policy no&#8230;" t-att-value="state.mSearch" t-on-input="(ev) => this.onMemberFilter('mSearch', ev)"/>
+                  <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onMemberFilter('mCoverage', ev)">
+                    <option value="all">All coverage</option><option value="covered">Covered</option><option value="not_covered">Not covered</option>
+                  </select>
+                  <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onMemberFilter('mType', ev)">
+                    <option value="all">All types</option>
+                    <option t-foreach="state.members.types" t-as="ty" t-key="ty" t-att-value="ty" t-esc="ty"/>
+                  </select>
+                  <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onMemberFilter('mGender', ev)">
+                    <option value="all">All genders</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
+                  </select>
+                </div>
+                <div class="kin-table-wrap">
+                  <table class="kin-table">
+                    <thead><tr><th>ID</th><th>EMPLOYEE</th><th>POLICY COVERED</th><th>TYPE</th><th>GENDER</th><th>DATE OF JOINING</th><th>SUM INSURED</th><th>POLICY NO.</th><th>SPOUSE</th><th>CHILDREN</th><th>PARENTS</th></tr></thead>
+                    <tbody>
+                      <tr class="kin-click" t-foreach="memberPage" t-as="r" t-key="r.id" t-on-click="() => this.openMember(r)">
+                        <td t-esc="r.code"/>
+                        <td><span class="kin-av" t-esc="r.name.slice(0, 2).toUpperCase()"/> <b t-esc="r.name"/></td>
+                        <td><span t-att-class="'kin-cov' + (r.covered ? ' on' : '')" t-esc="r.covered ? 'Yes' : 'No'"/></td>
+                        <td t-esc="r.type"/><td t-esc="r.gender || '&#8212;'"/><td t-esc="r.doj || '&#8212;'"/>
+                        <td t-esc="r.sum_insured ? fmtMoney(r.sum_insured) : '&#8212;'"/>
+                        <td t-esc="r.policy_no || '&#8212;'"/>
+                        <td t-esc="r.spouse || '&#8212;'"/><td t-esc="r.children || '&#8212;'"/><td t-esc="r.parents || '&#8212;'"/>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="kin-pager" t-if="memberPages > 1">
+                  <button type="button" class="kin-btn kin-btn-ghost kin-btn-sm" t-on-click="prevPage" t-att-disabled="state.mPage === 0">&#8249; Prev</button>
+                  <span>Page <t t-esc="state.mPage + 1"/> of <t t-esc="memberPages"/></span>
+                  <button type="button" class="kin-btn kin-btn-ghost kin-btn-sm" t-on-click="nextPage" t-att-disabled="state.mPage >= memberPages - 1">Next &#8250;</button>
+                </div>
+              </div>
+            </t>
+          </t>
+        </t>
+      </t>
+
+      <!-- member edit modal -->
+      <t t-if="state.editMember">
+        <div class="kin-overlay" t-on-click="closeMember"/>
+        <div class="kin-modal">
+          <div class="kin-card-title" t-esc="state.editMember.name"/>
+          <label class="kin-yes kin-modal-row"><span class="kin-switch on"><input type="checkbox" t-att-checked="state.editMember.covered" t-on-change="(ev) => { this.state.editMember.covered = ev.target.checked; }"/><i/></span><b>Covered under the policy</b></label>
+          <label class="kin-modal-row">Sum insured<input class="kin-input" type="number" min="0" t-att-value="state.editMember.sum_insured" t-on-input="(ev) => { this.state.editMember.sum_insured = ev.target.value; }"/></label>
+          <label class="kin-modal-row">Policy no.<input class="kin-input" type="text" t-att-value="state.editMember.policy_no" t-on-input="(ev) => { this.state.editMember.policy_no = ev.target.value; }"/></label>
+          <div class="kin-dep">
+            <div class="kin-dep-head"><b>Family members covered</b><span class="kin-muted">Not employees &#8212; only listed for insurance</span>
+              <button type="button" class="kin-btn kin-btn-ghost kin-btn-sm" t-on-click="newDependent" t-if="!state.depForm">+ Add</button></div>
+            <div class="kin-muted" t-if="!state.editMember.dependents.length and !state.depForm">No family members added.</div>
+            <div class="kin-dep-row" t-foreach="state.editMember.dependents" t-as="d" t-key="d.id">
+              <span><b t-esc="d.name"/> <span class="kin-tag" t-esc="d.relationship"/></span>
+              <span class="kin-muted"><t t-esc="d.dob || 'DOB not set'"/><t t-if="d.gender"> &#183; <t t-esc="d.gender"/></t></span>
+              <span><a href="#" t-on-click.prevent="() => this.editDependent(d)">Edit</a> <a href="#" class="kin-r" t-on-click.prevent="() => this.removeDependent(d)">Remove</a></span>
+            </div>
+            <div class="kin-dep-form" t-if="state.depForm">
+              <input class="kin-input" type="text" placeholder="Full name" t-att-value="state.depForm.name" t-on-input="(ev) => this.onDep('name', ev)"/>
+              <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onDep('relationship', ev)">
+                <option value="spouse" t-att-selected="state.depForm.relationship === 'spouse'">Spouse</option>
+                <option value="child" t-att-selected="state.depForm.relationship === 'child'">Child</option>
+                <option value="father" t-att-selected="state.depForm.relationship === 'father'">Father</option>
+                <option value="mother" t-att-selected="state.depForm.relationship === 'mother'">Mother</option>
+                <option value="in_law" t-att-selected="state.depForm.relationship === 'in_law'">Parent-in-law</option>
+                <option value="other" t-att-selected="state.depForm.relationship === 'other'">Other</option>
+              </select>
+              <input class="kin-input kin-input-sm" type="date" t-att-value="state.depForm.dob" t-on-change="(ev) => this.onDep('dob', ev)"/>
+              <select class="kin-input kin-input-sm" t-on-change="(ev) => this.onDep('gender', ev)">
+                <option value="" t-att-selected="!state.depForm.gender">Gender</option>
+                <option value="male" t-att-selected="state.depForm.gender === 'male'">Male</option>
+                <option value="female" t-att-selected="state.depForm.gender === 'female'">Female</option>
+                <option value="other" t-att-selected="state.depForm.gender === 'other'">Other</option>
+              </select>
+              <button type="button" class="kin-btn kin-btn-primary kin-btn-sm" t-on-click="saveDependent">Save</button>
+              <button type="button" class="kin-btn kin-btn-ghost kin-btn-sm" t-on-click="cancelDependent">Cancel</button>
+            </div>
+          </div>
+          <div class="kin-foot">
+            <button type="button" class="kin-btn kin-btn-ghost" t-on-click="closeMember">Cancel</button>
+            <button type="button" class="kin-btn kin-btn-primary" t-on-click="saveMember">Save</button>
+          </div>
+        </div>
+      </t>
+    </t>
+  </div>
+</t>
+
+</templates>

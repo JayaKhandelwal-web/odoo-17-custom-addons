@@ -130,7 +130,7 @@ class SfRefillLogView extends Component {
                         <tr>
                             <th>Ref</th><th>Date</th><th>Tanker</th>
                             <th class="sf-tk-num">Before</th><th class="sf-tk-num">Refilled</th><th class="sf-tk-num">Gap</th><th class="sf-tk-num">After</th>
-                            <th>Vendor</th><th class="sf-tk-num">Cost</th><th>Files</th>
+                            <th>Vendor</th><th class="sf-tk-num">Cost</th><th>Files</th><th class="sf-tk-num">Tanker Accuracy</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -152,6 +152,11 @@ class SfRefillLogView extends Component {
                                         <span class="sf-tk-files"><t t-esc="savedT + pendT"/> file<t t-if="savedT + pendT > 1">s</t></span>
                                         <span class="sf-tk-att-uploading" t-if="pendT"> · uploading…</span>
                                     </t>
+                                    <t t-else=""><span class="sf-tk-muted">—</span></t>
+                                </td>
+                                <td class="sf-tk-num">
+                                    <t t-set="acc" t-value="this.tankerAccuracy(r)"/>
+                                    <t t-if="acc !== null"><strong class="sf-tk-acc"><t t-esc="acc"/></strong></t>
                                     <t t-else=""><span class="sf-tk-muted">—</span></t>
                                 </td>
                             </tr>
@@ -236,11 +241,11 @@ class SfRefillLogView extends Component {
                 <span class="sf-tk-full-hint">Tick this when the tanker was filled right up. It will show as full, and any shortfall against the balance is noted as the gap.</span>
             </div>
             <div class="sf-form-field">
-                <label class="sf-form-label">Vendor <span class="sf-form-unit">(optional)</span></label>
+                <label class="sf-form-label">Vendor <span class="sf-tk-required">*</span></label>
                 <input type="text" class="sf-form-input" t-att-value="state.form.vendor" t-on-input="onVendorInput"/>
             </div>
             <div class="sf-form-field">
-                <label class="sf-form-label">Cost <span class="sf-form-unit">(₹, optional)</span></label>
+                <label class="sf-form-label">Cost <span class="sf-form-unit">(₹)</span> <span class="sf-tk-required">*</span></label>
                 <input type="number" class="sf-form-input" min="0" step="0.01" t-att-value="state.form.cost" t-on-input="onCostInput"/>
             </div>
             <div class="sf-form-field">
@@ -357,6 +362,16 @@ class SfRefillLogView extends Component {
     fmtL(n)    { return fmtL(n); }
     fmtCost(n) { return fmtCost(n); }
     fmtDate(dt){ return fmtDate(dt); }
+
+    /** Tanker accuracy of a full-tank refill = quantity delivered / balance space it had to fill.
+        Same as delivered / (delivered + gap). Only full-tank refills with a recorded balance can be
+        judged; the rest show a dash. A refill that is short by any gap never reads 100 %. */
+    tankerAccuracy(r) {
+        if (!r.is_full_refill || !(r.balance_quantity > 0)) return null;
+        const pct = Math.max(0, Math.min(100, (r.quantity / r.balance_quantity) * 100));
+        const shown = (r.gap_quantity > 0 && Math.round(pct) >= 100) ? 99 : Math.round(pct);
+        return shown + " %";
+    }
 
     get previewGap() {
         const f = this.state.form;
@@ -500,6 +515,8 @@ class SfRefillLogView extends Component {
         const f = this.state.form;
         if (!f.tanker_id)          { this.notification.add("Please select a tanker.", { type: "warning" }); return; }
         if (!f.quantity || f.quantity <= 0) { this.notification.add("Please enter a valid refill quantity.", { type: "warning" }); return; }
+        if (!(f.vendor || "").trim()) { this.notification.add("Please enter the vendor.", { type: "warning" }); return; }
+        if (!(parseFloat(f.cost) > 0)) { this.notification.add("Please enter the cost (amount paid).", { type: "warning" }); return; }
         if (this.overBalance) { this.notification.add("The refill quantity cannot be more than the balance left to fill (" + this.fmtL(f.balance_quantity) + ").", { type: "warning" }); return; }
         if (!this.state.resId && !(f.attachments && f.attachments.length)) {
             this.notification.add("Please add at least one attachment (bill / receipt) for the refill.", { type: "warning" });

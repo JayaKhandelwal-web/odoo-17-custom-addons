@@ -1,6 +1,7 @@
 from . import vehicle
 from . import document
 from . import fuel_log
+from . import fuel_log_audit
 from . import transaction_type
 from . import hr_extend
 from . import fleet_manager_assignment
@@ -20,7 +21,9 @@ from . import ir_attachment_compress
 from . import odometer_photo_viewer
 from . import task_photo_wizard
 from . import mileage
+from . import mileage_import
 from . import trip
+from . import trip_import
 from . import trip_expense
 from . import trip_income
 from . import timesheet
@@ -44,3 +47,4 @@ from . import sf_vehicle_import
 from . import sf_vehicle_delete
 from . import sf_vehicle_type_seed
 from . import sf_vehicle_model
+from . import service_import_export

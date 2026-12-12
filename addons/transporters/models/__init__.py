@@ -11,8 +11,5 @@ from . import transporters_driver_address
 from . import transporters_vehicle_check
 from . import transporters_settings
 from . import transporters_failed_login
-from . import transporters_login_log
 from . import res_users
 from . import transporters_driver_category
-from . import transporters_vehicle_sections
-from . import transporters_product

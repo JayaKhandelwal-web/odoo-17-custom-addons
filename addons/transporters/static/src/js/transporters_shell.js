@@ -197,81 +197,6 @@ const SETTINGS_GROUPS = [
     ] },
 ];
 
-// Vehicle sub-modules of the Settings sidebar (Vehicle group), matched to the live site's list and form pages.
-const VEH_SECTIONS = {
-    'Vehicle Types': {
-        model: 'transporters.vehicle.type', single: 'Vehicle Type', title: 'Vehicle Types', addLabel: 'Add Vehicle Type',
-        order: 'sequence, id', cols: ['name', 'cargo_limit', 'group_id'],
-        colLabels: ['Vehicle Type', 'Cargo limits', 'Group'],
-        fields: [
-            { key: 'name', label: 'Name', type: 'text', required: true },
-            { key: 'description', label: 'Description', type: 'text' },
-            { key: 'group_id', label: 'Group', type: 'm2o', model: 'transporters.vehicle.group', none: 'No group' },
-            { key: 'cargo_manifest_id', label: 'Cargo Manifest', type: 'm2o', model: 'transporters.cargo.manifest', none: 'No default' },
-            { key: 'vehicle_stay_id', label: 'Vehicle Stay', type: 'm2o', model: 'transporters.vehicle.stay', none: 'No default' },
-            { key: 'measurement', label: 'Measurements', type: 'select', options: [['google', 'Google Driving'], ['straight', 'Straight Line']] },
-            { key: 'speed', label: 'Speed (km/h)', type: 'number', showIf: { key: 'measurement', value: 'straight' } },
-            { key: 'instant_price', label: 'Instant Price', type: 'bool' },
-        ],
-    },
-    'Vehicle Type Groups': {
-        model: 'transporters.vehicle.group', single: 'Vehicle Type Group', title: 'Vehicle Type Groups', addLabel: 'Add Vehicle Type Group',
-        order: 'sequence, id', cols: ['name'], colLabels: ['Group Name'],
-        fields: [{ key: 'name', label: 'Group name', type: 'text', required: true }],
-    },
-    'Vehicle Stay Rules': {
-        model: 'transporters.vehicle.stay', single: 'Vehicle Stay', title: 'List of Vehicle Stays', addLabel: 'Add Vehicle Stay',
-        order: 'id', cols: ['name', 'create_date'], colLabels: ['Vehicle Stay Name', 'Created At'],
-        fields: [{ key: 'name', label: 'Vehicle stay name', type: 'text', required: true }],
-    },
-    'Passengers/Luggage': {
-        model: 'transporters.cargo.group', single: 'Cargo Group', title: 'Cargo', addLabel: 'Cargo group',
-        order: 'sequence, id', cols: ['name', 'min_count', 'max_count'], colLabels: ['Cargo Group', 'Min count', 'Max count'],
-        fields: [
-            { key: 'name', label: 'Cargo group', type: 'text', required: true },
-            { key: 'min_count', label: 'Min count', type: 'number' },
-            { key: 'max_count', label: 'Max count', type: 'number' },
-            { key: 'public', label: 'Show on public quote form', type: 'bool' },
-        ],
-    },
-    'Cargo Manifests': {
-        model: 'transporters.cargo.manifest', single: 'Cargo Manifest', title: 'Cargo Manifests', addLabel: 'Add Cargo Manifest',
-        order: 'id', cols: ['name'], colLabels: ['Cargo Manifest'],
-        fields: [{ key: 'name', label: 'Cargo manifest', type: 'text', required: true }],
-    },
-    'Product Categories': {
-        model: 'transporters.product.category', single: 'Product Category', title: 'Product Categories', addLabel: 'Add Product Category',
-        order: 'id', cols: ['name'], colLabels: ['Product Category'],
-        fields: [{ key: 'name', label: 'Product category', type: 'text', required: true }],
-    },
-    'Products': {
-        model: 'transporters.product', single: 'Product', title: 'Products', addLabel: 'Add Product',
-        order: 'id', cols: ['name', 'category_id', 'price'], colLabels: ['Product', 'Category', 'Price'],
-        fields: [
-            { key: 'name', label: 'Name', type: 'text', required: true },
-            { key: 'category_id', label: 'Category', type: 'm2o', model: 'transporters.product.category', none: 'No category' },
-            { key: 'price', label: 'Price (INR)', type: 'number' },
-            { key: 'account_code', label: 'Accounting Account Code', type: 'text' },
-            { key: 'item_code', label: 'Accounting Item Code', type: 'text' },
-            { key: 'max_quantity', label: 'Max Quantity', type: 'number' },
-        ],
-    },
-    'Base Locations': {
-        model: 'transporters.base.location', single: 'Base Location', title: 'Base Locations', addLabel: 'Add New Base',
-        order: 'id', cols: ['name', 'address'], colLabels: ['Base name', 'Address'],
-        fields: [
-            { key: 'name', label: 'Base name', type: 'text', required: true },
-            { key: 'address', label: 'Address', type: 'text' },
-        ],
-    },
-};
-
-// Sidebar "group>item" keys that open a section under a different name.
-const SECTION_ALIAS = {
-    'Products>Categories': 'Product Categories',
-    'Products>Products': 'Products',
-};
-
 // Lucide-style icon bodies used by the Settings sidebar (same glyphs as the real site).
 const SETTINGS_ICON_BODY = {
     settings: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
@@ -368,15 +293,15 @@ const SIDEBAR_ITEMS = [
             { label: 'Conversion Rates', target: 'report_conversion' }, { label: 'Volume & Passengers', target: 'report_volume' }, { label: 'Sales Pipeline', target: 'report_pipeline' },
             { label: 'Order Graphs', target: 'report_graphs' }, { label: 'Regional', target: 'report_regional' }, { label: 'Traffic Source', target: 'report_traffic' },
             { heading: 'Operations' },
-            { label: 'Driver Scorecard' }, { label: 'Driver Coverage' }, { label: 'Driver Allocation' },
-            { label: 'Change Requests' }, { label: 'Audit Log' }, { label: 'Feedback' }, { label: 'Emails' },
-            { label: 'Email Delivery' },
+            { label: 'Driver Scorecard', target: 'report_scorecard' }, { label: 'Driver Coverage', target: 'report_coverage' }, { label: 'Driver Allocation', target: 'report_allocation' },
+            { label: 'Change Requests', target: 'report_change_requests' }, { label: 'Audit Log', target: 'report_audit_trail' },{ label: 'Feedback', target: 'report_feedback' }, { label: 'Emails', target: 'report_emails' },
+            { label: 'Email Delivery', target: 'report_email_delivery' },
             { heading: 'Finance' },
-            { label: 'AR Aging' }, { label: 'Driver Invoices Not Received' }, { label: 'Invoice Exports' },
+            { label: 'AR Aging', target: 'aged_debtors' },{ label: 'Driver Invoices Not Received', target: 'report_driver_invoices_not_received' },{ label: 'Invoice Exports', target: 'report_invoice_exports' },
             { heading: 'Exports' },
-            { label: 'Order Exports' },
+            { label: 'Order Exports', target: 'report_order_exports' },
             { heading: 'Intelligence' },
-            { label: 'Regional Insights' }, { label: 'Lead Source & Website' },
+            { label: 'Regional Insights', target: 'report_regional_insights' }, { label: 'Lead Source & Website', target: 'report_lead_source' },
         ],
     },
     { key: 'settings', label: 'Settings', icon: 'gear' },
@@ -398,6 +323,73 @@ const ORDER_STATUS_TABS = [
     { key: 'completed', label: 'Completed' },
     { key: 'cancelled', label: 'Cancelled' },
 ];
+
+// Order Exports output columns, in the live page's order (value, label). All start ticked.
+const IE_ORDER_COLS = [
+    ['order_id', 'Order id'], ['cust_id', 'Cust id'], ['user_id', 'User id'], ['order_status', 'Order status'],
+    ['sales_status', 'Sales status'], ['enquiry_source', 'Enquiry source'], ['order_confirmed', 'Order confirmed'],
+    ['order_value', 'Order value'], ['order_balance', 'Order balance'], ['order_cur_id', 'Order cur id'],
+    ['order_due_date', 'Order due date'], ['_order_confirmed_date', 'order confirmed date'],
+    ['_order_completed_date', 'order completed date'], ['deleted_at', 'Deleted at'], ['created_at', 'Created at'],
+    ['updated_at', 'Updated at'], ['secure_key', 'Secure key'], ['order_row_cur_id', 'Order row cur id'],
+    ['onaccount', 'Onaccount'], ['order_confirmed_date', 'Order confirmed date'],
+    ['order_completed_date', 'Order completed date'], ['repeat_id', 'Repeat id'], ['repeat_date', 'Repeat date'],
+    ['order_lock', 'Order lock'], ['order_name', 'Order name'], ['order_company', 'Order company'],
+    ['order_phone', 'Order phone'], ['order_reserved_date', 'Order reserved date'], ['web_page', 'Web page'],
+    ['web_referrer', 'Web referrer'], ['web_keyword', 'Web keyword'], ['web_ip_address', 'Web ip address'],
+    ['order_cancelled_date', 'Order cancelled date'], ['cancel_id', 'Cancel id'], ['cancel_notes', 'Cancel notes'],
+    ['po_number', 'Po number'], ['order_priced_date', 'Order priced date'], ['quoted_at', 'Quoted at'],
+    ['quote_viewed_at', 'Quote viewed at'], ['quote_view_count', 'Quote view count'],
+    ['probability_override', 'Probability override'], ['probability_source', 'Probability source'],
+    ['ai_power_pack_active', 'Ai power pack active'], ['ai_booking_cost', 'Ai booking cost'],
+    ['ai_priced_from_token', 'Ai priced from token'], ['negotiating_at', 'Negotiating at'],
+    ['instant_priced', 'Instant priced'], ['instant_priced_recipe', 'Instant priced recipe'],
+    ['estimated_price', 'Estimated price'], ['coupon_code_id', 'Coupon code id'], ['cancel_source', 'Cancel source'],
+    ['last_cancelled_at', 'Last cancelled at'], ['instant_price_type', 'Instant price type'],
+    ['stage_tag', 'Stage tag'], ['stage_tag_frozen_at', 'Stage tag frozen at'], ['profile_id', 'Profile id'],
+    ['affiliate_id', 'Affiliate id'], ['affiliate_rate', 'Affiliate rate'], ['schedule_route_id', 'Schedule route id'],
+    ['schedule_route_date', 'Schedule route date'], ['schedule_route_return_id', 'Schedule route return id'],
+    ['schedule_route_return_date', 'Schedule route return date'], ['schedule_route_cargo', 'Schedule route cargo'],
+    ['coupon_code', 'Coupon code'], ['coupon_discount_amount', 'Coupon discount amount'],
+    ['coupon_original_value', 'Coupon original value'], ['affiliate_commission_base', 'Affiliate commission base'],
+    ['affiliate_commission', 'Affiliate commission'], ['transport_leg_id', 'Transport leg id'],
+    ['transport_leg_start', 'Transport leg start'], ['transport_leg_start_lat', 'Transport leg start lat'],
+    ['transport_leg_start_lng', 'Transport leg start lng'], ['transport_leg_start_time', 'Transport leg start time'],
+    ['transport_leg_end', 'Transport leg end'], ['transport_leg_end_lat', 'Transport leg end lat'],
+    ['transport_leg_end_lng', 'Transport leg end lng'], ['transport_leg_end_time', 'Transport leg end time'],
+    ['transport_leg_drops', 'Transport leg drops'], ['transport_leg_driving_duration', 'Transport leg driving duration'],
+    ['transport_leg_driving_distance', 'Transport leg driving distance'],
+    ['transport_leg_fixed_end_time', 'Transport leg fixed end time'],
+    ['transport_leg_vehicle_stays_after', 'Transport leg vehicle stays after'], ['vehicle_type_id', 'Vehicle type id'],
+    ['transport_status', 'Transport status'], ['journey_type_id', 'Journey type id'], ['base_location', 'Base location'],
+    ['start_zone_id', 'Start zone id'], ['end_zone_id', 'End zone id'], ['order_row_id', 'Order row id'],
+    ['order_row_cancel', 'Order row cancel'], ['order_row_price', 'Order row price'],
+    ['order_row_cur_exchange', 'Order row cur exchange'], ['order_row_cur_exchange_date', 'Order row cur exchange date'],
+    ['order_row_type', 'Order row type'], ['order_row_pk', 'Order row pk'], ['order_row_object', 'Order row object'],
+    ['order_row_vat', 'Order row vat'], ['order_row_vat_rate', 'Order row vat rate'],
+    ['order_row_manifests', 'Order row manifests'], ['cargo_manifest_id', 'Cargo manifest id'],
+    ['vehicle_stay_status', 'Vehicle stay status'], ['vehicle_stay_target', 'Vehicle stay target'],
+    ['booking_details', 'Booking details'], ['order_row_tax_id', 'Order row tax id'], ['payments', 'Payments'],
+    ['staff_name', 'Staff name'], ['cust_name', 'Cust name'], ['cust_email', 'Cust email'],
+    ['assigned_vehicle', 'Assigned vehicle'], ['DriverName', 'DriverName'], ['DriverPay', 'DriverPay'],
+    ['DriverMargin', 'DriverMargin'], ['Profit', 'Profit'], ['cust_phone', 'Cust phone'],
+    ['order_received_date', 'Order received date'], ['tags', 'Tags'], ['SuggestedPrice', 'SuggestedPrice'],
+];
+
+const IE_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const IE_MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// Invoice Exports date fields use the live format "11 Dec 2026 00:00".
+function ieFmtDate(d, time) {
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${dd} ${IE_MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()} ${time}`;
+}
+function ieParseDate(s) {
+    const m = /^(\d{1,2}) ([A-Za-z]{3}) (\d{4})/.exec(s || '');
+    if (!m) return null;
+    const mi = IE_MONTHS_SHORT.indexOf(m[2]);
+    if (mi < 0) return null;
+    return { y: +m[3], m: mi, d: +m[1] };
+}
 
 export class TransportersShell extends Component {
     setup() {
@@ -453,15 +445,6 @@ export class TransportersShell extends Component {
             driverCatSort: { key: 'name', dir: 1 },
             driverCatDraft: null,
             driverCatMsg: '',
-            vehRows: {},
-            vehOpts: {},
-            vehDraft: null,
-            vehMsg: '',
-            vehQuery: '',
-            vehSize: 10,
-            vehPage: 0,
-            baseCards: [],
-            baseKey: 0,
             expandedGroups: {},
             placeholderLabel: '',
             showUserMenu: false,
@@ -795,43 +778,30 @@ export class TransportersShell extends Component {
         this.state.internalGroupId = internalRef.length ? internalRef[0].res_id : 0;
         const users = await this.orm.searchRead('res.users', [['share', '=', false]], ['name', 'login', 'login_date', 'create_date', 'groups_id'], { order: 'name' });
         this.state.userGroups = tGroups;
-        // Role label for the Group column, as on the live site: the admin shows as Super Administrator,
-        // other users show their first user-type / administration group.
-        const roleGroups = await this.orm.searchRead('res.groups', [['category_id.name', 'in', ['Administration', 'User types']]], ['name'], { order: 'id' });
-        this.state.settingsUsers = users.map((u) => {
-            const isAdmin = u.groups_id.includes(adminId);
-            const role = roleGroups.find((g) => u.groups_id.includes(g.id));
-            return {
-                id: u.id,
-                name: u.name,
-                login: u.login,
-                login_date: u.login_date,
-                create_date: u.create_date,
-                groupIds: u.groups_id,
-                tGroups: tGroups.filter((g) => u.groups_id.includes(g.id)).map((g) => g.name),
-                roleLabel: isAdmin ? 'Super Administrator' : (role ? role.name : ''),
-                isAdmin,
-                groupCount: u.groups_id.length,
-            };
-        });
+        this.state.settingsUsers = users.map((u) => ({
+            id: u.id,
+            name: u.name,
+            login: u.login,
+            login_date: u.login_date,
+            create_date: u.create_date,
+            groupIds: u.groups_id,
+            tGroups: tGroups.filter((g) => u.groups_id.includes(g.id)).map((g) => g.name),
+            isAdmin: u.groups_id.includes(adminId),
+            groupCount: u.groups_id.length,
+        }));
         await this.loadSecurityData();
     }
 
     // Real data behind the Security page: 2FA devices (auth_totp), login log (res.users.log) and the saved policy.
     async loadSecurityData() {
         const since = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19);
-        const [devices, logs, params, failed, sign_ins] = await Promise.all([
+        const [devices, logs, params, failed] = await Promise.all([
             this.orm.searchRead('auth_totp.device', [], ['user_id']),
             this.orm.searchRead('res.users.log', [['create_date', '>=', since]], ['create_uid']),
             this.orm.searchRead('ir.config_parameter', [['key', 'in', Object.values(SEC_PARAM)]], ['key', 'value']),
             this.orm.searchRead('transporters.failed.login', [], ['login', 'reason', 'ip', 'create_date'], { order: 'create_date desc, id desc', limit: 50 }),
-            this.orm.searchRead('transporters.login.log', [], ['user_id', 'ip', 'user_agent', 'create_date'], { order: 'create_date desc, id desc', limit: 500 }),
         ]);
         this.state.securityFailed = failed;
-        // Latest successful sign-in per user (newest first, so the first row for a user wins).
-        const lastSignIn = {};
-        sign_ins.forEach((s) => { if (s.user_id && !lastSignIn[s.user_id[0]]) lastSignIn[s.user_id[0]] = s; });
-        this.state.securityLastSignIn = lastSignIn;
         this.state.custCats = await this.orm.searchRead('res.partner.category', [], ['name', 'create_date'], { order: 'name' });
         this.state.driverCats = await this.orm.searchRead('transporters.driver.category', [], ['name', 'create_date'], { order: 'name' });
         const val = (key, fallback) => {
@@ -863,13 +833,7 @@ export class TransportersShell extends Component {
                 flags.push({ cls: 'high', label: 'No 2FA enrolled' });
                 risk += 40;
             }
-            const sign = (this.state.securityLastSignIn || {})[u.id];
-            return {
-                ...u, has2fa, flags, risk,
-                logins: (stats && stats.logins[u.id]) || 0,
-                lastIp: sign && sign.ip ? sign.ip : '—',
-                lastUa: sign && sign.user_agent ? sign.user_agent.slice(0, 30) + (sign.user_agent.length > 30 ? '...' : '') : '—',
-            };
+            return { ...u, has2fa, flags, risk, logins: (stats && stats.logins[u.id]) || 0 };
         });
         return cards.sort((a, b) => b.risk - a.risk || a.name.localeCompare(b.name));
     }
@@ -1021,11 +985,6 @@ export class TransportersShell extends Component {
     openUserEditFromSecurity(u) {
         this.setSettingsSection('View Users', 'Users & Roles');
         this.editUser(u);
-    }
-
-    // Two-factor enrolment uses Odoo's own user screen (auth_totp), opened in a new tab.
-    enrol2fa(u) {
-        window.open(`/web#model=res.users&id=${u.id}&view_type=form`, '_blank');
     }
 
     // Customer Categories: the core partner tags (res.partner.category) that customers are filtered by.
@@ -1222,7 +1181,7 @@ export class TransportersShell extends Component {
 
     secRoles(u) {
         if (u.isAdmin) return 'Administrator';
-        return u.roleLabel ? u.roleLabel : 'No role';
+        return u.tGroups.length ? u.tGroups[0] : 'No role';
     }
 
     secDate(dt) {
@@ -1257,283 +1216,11 @@ export class TransportersShell extends Component {
     }
 
     setSettingsSection(item, group) {
-        // Products > Categories shares its label with Scheduled Routes > Categories.
-        const section = SECTION_ALIAS[`${group}>${item}`] || item;
-        this.state.settingsSection = section;
+        this.state.settingsSection = item;
         this.state.settingsActiveKey = `${group}>${item}`;
         this.state.settingsEditId = null;
         this.state.settingsSectionError = '';
         this.state.stageDraft = null;
-        this.state.vehDraft = null;
-        this.state.vehMsg = '';
-        this.state.vehPage = 0;
-        if (section === 'Base Locations') this.fetchBases();
-        else if (VEH_SECTIONS[section]) this.fetchVehSection(section);
-    }
-
-    // ── Vehicle sub-modules (Settings > Vehicle) ─────────────────
-    get isVehSection() { return !!VEH_SECTIONS[this.state.settingsSection]; }
-
-    get vehCfg() { return VEH_SECTIONS[this.state.settingsSection] || { fields: [], cols: [], colLabels: [] }; }
-
-    vehOptions(model) { return this.state.vehOpts[model] || []; }
-
-    vehCell(r, c) {
-        const v = r[c];
-        if (Array.isArray(v)) return v[1];
-        if (c === 'create_date') return this.secDate(v);
-        if (v === false || v === undefined || v === null) return '';
-        return v;
-    }
-
-    async fetchVehSection(name) {
-        const cfg = VEH_SECTIONS[name];
-        if (!cfg) return;
-        const rows = await this.orm.searchRead(cfg.model, [], ['id', ...cfg.cols], { order: cfg.order });
-        this.state.vehRows = { ...this.state.vehRows, [name]: rows };
-        for (const f of cfg.fields) {
-            if (f.type !== 'm2o') continue;
-            const opts = await this.orm.searchRead(f.model, [], ['name'], { order: 'id' });
-            this.state.vehOpts = { ...this.state.vehOpts, [f.model]: opts };
-        }
-    }
-
-    get vehFiltered() {
-        const rows = this.state.vehRows[this.state.settingsSection] || [];
-        const q = (this.state.vehQuery || '').trim().toLowerCase();
-        const col = this.vehCfg.cols[0];
-        return rows.filter((r) => !q || String(this.vehCell(r, col)).toLowerCase().includes(q));
-    }
-
-    get vehPageCount() { return Math.max(1, Math.ceil(this.vehFiltered.length / this.state.vehSize)); }
-
-    get vehPageNumbers() { return [...Array(this.vehPageCount).keys()]; }
-
-    get vehPageRows() {
-        const start = this.state.vehPage * this.state.vehSize;
-        return this.vehFiltered.slice(start, start + this.state.vehSize);
-    }
-
-    get vehInfo() {
-        const n = this.vehFiltered.length;
-        if (!n) return 'Showing 0 to 0 of 0 entries';
-        const start = this.state.vehPage * this.state.vehSize + 1;
-        const end = Math.min(n, start + this.state.vehSize - 1);
-        return `Showing ${start} to ${end} of ${n} entries`;
-    }
-
-    setVehQuery(v) { this.state.vehQuery = v; this.state.vehPage = 0; }
-
-    setVehSize(v) { this.state.vehSize = Number(v) || 10; this.state.vehPage = 0; }
-
-    setVehPage(p) { this.state.vehPage = Math.min(Math.max(0, p), this.vehPageCount - 1); }
-
-    openNewVeh() {
-        const values = {};
-        for (const f of this.vehCfg.fields) {
-            if (f.type === 'bool') values[f.key] = false;
-            else if (f.type === 'number') values[f.key] = 0;
-            else if (f.type === 'select') values[f.key] = f.options[0][0];
-            else if (f.type === 'm2o') values[f.key] = false;
-            else values[f.key] = '';
-        }
-        this.state.vehDraft = { id: 0, values };
-        this.state.vehMsg = '';
-    }
-
-    async editVeh(r) {
-        const cfg = this.vehCfg;
-        const [rec] = await this.orm.read(cfg.model, [r.id], cfg.fields.map((f) => f.key));
-        const values = {};
-        for (const f of cfg.fields) {
-            let v = rec[f.key];
-            if (f.type === 'm2o') v = Array.isArray(v) ? v[0] : false;
-            else if (f.type === 'bool') v = !!v;
-            else if (f.type === 'number') v = v || 0;
-            else if (f.type === 'select') v = v || f.options[0][0];
-            else v = v || '';
-            values[f.key] = v;
-        }
-        this.state.vehDraft = { id: r.id, values };
-        this.state.vehMsg = '';
-    }
-
-    setVehVal(key, value) { this.state.vehDraft = { ...this.state.vehDraft, values: { ...this.state.vehDraft.values, [key]: value } }; }
-
-    closeVehDraft() { this.state.vehDraft = null; this.state.vehMsg = ''; }
-
-    async saveVehDraft() {
-        const d = this.state.vehDraft;
-        const cfg = this.vehCfg;
-        const vals = {};
-        for (const f of cfg.fields) {
-            let v = d.values[f.key];
-            if (f.type === 'number') v = Number(v) || 0;
-            if (f.type === 'm2o') v = v || false;
-            if (f.required && !String(v || '').trim()) {
-                this.state.vehMsg = `Enter a ${f.label.toLowerCase()}.`;
-                return;
-            }
-            vals[f.key] = v;
-        }
-        try {
-            if (d.id) await this.orm.write(cfg.model, [d.id], vals);
-            else await this.orm.create(cfg.model, [vals]);
-            await this.fetchVehSection(this.state.settingsSection);
-            this.state.vehDraft = null;
-            this.state.vehMsg = '';
-        } catch (err) {
-            this.state.vehMsg = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
-        }
-    }
-
-    // ── Base Locations: cards with an address lookup and an OpenStreetMap map (as on the live site) ──
-    async fetchBases() {
-        const rows = await this.orm.searchRead('transporters.base.location', [], ['name', 'address', 'latitude', 'longitude'], { order: 'id' });
-        this.state.baseCards = rows.map((r) => ({
-            key: `db-${r.id}`, id: r.id, name: r.name || '', address: r.address || '',
-            latitude: r.latitude || 0, longitude: r.longitude || 0, msg: '',
-        }));
-        // As on the live site: with no bases yet, show one empty "Base name 1" form ready to fill in.
-        if (!this.state.baseCards.length) {
-            this.state.baseCards = [{ key: 'new-0', id: 0, name: '', address: '', latitude: 0, longitude: 0, msg: '' }];
-        }
-        this.afterBaseRender();
-    }
-
-    addBaseCard() {
-        this.state.baseKey = (this.state.baseKey || 0) + 1;
-        const card = { key: `new-${this.state.baseKey}`, id: 0, name: '', address: '', latitude: 0, longitude: 0, msg: '' };
-        this.state.baseCards = [...this.state.baseCards, card];
-        this.afterBaseRender();
-    }
-
-    setBaseField(idx, key, value) {
-        const cards = this.state.baseCards.slice();
-        cards[idx] = { ...cards[idx], [key]: value };
-        this.state.baseCards = cards;
-    }
-
-    setBaseCoords(key, lat, lng) {
-        const idx = this.state.baseCards.findIndex((c) => c.key === key);
-        if (idx < 0) return;
-        const cards = this.state.baseCards.slice();
-        cards[idx] = { ...cards[idx], latitude: lat, longitude: lng, msg: '' };
-        this.state.baseCards = cards;
-    }
-
-    async saveBase(idx) {
-        const c = this.state.baseCards[idx];
-        if (!c.name.trim()) { this.setBaseField(idx, 'msg', 'Enter a base name.'); return; }
-        const vals = { name: c.name.trim(), address: c.address, latitude: c.latitude || 0, longitude: c.longitude || 0 };
-        try {
-            if (c.id) await this.orm.write('transporters.base.location', [c.id], vals);
-            else await this.orm.create('transporters.base.location', [vals]);
-            await this.fetchBases();
-        } catch (err) {
-            this.setBaseField(idx, 'msg', 'Could not save: ' + (err.message || err.data?.message || 'unknown error'));
-        }
-    }
-
-    async deleteBase(idx) {
-        const c = this.state.baseCards[idx];
-        if (!c.id) { this.state.baseCards = this.state.baseCards.filter((_, i) => i !== idx); return; }
-        if (!window.confirm(`Delete "${c.name || 'this base'}"?`)) return;
-        try {
-            await this.orm.unlink('transporters.base.location', [c.id]);
-            await this.fetchBases();
-        } catch (err) {
-            this.setBaseField(idx, 'msg', 'Could not delete: ' + (err.message || err.data?.message || 'unknown error'));
-        }
-    }
-
-    // Address lookup uses OpenStreetMap's Nominatim search (no API key needed).
-    async findBase(idx) {
-        const c = this.state.baseCards[idx];
-        if (!c.address.trim()) { this.setBaseField(idx, 'msg', 'Enter an address to look up.'); return; }
-        try {
-            const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(c.address));
-            const hits = await res.json();
-            if (!hits.length) { this.setBaseField(idx, 'msg', 'Address not found. Try adding a city or postcode.'); return; }
-            this.setBaseCoords(c.key, parseFloat(hits[0].lat), parseFloat(hits[0].lon));
-            this.afterBaseRender();
-        } catch (err) {
-            this.setBaseField(idx, 'msg', 'Address lookup failed: ' + (err.message || 'network error'));
-        }
-    }
-
-    loadLeaflet() {
-        if (window.L) return Promise.resolve(window.L);
-        if (!this._leafletPromise) {
-            this._leafletPromise = new Promise((resolve, reject) => {
-                const css = document.createElement('link');
-                css.rel = 'stylesheet';
-                css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-                document.head.appendChild(css);
-                const js = document.createElement('script');
-                js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-                js.onload = () => resolve(window.L);
-                js.onerror = () => reject(new Error('map library failed to load'));
-                document.head.appendChild(js);
-            });
-        }
-        return this._leafletPromise;
-    }
-
-    afterBaseRender() {
-        // Wait for Owl to draw the cards, then attach a map to each one.
-        setTimeout(() => this.syncBaseMaps(), 150);
-    }
-
-    async syncBaseMaps() {
-        if (this.state.settingsSection !== 'Base Locations') return;
-        let L;
-        try { L = await this.loadLeaflet(); } catch (err) { return; }
-        this._baseMaps = this._baseMaps || {};
-        const cards = this.state.baseCards || [];
-        const liveKeys = new Set(cards.map((c) => c.key));
-        for (const k of Object.keys(this._baseMaps)) {
-            if (!liveKeys.has(k)) { this._baseMaps[k].map.remove(); delete this._baseMaps[k]; }
-        }
-        for (const c of cards) {
-            const el = document.getElementById(`tp-base-map-${c.key}`);
-            if (!el) continue;
-            const hasPoint = !!(c.latitude || c.longitude);
-            const lat = hasPoint ? c.latitude : 51.5074;
-            const lng = hasPoint ? c.longitude : -0.1278;
-            let entry = this._baseMaps[c.key];
-            if (!entry || entry.el !== el) {
-                if (entry) entry.map.remove();
-                const map = L.map(el).setView([lat, lng], hasPoint ? 15 : 10);
-                const streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
-                const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri' });
-                L.control.layers({ Map: streets, Satellite: satellite }, {}, { position: 'topright' }).addTo(map);
-                const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
-                const key = c.key;
-                map.on('click', (e) => this.setBaseCoords(key, e.latlng.lat, e.latlng.lng));
-                marker.on('dragend', (e) => { const p = e.target.getLatLng(); this.setBaseCoords(key, p.lat, p.lng); });
-                entry = { el, map, marker, shown: null };
-                this._baseMaps[c.key] = entry;
-            }
-            if (hasPoint && (!entry.shown || entry.shown[0] !== lat || entry.shown[1] !== lng)) {
-                entry.marker.setLatLng([lat, lng]);
-                entry.map.setView([lat, lng], 15);
-                entry.shown = [lat, lng];
-            }
-            entry.map.invalidateSize();
-        }
-    }
-
-    async deleteVeh(r) {
-        const cfg = this.vehCfg;
-        const label = this.vehCell(r, cfg.cols[0]);
-        if (!window.confirm(`Delete "${label}"?`)) return;
-        try {
-            await this.orm.unlink(cfg.model, [r.id]);
-            await this.fetchVehSection(this.state.settingsSection);
-        } catch (err) {
-            this.state.settingsSectionError = 'Could not delete: ' + (err.message || err.data?.message || 'unknown error');
-        }
     }
 
     dragSettingsStart(model, id, ev) {
@@ -1879,6 +1566,19 @@ export class TransportersShell extends Component {
         if (key === 'report_graphs') return this.fetchReportGraphs();
         if (key === 'report_regional') return this.fetchReportRegional();
         if (key === 'report_traffic') return this.fetchReportTraffic();
+        if (key === 'report_scorecard') return this.fetchReportScorecard();
+        if (key === 'report_coverage') return this.fetchReportCoverage();
+        if (key === 'report_allocation') return this.fetchReportAllocation();
+        if (key === 'report_change_requests') return this.fetchReportChangeRequests();
+        if (key === 'report_audit_trail') return this.fetchReportAuditTrail();
+        if (key === 'report_feedback') return this.fetchReportFeedback();
+        if (key === 'report_emails') return this.fetchReportEmails();
+        if (key === 'report_email_delivery') return this.fetchReportEmailDelivery();
+        if (key === 'report_driver_invoices_not_received') return this.fetchReportDriverInvoicesNotReceived();
+        if (key === 'report_invoice_exports') return this.fetchReportInvoiceExports();
+        if (key === 'report_order_exports') return this.fetchReportOrderExports();
+        if (key === 'report_regional_insights') return this.fetchReportRegionalInsights();
+        if (key === 'report_lead_source') return this.fetchReportLeadSource();
         if (key === 'order_new') {
             if (!this.state.vehiclesRows.length) await this.fetchVehicles();
             if (!this.state.driversRows.length) await this.fetchDrivers();
@@ -1918,7 +1618,7 @@ export class TransportersShell extends Component {
 
     get userName() { return this.user.name || ''; }
     get userInitial() { return (this.user.name || '?').charAt(0).toUpperCase(); }
-    get currencySymbolDisplay() { return this.state.currencySymbol || '₹'; }
+    get currencySymbolDisplay() { return this.state.currencySymbol || '$'; }
 
     goToAppsHome() {
         this.action.doAction("menu");
@@ -2382,6 +2082,645 @@ export class TransportersShell extends Component {
     setTSearch(ev) { this.setTFilter('search', ev.target.value); }
     setTEntries(ev) { this.setTFilter('entries', parseInt(ev.target.value, 10) || 10); }
 
+    // ── Reports > Driver Scorecard. Layout follows the real page; figures stay at zero until quote and allocation data is recorded. ──
+    async fetchReportScorecard() {
+        const drivers = await this.orm.searchRead('transporters.driver', [], ['name'], { limit: 500 });
+        this.state.scDrivers = drivers.map((d) => d.name).filter(Boolean);
+        if (!this.state.scFilter) {
+            const n = new Date();
+            this.state.scFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), preset: 'last30',
+                driver: '', vehicle: '', pickup: '', booked: 'any', priced: 'any', search: '', entries: 10, page: 1 };
+        }
+    }
+    setScFilter(key, val) { this.state.scFilter = { ...this.state.scFilter, [key]: val, ...(key === 'page' ? {} : { page: 1 }) }; }
+    setScSearch(ev) { this.setScFilter('search', ev.target.value); }
+    setScEntries(ev) { this.setScFilter('entries', parseInt(ev.target.value, 10) || 10); }
+    // Multi-select fields (Driver, Vehicle Type): chips show the picks, the list ticks them. Only one list is open at a time.
+    get scMultiFields() {
+        const f = this.state.scFilter;
+        const q = (this.state.scOpen && this.state.scQuery ? this.state.scQuery : '').toLowerCase();
+        const match = (list) => list.filter((x) => !q || String(x).toLowerCase().includes(q));
+        const drivers = this.state.scDrivers || [];
+        const vehicles = this.scVehicleOptions;
+        return [
+            { key: 'driver', label: 'Driver', sel: f.drivers || [], items: match(drivers) },
+            { key: 'vehicle', label: 'Vehicle Type', sel: f.vehicles || [], items: match(vehicles) },
+        ];
+    }
+    toggleScMulti(key) {
+        this.state.scQuery = '';
+        this.state.scOpen = this.state.scOpen === key ? null : key;
+    }
+    closeScMulti() { if (this.state.scOpen) this.state.scOpen = null; }
+    setScQuery(ev) { this.state.scQuery = ev.target.value; }
+    scToggleItem(key, item) {
+        const field = key === 'driver' ? 'drivers' : 'vehicles';
+        const cur = this.state.scFilter[field] || [];
+        this.setScFilter(field, cur.includes(item) ? cur.filter((x) => x !== item) : [...cur, item]);
+    }
+    scClearField(key) { this.setScFilter(key === 'driver' ? 'drivers' : 'vehicles', []); }
+
+    // ── Reports > Driver Coverage. Layout follows the real page; areas and drivers fill in once locations and allocations are recorded. ──
+    fetchReportCoverage() {
+        if (!this.state.cvFilter) {
+            const n = new Date();
+            this.state.cvFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 89)), to: this.isoDay(n),
+                vehicles: [], thin: '2', cred: 'alloc', entries: 10, search: '', page: 1 };
+            this.state.cvOpen = null;
+            this.state.cvQuery = '';
+        }
+    }
+    setCvFilter(key, val) { this.state.cvFilter = { ...this.state.cvFilter, [key]: val, ...(key === 'page' ? {} : { page: 1 }) }; }
+    setCvSearch(ev) { this.setCvFilter('search', ev.target.value); }
+    setCvEntries(ev) { this.setCvFilter('entries', parseInt(ev.target.value, 10) || 10); }
+    get cvRangeText() {
+        const f = this.state.cvFilter || {};
+        const fmt = (s) => {
+            const [y, m, d] = String(s || '').split('-').map(Number);
+            return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        };
+        return `${fmt(f.from)} — ${fmt(f.to)}`;
+    }
+    get cvVehicleItems() {
+        const q = (this.state.cvOpen === 'vehicle' && this.state.cvQuery ? this.state.cvQuery : '').toLowerCase();
+        return this.scVehicleOptions.filter((x) => !q || x.toLowerCase().includes(q));
+    }
+    toggleCvVehicle() {
+        this.state.cvPicker = null;
+        this.state.cvQuery = '';
+        this.state.cvOpen = this.state.cvOpen === 'vehicle' ? null : 'vehicle';
+    }
+    closeCvMulti() { if (this.state.cvOpen) this.state.cvOpen = null; }
+    setCvQuery(ev) { this.state.cvQuery = ev.target.value; }
+    cvToggleVehicle(item) {
+        const cur = this.state.cvFilter.vehicles || [];
+        this.setCvFilter('vehicles', cur.includes(item) ? cur.filter((x) => x !== item) : [...cur, item]);
+    }
+    cvClearVehicles() { this.setCvFilter('vehicles', []); }
+    // No area or driver data exists yet, so every figure is zero. Replace these with real aggregates later.
+    get cvTotals() { return { holes: 0, thin: 0, cells: 0, types: this.cvTypes.length, available: 0 }; }
+    // Vehicle types shown as matrix columns: the selected ones in list order, or all of them when none is selected.
+    get cvTypes() {
+        const sel = (this.state.cvFilter && this.state.cvFilter.vehicles) || [];
+        const all = this.scVehicleOptions;
+        return sel.length ? all.filter((v) => sel.includes(v)) : all;
+    }
+    get scVehicleOptions() { return ['Saloon car', 'Executive car', 'MPV / People carrier', 'Minibus', 'Coach']; }
+    get scRangeText() {
+        const f = this.state.scFilter || {};
+        const fmt = (s) => {
+            const [y, m, d] = String(s || '').split('-').map(Number);
+            return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        };
+        return `${fmt(f.from)} — ${fmt(f.to)}`;
+    }
+    // No driver rows exist yet, so every figure is zero. Replace these with real aggregates when quotes and allocations are recorded.
+    get scTotals() {
+        return { drivers: 0, allocations: 0, spend: 0, avgAlloc: 0, confirm: 0, cancel: 0, changeReq: 0, quotes: 0, replied: 0, replyRate: 0, winRate: 0, wins: 0 };
+    }
+    get scPickerText() {
+        const p = this.state.scPicker;
+        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
+        return { start: f(p && p.start), end: f(p && p.end) };
+    }
+    get scCalendars() { return this.buildCalendars(this.state.scPicker); }
+    toggleSCPicker() {
+        if (this.state.scPicker) { this.state.scPicker = null; return; }
+        const f = this.state.scFilter;
+        const start = this.rParse(f.from);
+        const end = this.rParse(f.to);
+        this.state.scPicker = { start, end, preset: f.preset || 'custom', pick: 'start', view: new Date(end.getFullYear(), end.getMonth(), 1) };
+    }
+    closeSCPicker() { this.state.scPicker = null; }
+    applySCPicker() {
+        const p = this.state.scPicker;
+        if (!p) return;
+        this.state.scFilter = { ...this.state.scFilter, from: this.ymd(p.start), to: this.ymd(p.end), preset: p.preset, page: 1 };
+        this.state.scPicker = null;
+    }
+    pickSCPreset(key) {
+        const p = this.state.scPicker;
+        if (!p) return;
+        if (key === 'custom') { p.preset = 'custom'; return; }
+        const r = this.tPresetDates(key);
+        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
+        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
+    }
+    pickSCDay(d) {
+        const p = this.state.scPicker;
+        if (!p) return;
+        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
+        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
+        else { p.end = d; p.pick = 'start'; }
+        p.preset = 'custom';
+    }
+    shiftSCView(n) {
+        const p = this.state.scPicker;
+        if (!p) return;
+        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
+    }
+
+    // ── Driver Coverage date range: same picker as Scorecard, applied to cvFilter ──
+    get cvPickerText() {
+        const p = this.state.cvPicker;
+        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
+        return { start: f(p && p.start), end: f(p && p.end) };
+    }
+    get cvCalendars() { return this.buildCalendars(this.state.cvPicker); }
+    toggleCvPicker() {
+        if (this.state.cvPicker) { this.state.cvPicker = null; return; }
+        this.state.cvOpen = null;
+        const f = this.state.cvFilter;
+        const start = this.rParse(f.from);
+        const end = this.rParse(f.to);
+        this.state.cvPicker = { start, end, preset: f.preset || 'custom', pick: 'start', view: new Date(end.getFullYear(), end.getMonth(), 1) };
+    }
+    closeCvPicker() { this.state.cvPicker = null; }
+    applyCvPicker() {
+        const p = this.state.cvPicker;
+        if (!p) return;
+        this.state.cvFilter = { ...this.state.cvFilter, from: this.ymd(p.start), to: this.ymd(p.end), preset: p.preset, page: 1 };
+        this.state.cvPicker = null;
+    }
+    pickCvPreset(key) {
+        const p = this.state.cvPicker;
+        if (!p) return;
+        if (key === 'custom') { p.preset = 'custom'; return; }
+        const r = this.tPresetDates(key);
+        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
+        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
+    }
+    pickCvDay(d) {
+        const p = this.state.cvPicker;
+        if (!p) return;
+        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
+        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
+        else { p.end = d; p.pick = 'start'; }
+        p.preset = 'custom';
+    }
+    shiftCvView(n) {
+        const p = this.state.cvPicker;
+        if (!p) return;
+        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
+    }
+
+    // ── Reports > Driver Allocation. Layout follows the real page; rows fill in once allocations are recorded. ──
+    fetchReportAllocation() {
+        if (!this.state.alFilter) {
+            const n = new Date();
+            this.state.alFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), preset: 'last30',
+                dateType: 'allocation', confirmed: 'all', vehicles: [], statuses: [], entries: 10, search: '', page: 1 };
+            this.state.alOpen = null;
+            this.state.alQuery = '';
+            this.state.alPicker = null;
+        }
+    }
+    get alStatusOptions() { return ['Reserved', 'Confirmed', 'Completed', 'Cancelled']; }
+
+    // ── Reports > Change Requests. Layout follows the real page; rows fill in once change requests are recorded. ──
+    fetchReportChangeRequests() {
+        if (!this.state.crFilter) {
+            this.state.crFilter = { startDate: '', endDate: '', status: 'all', staff: 'all', entries: 10, search: '' };
+        }
+    }
+    setCrFilter(key, val) { this.state.crFilter = { ...this.state.crFilter, [key]: val }; }
+    setCrSearch(ev) { this.setCrFilter('search', ev.target.value); }
+    setCrEntries(ev) { this.setCrFilter('entries', parseInt(ev.target.value, 10) || 10); }
+    // ── Reports > Audit Log (page title "Audit Trail" on the real site). Layout follows the real page; rows come from the audit records. ──
+    fetchReportAuditTrail() {
+        if (!this.state.atFilter) this.state.atFilter = { action: 'all', refType: 'all', staff: 'all', entries: 10, search: '' };
+    }
+    setAtFilter(key, val) { this.state.atFilter = { ...this.state.atFilter, [key]: val }; }
+    setAtSearch(ev) { this.setAtFilter('search', ev.target.value); }
+    setAtEntries(ev) { this.setAtFilter('entries', parseInt(ev.target.value, 10) || 10); }
+    get atActionOptions() { return ['CUSTOMER.UPDATE', 'ORDER.CREATE', 'ORDER.UPDATE', 'ROLE.CREATE', 'USER.CREATE', 'USER.LOGIN', 'USER.UPDATE']; }
+    // ── Reports > Feedback. Layout follows the real page; rows fill in once customer feedback is recorded. ──
+    fetchReportFeedback() {
+        if (!this.state.fbFilter) this.state.fbFilter = { status: 'all', rating: 'all', entries: 10, search: '' };
+    }
+    setFbFilter(key, val) { this.state.fbFilter = { ...this.state.fbFilter, [key]: val }; }
+    setFbSearch(ev) { this.setFbFilter('search', ev.target.value); }
+    setFbEntries(ev) { this.setFbFilter('entries', parseInt(ev.target.value, 10) || 10); }
+    // ── Reports > Emails (the real page has no title; one box with toolbar, table and footer). ──
+    fetchReportEmails() {
+        if (!this.state.emFilter) this.state.emFilter = { entries: 10, search: '' };
+    }
+    setEmFilter(key, val) { this.state.emFilter = { ...this.state.emFilter, [key]: val }; }
+    setEmSearch(ev) { this.setEmFilter('search', ev.target.value); }
+    setEmEntries(ev) { this.setEmFilter('entries', parseInt(ev.target.value, 10) || 10); }
+    // ── Reports > Email Delivery. Same layout as the live page; counts stay at 0 until SendGrid events are switched on. ──
+    fetchReportEmailDelivery() {
+        if (!this.state.dpFilter) this.state.dpFilter = { from: '2026-11-10', to: '2026-12-09', source: 'events' };
+        if (this.state.dpHover === undefined) this.state.dpHover = null;
+    }
+    get dpSeries() {
+        return [
+            ['Requests', '#0ea5e9'], ['Delivered', '#10b981'], ['Unique opens', '#f59e0b'],
+            ['Bounces', '#f43f5e'], ['Blocks', '#8b5cf6'], ['Deferred', '#0ea5e9'],
+            ['Spam reports', '#10b981'], ['Drops', '#f59e0b'], ['Clicks', '#f43f5e'],
+        ].map(([label, color]) => ({ label, color }));
+    }
+    dpHoverAt(ev) {
+        // Map the pointer's x position onto the nearest day in the chart.
+        const r = ev.currentTarget.getBoundingClientRect();
+        const frac = (ev.clientX - r.left) / r.width;
+        const n = this.dpDays.length;
+        const idx = Math.round(((frac * 720 - 40) / 640) * (n - 1));
+        this.state.dpHover = Math.max(0, Math.min(n - 1, idx));
+    }
+    dpLeave() { this.state.dpHover = null; }
+    get dpHoverInfo() {
+        const i = this.state.dpHover;
+        const p = i === null || i === undefined ? null : this.dpChartPoints[i];
+        if (!p) return null;
+        const pct = (p.x / 720) * 100;
+        const flip = p.x > 400;
+        return {
+            day: p.day,
+            pct,
+            tipStyle: `left:${pct}%;transform:translateX(${flip ? 'calc(-100% - 12px)' : '12px'});`,
+            pillStyle: `left:${pct}%;`,
+            lineStyle: `left:${pct}%;`,
+            rows: this.dpSeries.map((s) => ({ ...s, value: 0 })),
+        };
+    }
+    setDpFilter(key, val) { this.state.dpFilter = { ...this.state.dpFilter, [key]: val }; }
+    get dpKpis() {
+        return [
+            ['Requests', 'dp-kpi-a'], ['Delivered', 'dp-kpi-a'], ['Unique opens', 'dp-kpi-a'], ['Clicks', 'dp-kpi-a'], ['Bounces', 'dp-kpi-a'],
+            ['Blocks', 'dp-kpi-b'], ['Deferred', 'dp-kpi-b'], ['Spam reports', 'dp-kpi-b'], ['Drops', 'dp-kpi-b'],
+        ].map(([label, cls]) => ({ label, cls }));
+    }
+    get dpDays() {
+        const out = [];
+        const d = new Date(this.state.dpFilter.from + 'T00:00:00');
+        const end = new Date(this.state.dpFilter.to + 'T00:00:00');
+        while (d <= end && out.length < 62) { out.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 1); }
+        return out;
+    }
+    get dpChartPoints() {
+        const days = this.dpDays;
+        const n = Math.max(days.length - 1, 1);
+        return days.map((day, i) => ({ day, x: 40 + (i * 640) / n, y: 250 }));
+    }
+    get dpYTicks() {
+        // 11 gridlines from 0 to 2 (step 0.2), labelled as whole numbers like the live chart.
+        return Array.from({ length: 11 }, (_, i) => {
+            const v = i * 0.2;
+            return { i, y: 250 - (v / 2) * 230, label: Math.round(v) };
+        });
+    }
+    // ── Reports > Invoice Exports: form layout as on the live page (static controls). ──
+    fetchReportInvoiceExports() {
+        if (!this.state.invExpFilter) {
+            const now = new Date();
+            this.state.invExpFilter = {
+                period: 'today', dateType: '', tagsType: '', tagText: '', tags: [],
+                statuses: ['unpaid', 'part', 'paid', 'cancelled'],
+                start: ieFmtDate(now, '00:00'), end: ieFmtDate(now, '23:59'),
+                save: false, reportName: '', collapsed: {}, expanded: '',
+                calFor: '', calY: now.getFullYear(), calM: now.getMonth(),
+            };
+        }
+    }
+    ieSet(patch) { Object.assign(this.ieState(), patch); }
+    ieToggleBox(key) {
+        const c = { ...this.ieState().collapsed };
+        c[key] = !c[key];
+        this.ieSet({ collapsed: c });
+    }
+    ieIsCollapsed(key) { return !!this.ieState().collapsed[key]; }
+    ieExpandBox(key) { this.ieSet({ expanded: this.ieState().expanded === key ? '' : key }); }
+    ieBoxCls(key) { return this.ieState().expanded === key ? 'tp_ie_expanded' : ''; }
+    ieToggleStatus(key, ev) {
+        const cur = this.ieState().statuses;
+        this.ieSet({ statuses: ev.target.checked ? [...cur, key] : cur.filter(k => k !== key) });
+    }
+    ieOpenCal(which) {
+        const f = this.ieState();
+        const p = ieParseDate(f[which]) || { y: new Date().getFullYear(), m: new Date().getMonth() };
+        this.ieSet({ calFor: which, calY: p.y, calM: p.m });
+    }
+    ieCloseCal() { this.ieSet({ calFor: '' }); }
+    ieShiftCal(n) {
+        const f = this.ieState();
+        const d = new Date(f.calY, f.calM + n, 1);
+        this.ieSet({ calY: d.getFullYear(), calM: d.getMonth() });
+    }
+    get ieCalTitle() {
+        const f = this.ieState();
+        return IE_MONTHS_LONG[f.calM] + ' ' + f.calY;
+    }
+    get ieCalCells() {
+        const f = this.ieState();
+        const first = new Date(f.calY, f.calM, 1);
+        const startDow = first.getDay();
+        const sel = f.calFor ? ieParseDate(f[f.calFor]) : null;
+        const cells = [];
+        for (let i = 0; i < 42; i++) {
+            const d = new Date(f.calY, f.calM, 1 - startDow + i);
+            cells.push({
+                key: i,
+                day: d.getDate(),
+                out: d.getMonth() !== f.calM,
+                on: !!sel && sel.y === d.getFullYear() && sel.m === d.getMonth() && sel.d === d.getDate(),
+                y: d.getFullYear(), m: d.getMonth(), d: d.getDate(),
+            });
+        }
+        return cells;
+    }
+    iePickDay(c) {
+        const f = this.ieState();
+        const which = f.calFor;
+        const d = new Date(c.y, c.m, c.d);
+        this.ieSet({ [which]: ieFmtDate(d, which === 'start' ? '00:00' : '23:59'), calFor: '' });
+    }
+    ieTagKey(ev) {
+        if (ev.key !== 'Enter' && ev.key !== ',') return;
+        ev.preventDefault();
+        const t = (this.ieState().tagText || '').trim();
+        if (!t) return;
+        this.ieSet({ tags: [...this.ieState().tags, t], tagText: '' });
+    }
+    ieRemoveTag(tag) {
+        this.ieSet({ tags: this.ieState().tags.filter(t => t !== tag) });
+    }
+    fetchReportOrderExports() {
+        if (!this.state.invOrdFilter) {
+            const now = new Date();
+            this.state.invOrdFilter = {
+                period: 'today', dateType: 'order_priced_date',
+                start: ieFmtDate(now, '00:00'), end: ieFmtDate(now, '23:59'),
+                statuses: ['unopened', 'quote', 'reserved', 'confirmed', 'completed', 'cancelled'],
+                tagsType: 'any', tags: [], tagText: '',
+                vehicles: [], staffs: [], merge: false, suggested: false,
+                save: false, reportName: '', colsOpen: false,
+                cols: Object.fromEntries(IE_ORDER_COLS.map(c => [c[0], true])),
+                collapsed: {}, expanded: '', calFor: '', calY: now.getFullYear(), calM: now.getMonth(),
+            };
+        }
+    }
+    ieState() { return this.state.activePage === 'report_order_exports' ? this.state.invOrdFilter : this.state.invExpFilter; }
+    ordToggleList(key, val, ev) {
+        const cur = this.state.invOrdFilter[key];
+        this.ieSetOrd({ [key]: ev.target.checked ? [...cur, val] : cur.filter(v => v !== val) });
+    }
+    ordToggleCol(val, ev) {
+        this.ieSetOrd({ cols: { ...this.state.invOrdFilter.cols, [val]: ev.target.checked } });
+    }
+    ordSetAllCols(on) {
+        this.ieSetOrd({ cols: Object.fromEntries(IE_ORDER_COLS.map(c => [c[0], on])) });
+    }
+    ordColsOn() { return Object.values(this.state.invOrdFilter.cols).filter(Boolean).length; }
+    get ordColList() { return IE_ORDER_COLS; }
+    ieSetOrd(patch) { Object.assign(this.state.invOrdFilter, patch); }
+    // ── Reports > Driver Invoices Not Received (same tile and table style as AR Aging). ──
+    fetchReportDriverInvoicesNotReceived() {
+        if (!this.state.dinrFilter || this.state.dinrFilter.preset === undefined) {
+            this.state.dinrFilter = { period: 'all', driver: 'all', entries: 10, search: '', preset: 'allToday', from: '', to: this.isoDay(new Date()), open: false, custom: false, calStart: '', pick: false, saved: null };
+        }
+    }
+    setDinrFilter(key, val) { this.state.dinrFilter = { ...this.state.dinrFilter, [key]: val }; }
+    setDinrSearch(ev) { this.setDinrFilter('search', ev.target.value); }
+    setDinrEntries(ev) { this.setDinrFilter('entries', parseInt(ev.target.value, 10) || 10); }
+    // Job Date picker: same look and behaviour as the Margin & Profitability date range.
+    get dinrPresets() {
+        return [["allToday","All Up To Today"],["last30","Last 30 Days"],["thisMonth","This Month"],["lastMonth","Last Month"],["lastQuarter","Last Quarter"],["thisYear","This Year"],["lastYear","Last Year"],["upcoming","Upcoming Jobs"],["custom","Custom Range"]].map(([key, label]) => ({ key, label }));
+    }
+    get dinrRangeText() {
+        const f = this.state.dinrFilter;
+        const fmt = (s) => (s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+        if (f.preset === 'allToday') return 'All up to ' + fmt(this.isoDay(new Date()));
+        if (f.preset === 'upcoming') return 'Upcoming from ' + fmt(f.from);
+        return fmt(f.from) + ' — ' + fmt(f.to);
+    }
+    get dinrFromDmy() { return this.dmy(this.state.dinrFilter.from); }
+    get dinrToDmy() { return this.dmy(this.state.dinrFilter.to); }
+    setDinrRange(patch) { this.state.dinrFilter = { ...this.state.dinrFilter, ...patch }; }
+    setDinrPreset(key) {
+        const now = new Date();
+        const y = now.getFullYear(), m = now.getMonth(), day = now.getDate();
+        const d = (yy, mm, dd) => new Date(yy, mm, dd);
+        const iso = (x) => this.isoDay(x);
+        const today = d(y, m, day);
+        const q = Math.floor(m / 3) * 3;
+        let from = today, to = today;
+        if (key === 'allToday') { from = null; to = today; }
+        if (key === 'last30') from = d(y, m, day - 29);
+        if (key === 'thisMonth') from = d(y, m, 1);
+        if (key === 'lastMonth') { from = d(y, m - 1, 1); to = d(y, m, 0); }
+        if (key === 'lastQuarter') { from = d(y, q - 3, 1); to = d(y, q, 0); }
+        if (key === 'thisYear') { from = d(y, 0, 1); to = d(y, 11, 31); }
+        if (key === 'lastYear') { from = d(y - 1, 0, 1); to = d(y - 1, 11, 31); }
+        if (key === 'upcoming') { from = today; to = null; }
+        if (key === 'custom') {
+            this.setDinrRange({ preset: 'custom', custom: true, calStart: this.state.dinrFilter.from || iso(today) });
+            return;
+        }
+        this.setDinrRange({ preset: key, custom: false, from: from ? iso(from) : '', to: to ? iso(to) : '', pick: false });
+    }
+    get dinrCalMonths() {
+        const f = this.state.dinrFilter;
+        const from = f.from || '';
+        const to = f.to || '';
+        const base = f.calStart ? new Date(f.calStart + 'T00:00:00') : new Date();
+        const first = new Date(base.getFullYear(), base.getMonth(), 1);
+        const make = (mf) => {
+            const title = mf.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+            const lead = mf.getDay();
+            const cells = [];
+            for (let i = 0; i < 42; i++) {
+                const dt = new Date(mf.getFullYear(), mf.getMonth(), 1 - lead + i);
+                const iso = this.isoDay(dt);
+                cells.push({ day: dt.getDate(), iso, inMonth: dt.getMonth() === mf.getMonth(), sel: iso === from || iso === to, inRange: !!from && !!to && iso >= from && iso <= to });
+            }
+            const weeks = [];
+            for (let w = 0; w < 6; w++) weeks.push(cells.slice(w * 7, w * 7 + 7));
+            return { title, weeks };
+        };
+        return [make(first), make(new Date(first.getFullYear(), first.getMonth() + 1, 1))];
+    }
+    shiftDinrCal(n) {
+        const f = this.state.dinrFilter;
+        const base = f.calStart ? new Date(f.calStart + 'T00:00:00') : new Date();
+        this.setDinrRange({ calStart: this.isoDay(new Date(base.getFullYear(), base.getMonth() + n, 1)) });
+    }
+    pickDinrDay(iso) {
+        const f = this.state.dinrFilter;
+        if (!f.pick) {
+            this.setDinrRange({ from: iso, to: iso, pick: true, preset: 'custom' });
+        } else {
+            let a = f.from, b = iso;
+            if (b < a) { const t = a; a = b; b = t; }
+            this.setDinrRange({ from: a, to: b, pick: false, preset: 'custom' });
+        }
+    }
+    toggleDinrRange() {
+        const f = this.state.dinrFilter;
+        if (!f.open) this.setDinrRange({ open: true, saved: { preset: f.preset, from: f.from, to: f.to, custom: f.custom } });
+        else this.setDinrRange({ open: false });
+    }
+    applyDinrRange() { this.setDinrRange({ open: false, pick: false }); }
+    cancelDinrRange() {
+        const s = this.state.dinrFilter.saved;
+        if (s) this.setDinrRange({ open: false, pick: false, preset: s.preset, from: s.from, to: s.to, custom: s.custom });
+        else this.setDinrRange({ open: false, pick: false });
+    }
+    get dinrTiles() {
+        return [
+            { label: 'Not Yet Invoiced', value: '₹0', sub: 'of ₹0 agreed · ₹0 invoiced', cls: 'tp_dinr_v_orange', icon: 'money' },
+            { label: 'Drivers To Chase', value: '0', sub: 'with at least one job waiting', cls: 'tp_dinr_v_dark', icon: 'group' },
+            { label: 'Jobs Waiting', value: '0', sub: '0 part invoiced', cls: 'tp_dinr_v_dark', icon: 'card' },
+            { label: 'Oldest Job Waiting', value: '—', sub: '—', cls: 'tp_dinr_v_dark', icon: 'clock' },
+        ];
+    }
+    get dpPolyline() { return this.dpChartPoints.map(p => p.x + ',' + p.y).join(' '); }
+    // Single-date calendar for the Start / End date fields (opens on click, closes on pick or outside click).
+    get crViewMonth() { return (this.state.crFilter && this.state.crFilter.viewMonth) || this.isoDay(new Date()).slice(0, 7); }
+    get crView() { return (this.state.crFilter && this.state.crFilter.calView) || 'days'; }
+    get crTitle() {
+        const [y, m] = this.crViewMonth.split('-').map(Number);
+        if (this.crView === 'days') return new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
+        if (this.crView === 'months') return String(y);
+        const s = Math.floor(y / 10) * 10;
+        return `${s}-${s + 9}`;
+    }
+    get crMonthCells() {
+        const [y, m] = this.crViewMonth.split('-').map(Number);
+        return Array.from({ length: 12 }, (_, i) => ({ m: i, label: new Date(y, i, 1).toLocaleString('en-US', { month: 'short' }), cur: i === m - 1 }));
+    }
+    get crYearCells() {
+        const [y] = this.crViewMonth.split('-').map(Number);
+        const s = Math.floor(y / 10) * 10;
+        return Array.from({ length: 12 }, (_, i) => ({ y: s - 1 + i, other: i === 0 || i === 11, cur: s - 1 + i === y }));
+    }
+    setCrCal(view) { this.state.crFilter = { ...this.state.crFilter, calView: view }; }
+    crTitleClick() {
+        if (this.crView === 'days') this.setCrCal('months');
+        else if (this.crView === 'months') this.setCrCal('years');
+    }
+    crShift(delta) {
+        const [y, m] = this.crViewMonth.split('-').map(Number);
+        const v = this.crView;
+        const ny = v === 'days' ? y : (v === 'months' ? y + delta : y + delta * 10);
+        const nm = v === 'days' ? m + delta : m;
+        this.state.crFilter = { ...this.state.crFilter, viewMonth: this.isoDay(new Date(ny, nm - 1, 1)).slice(0, 7) };
+    }
+    pickCrMonth(i) {
+        const [y] = this.crViewMonth.split('-').map(Number);
+        this.state.crFilter = { ...this.state.crFilter, viewMonth: `${y}-${String(i + 1).padStart(2, '0')}`, calView: 'days' };
+    }
+    pickCrYear(yr) {
+        const [, m] = this.crViewMonth.split('-').map(Number);
+        this.state.crFilter = { ...this.state.crFilter, viewMonth: `${yr}-${String(m).padStart(2, '0')}`, calView: 'months' };
+    }
+    get crWeeks() {
+        const cf = this.state.crFilter || {};
+        const [y, m] = this.crViewMonth.split('-').map(Number);
+        const first = new Date(y, m - 1, 1);
+        const start = new Date(y, m - 1, 1 - first.getDay());
+        const curKey = cf.openDate === 'end' ? cf.endDate : cf.startDate;
+        const todayIso = this.isoDay(new Date());
+        const weeks = [];
+        for (let w = 0; w < 6; w++) {
+            const wk = [];
+            for (let d = 0; d < 7; d++) {
+                const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d);
+                const iso = this.isoDay(dt);
+                wk.push({ d: dt.getDate(), iso, other: dt.getMonth() !== m - 1, sel: !!curKey && iso === curKey, today: iso === todayIso });
+            }
+            weeks.push(wk);
+        }
+        return weeks;
+    }
+    toggleCrDate(which) {
+        const cf = this.state.crFilter;
+        const open = cf.openDate === which ? null : which;
+        const base = (which === 'end' ? cf.endDate : cf.startDate) || this.isoDay(new Date());
+        this.state.crFilter = { ...cf, openDate: open, viewMonth: base.slice(0, 7), calView: 'days' };
+    }
+    pickCrDay(iso) {
+        const cf = this.state.crFilter;
+        const key = cf.openDate === 'end' ? 'endDate' : 'startDate';
+        this.state.crFilter = { ...cf, [key]: iso, openDate: null };
+    }
+    closeCrDate() {
+        if (this.state.crFilter && this.state.crFilter.openDate) this.state.crFilter = { ...this.state.crFilter, openDate: null };
+    }
+    get alStatusOptions() { return ['Reserved', 'Confirmed', 'Completed', 'Cancelled']; }
+    setAlFilter(key, val) { this.state.alFilter = { ...this.state.alFilter, [key]: val, ...(key === 'page' ? {} : { page: 1 }) }; }
+    setAlSearch(ev) { this.setAlFilter('search', ev.target.value); }
+    setAlEntries(ev) { this.setAlFilter('entries', parseInt(ev.target.value, 10) || 10); }
+    get alRangeText() {
+        const f = this.state.alFilter || {};
+        const fmt = (s) => {
+            const [y, m, d] = String(s || '').split('-').map(Number);
+            return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        };
+        return `${fmt(f.from)} — ${fmt(f.to)}`;
+    }
+    // No allocation data exists yet, so every figure is zero. Replace these with real aggregates when allocations are recorded.
+    get alTotals() { return { allocs: 0, topSuppliers: 0, revenue: 0, pay: 0, margin: 0, marginPct: 0, confirmed: 0, total: 0, confirmPct: 0 }; }
+    alMultiItems(key) {
+        const q = (this.state.alOpen === key && this.state.alQuery ? this.state.alQuery : '').toLowerCase();
+        const all = key === 'vehicles' ? this.scVehicleOptions : this.alStatusOptions;
+        return all.filter((x) => !q || x.toLowerCase().includes(q));
+    }
+    toggleAlMulti(key) {
+        this.state.alPicker = null;
+        this.state.alQuery = '';
+        this.state.alOpen = this.state.alOpen === key ? null : key;
+    }
+    closeAlMulti() { if (this.state.alOpen) this.state.alOpen = null; }
+    setAlQuery(ev) { this.state.alQuery = ev.target.value; }
+    alToggle(key, item) {
+        const cur = this.state.alFilter[key] || [];
+        this.setAlFilter(key, cur.includes(item) ? cur.filter((x) => x !== item) : [...cur, item]);
+    }
+    alClear(key) { this.setAlFilter(key, []); }
+    get alPickerText() {
+        const p = this.state.alPicker;
+        const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
+        return { start: f(p && p.start), end: f(p && p.end) };
+    }
+    get alCalendars() { return this.buildCalendars(this.state.alPicker); }
+    toggleAlPicker() {
+        if (this.state.alPicker) { this.state.alPicker = null; return; }
+        this.state.alOpen = null;
+        const f = this.state.alFilter;
+        const start = this.rParse(f.from);
+        const end = this.rParse(f.to);
+        this.state.alPicker = { start, end, preset: f.preset || 'custom', pick: 'start', view: new Date(end.getFullYear(), end.getMonth(), 1) };
+    }
+    closeAlPicker() { this.state.alPicker = null; }
+    applyAlPicker() {
+        const p = this.state.alPicker;
+        if (!p) return;
+        this.state.alFilter = { ...this.state.alFilter, from: this.ymd(p.start), to: this.ymd(p.end), preset: p.preset, page: 1 };
+        this.state.alPicker = null;
+    }
+    pickAlPreset(key) {
+        const p = this.state.alPicker;
+        if (!p) return;
+        if (key === 'custom') { p.preset = 'custom'; return; }
+        const r = this.tPresetDates(key);
+        p.start = r.start; p.end = r.end; p.preset = key; p.pick = 'start';
+        p.view = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
+    }
+    pickAlDay(d) {
+        const p = this.state.alPicker;
+        if (!p) return;
+        if (p.pick === 'start') { p.start = d; p.end = d; p.pick = 'end'; }
+        else if (d < p.start) { p.end = p.start; p.start = d; p.pick = 'start'; }
+        else { p.end = d; p.pick = 'start'; }
+        p.preset = 'custom';
+    }
+    shiftAlView(n) {
+        const p = this.state.alPicker;
+        if (!p) return;
+        p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
+    }
+
     tSourceLabel(key) {
         const labels = { website: 'Website', email: 'Email', phone: 'Phone', walk_in: 'Walk-in', live_chat: 'Live chat',
             ai_chatbot: 'AI chatbot', hire_a_bus: 'Hire A Bus', other: 'Other', referral: 'Referral', repeat_customer: 'Repeat Customer' };
@@ -2642,7 +2981,7 @@ export class TransportersShell extends Component {
         const x0 = 56, x1 = 590, y0 = 20, y1 = 500;
         const Y = (v) => y1 - (v / yMax) * (y1 - y0);
         // 11 ticks with rounded labels, as on the reference.
-        const ticks = Array.from({ length: 11 }, (_, i) => ({ label: '₹' + Math.round((yMax * i) / 10), y: Y((yMax * i) / 10) }));
+        const ticks = Array.from({ length: 11 }, (_, i) => ({ label: '$' + Math.round((yMax * i) / 10), y: Y((yMax * i) / 10) }));
         const group = rows.length ? (x1 - x0) / rows.length : 0;
         const bw = group * 0.22;
         const bars = [];
@@ -2674,7 +3013,7 @@ export class TransportersShell extends Component {
         const Y = (v) => y1 - (Math.max(0, Math.min(top, v)) / top) * (y1 - y0);
         const steps = Array.from({ length: 11 }, (_, i) => (top * i) / 10);
         const gmTicks = steps.map((v) => ({ label: Math.round(v) + '%', y: Y(v) }));
-        const revTicks = steps.map((v) => ({ label: '₹' + Math.round(v), y: Y(v) }));
+        const revTicks = steps.map((v) => ({ label: '$' + Math.round(v), y: Y(v) }));
         const group = (x1 - x0) / months.length;
         const dots = [];
         const groups = [];
@@ -2876,7 +3215,7 @@ export class TransportersShell extends Component {
         const YR = (v) => y1 - (v / topRev) * (y1 - y0);
         const YO = (v) => y1 - (v / topOrd) * (y1 - y0);
         const steps = (top) => Array.from({ length: 11 }, (_, i) => (top * i) / 10);
-        const leftTicks = steps(topRev).map((v) => ({ label: '₹' + Math.round(v), y: YR(v) }));
+        const leftTicks = steps(topRev).map((v) => ({ label: '$' + Math.round(v), y: YR(v) }));
         const rightTicks = steps(topOrd).map((v) => ({ label: String(Math.round(v * 10) / 10), y: YO(v) }));
         const group = (x1 - x0) / months.length;
         const dots = [];
@@ -2899,7 +3238,7 @@ export class TransportersShell extends Component {
         const topRev = Math.max(2, Math.ceil(rawRev));
         const X = (v) => x0 + (v / maxOrd) * (x1 - x0);
         const Y = (v) => y1 - (v / topRev) * (y1 - y0);
-        const yTicks = Array.from({ length: 11 }, (_, i) => ({ label: '₹' + Math.round((topRev * i) / 10), y: Y((topRev * i) / 10) }));
+        const yTicks = Array.from({ length: 11 }, (_, i) => ({ label: '$' + Math.round((topRev * i) / 10), y: Y((topRev * i) / 10) }));
         const xTicks = Array.from({ length: 11 }, (_, i) => ({ label: String(stepOrd * i), x: X(stepOrd * i) }));
         const points = rows.map((r) => ({ name: r.name, cx: X(r.orders), cy: Y(r.revenue) }));
         return { yTicks, xTicks, points };
@@ -3713,6 +4052,176 @@ export class TransportersShell extends Component {
         }
     }
 
+    async fetchReportRegionalInsights() {
+        const orders = await this.orm.searchRead('transporters.order', [],
+            ['name', 'state', 'create_date', 'amount_total', 'pickup_location'], { limit: 5000 });
+        const ids = orders.map((o) => o.id);
+        const legs = ids.length ? await this.orm.searchRead('transporters.order.leg', [['order_id', 'in', ids]], ['order_id', 'vehicle_type'], { limit: 10000 }) : [];
+        const vt = {};
+        legs.forEach((l) => { if (l.order_id && l.vehicle_type && !vt[l.order_id[0]]) vt[l.order_id[0]] = l.vehicle_type; });
+        this.state.riRows = orders.map((o) => ({
+            id: o.id, status: o.state, pickup: o.pickup_location || '', amount: o.amount_total || 0,
+            created: o.create_date ? new Date(o.create_date.replace(' ', 'T') + 'Z') : null,
+            vehicle: vt[o.id] || 'Unknown',
+        }));
+        if (!this.state.riFilter) this.state.riFilter = { weeks: 12 };
+    }
+
+    setRiWeeks(ev) { this.state.riFilter = { ...this.state.riFilter, weeks: Number(ev.target.value) }; }
+    riMoney(v) { return '₹' + Number(v || 0).toFixed(2); }
+    riPct(v) { return Number(v || 0).toFixed(1) + '%'; }
+
+    get riRowsInRange() {
+        const weeks = this.state.riFilter ? this.state.riFilter.weeks : 12;
+        const since = new Date();
+        since.setDate(since.getDate() - weeks * 7);
+        return (this.state.riRows || []).filter((o) => o.created && o.created >= since);
+    }
+
+    // Regions are read from the pickup text, as on the Regional report; orders without one are "Unassigned".
+    get riRegions() {
+        const map = {};
+        this.riRowsInRange.forEach((o) => {
+            let k = this.regionOf(o.pickup, 'county');
+            if (k === 'Unknown region') k = 'Unassigned';
+            const m = map[k] || (map[k] = { region: k, orders: 0, revenue: 0, cost: 0 });
+            m.orders += 1;
+            m.revenue += o.amount;
+        });
+        return Object.values(map)
+            .map((m) => ({ ...m, margin: m.revenue - m.cost, gm: m.revenue ? ((m.revenue - m.cost) / m.revenue) * 100 : 0 }))
+            .sort((a, b) => b.orders - a.orders);
+    }
+
+    get riHasRegions() { return this.riRegions.some((r) => r.region !== 'Unassigned'); }
+
+    get riVehicles() {
+        const map = {};
+        this.riRowsInRange.forEach((o) => {
+            const m = map[o.vehicle] || (map[o.vehicle] = { name: o.vehicle, orders: 0, revenue: 0 });
+            m.orders += 1;
+            m.revenue += o.amount;
+        });
+        return Object.values(map).sort((a, b) => b.orders - a.orders);
+    }
+
+    get riChart() {
+        const regs = this.riRegions;
+        const L = 40; const R = 765; const T = 20; const B = 330;
+        // Y axis is each region's share of the range's orders (0 to 1.0), as on the live chart.
+        const total = regs.reduce((s, r) => s + r.orders, 0) || 1;
+        const ticks = Array.from({ length: 11 }, (_, i) => ({ k: `t${i}`, y: B - (B - T) * (i / 10), label: (i / 10).toFixed(1) }));
+        const n = regs.length;
+        const pts = regs.map((r, i) => ({
+            k: r.region, label: r.region, orders: r.orders,
+            x: L + ((R - L) * (i + 0.5)) / Math.max(1, n), y: B - ((B - T) * (r.orders / total)),
+        }));
+        const path = pts.map((p) => `${p.x},${p.y}`).join(' ');
+        return { L, R, T, B, ticks, pts, path };
+    }
+
+    async fetchReportLeadSource() {
+        const orders = await this.orm.searchRead('transporters.order', [],
+            ['name', 'state', 'create_date', 'amount_total', 'enquiry_source'], { limit: 5000 });
+        const companies = await this.orm.searchRead('res.company', [], ['name'], { limit: 1 });
+        this.state.lsRows = orders.map((o) => ({
+            id: o.id, status: o.state, source: o.enquiry_source || '', amount: o.amount_total || 0,
+            created: o.create_date ? new Date(o.create_date.replace(' ', 'T') + 'Z') : null,
+        }));
+        this.state.lsCompany = companies.length ? companies[0].name : 'Company';
+        if (!this.state.lsFilter) this.state.lsFilter = { weeks: 12 };
+    }
+
+    setLsWeeks(ev) { this.state.lsFilter = { ...this.state.lsFilter, weeks: Number(ev.target.value) }; }
+    lsMoney(v) { return '₹' + Number(v || 0).toFixed(2); }
+    lsPct(v) { return Number(v || 0).toFixed(0) + '%'; }
+
+    get lsRowsInRange() {
+        const weeks = this.state.lsFilter ? this.state.lsFilter.weeks : 12;
+        const since = new Date();
+        since.setDate(since.getDate() - weeks * 7);
+        return (this.state.lsRows || []).filter((o) => o.created && o.created >= since);
+    }
+
+    get lsChannels() {
+        const labels = { website: 'Website', email: 'Email', phone: 'Phone', walk_in: 'Walk-in', live_chat: 'Live chat', ai_chatbot: 'AI chatbot', hire_a_bus: 'Hire A Bus', other: 'Other', referral: 'Referral', repeat_customer: 'Repeat Customer' };
+        const map = {};
+        this.lsRowsInRange.forEach((o) => {
+            const k = o.source ? (labels[o.source] || o.source) : '(direct)';
+            const m = map[k] || (map[k] = { channel: k, enquiries: 0, bookings: 0, revenue: 0, cost: 0 });
+            m.enquiries += 1;
+            if (o.status === 'confirmed' || o.status === 'completed') m.bookings += 1;
+            m.revenue += o.amount;
+        });
+        return Object.values(map)
+            .map((m) => ({ ...m, conv: m.enquiries ? (m.bookings / m.enquiries) * 100 : 0, margin: m.revenue - m.cost }))
+            .sort((a, b) => b.enquiries - a.enquiries);
+    }
+
+    get lsShare() {
+        const ch = this.lsChannels;
+        const named = ch.filter((c) => c.channel !== '(direct)');
+        const total = named.reduce((s, c) => s + c.enquiries, 0);
+        return total && named.length ? (named[0].enquiries / total) * 100 : 0;
+    }
+
+    get lsCompanyTotal() { return this.lsRowsInRange.reduce((s, o) => s + o.amount, 0); }
+
+    // Revenue per week, oldest first; one bucket per week of the selected range.
+    get lsWeekly() {
+        const weeks = this.state.lsFilter ? this.state.lsFilter.weeks : 12;
+        const n = new Date();
+        const start = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+        start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - (weeks - 1) * 7);
+        const buckets = Array.from({ length: weeks }, (_, i) => {
+            const s = new Date(start);
+            s.setDate(s.getDate() + i * 7);
+            return { start: s, end: new Date(s.getTime() + 7 * 864e5), label: s.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), revenue: 0 };
+        });
+        (this.state.lsRows || []).forEach((o) => {
+            if (!o.created) return;
+            const b = buckets.find((x) => o.created >= x.start && o.created < x.end);
+            if (b) b.revenue += o.amount;
+        });
+        return buckets;
+    }
+
+    get lsChart() {
+        const pts = this.lsWeekly;
+        const L = 40; const R = 752; const T = 10; const B = 350;
+        const maxV = Math.max(1, ...pts.map((p) => p.revenue));
+        const ticks = Array.from({ length: 11 }, (_, i) => ({ k: `t${i}`, y: B - (B - T) * (i / 10), label: ((maxV * i) / 10).toFixed(1) }));
+        const n = pts.length;
+        const xy = pts.map((p, i) => ({
+            k: `w${i}`, label: p.label,
+            x: n > 1 ? L + ((R - L) * i) / (n - 1) : (L + R) / 2,
+            y: B - ((B - T) * p.revenue) / maxV,
+        }));
+        const line = xy.map((p) => `${p.x},${p.y}`).join(' ');
+        const area = xy.length ? `${xy[0].x},${B} ${line} ${xy[xy.length - 1].x},${B}` : '';
+        return { L, R, T, B, ticks, xy, line, area };
+    }
+    lsHoverAt(ev) {
+        const svg = ev.currentTarget.querySelector('svg');
+        if (!svg) return;
+        const rect = svg.getBoundingClientRect();
+        const x = ((ev.clientX - rect.left) * 763) / rect.width;
+        let best = null; let bd = Infinity;
+        this.lsChart.xy.forEach((p, i) => { const d = Math.abs(p.x - x); if (d < bd) { bd = d; best = i; } });
+        if (best !== this.state.lsHover) this.state.lsHover = best;
+    }
+
+    lsHoverOut() { this.state.lsHover = null; }
+
+    get lsTip() {
+        const i = this.state.lsHover;
+        const pts = this.lsChart.xy;
+        if (i === null || i === undefined || !pts[i]) return null;
+        const p = pts[i];
+        const w = this.lsWeekly[i];
+        const cls = p.x < 90 ? 'tp_li_tip_l' : (p.x > 673 ? 'tp_li_tip_rr' : '');
+        return { x: p.x, y: p.y, label: p.label, value: String(Math.round(Number(w.revenue || 0) * 100) / 100), cls };
+    }
     get rStatusOptions() {
         return [
             { key: 'quote', label: 'Quote', states: ['quote'] },
@@ -3836,7 +4345,7 @@ export class TransportersShell extends Component {
             { key: 'cost', fill: '#e35d5d', val: () => 0 },
             { key: 'mar', fill: '#4fb35a', val: (r) => r.margin },
         ];
-        const ticks = Array.from({ length: 11 }, (_, i) => ({ k: `t${i}`, x: L + ((R - L) * i) / 10, label: `₹${Math.round((maxV * i) / 10)}` }));
+        const ticks = Array.from({ length: 11 }, (_, i) => ({ k: `t${i}`, x: L + ((R - L) * i) / 10, label: `$${Math.round((maxV * i) / 10)}` }));
         const rowsOut = cats.map((r, ci) => {
             const top = T + ci * band;
             const bh = band * 0.2;
@@ -4102,11 +4611,11 @@ export class TransportersShell extends Component {
         });
         const linePts = m.map((x, i) => ({ x: L + gw * i + gw / 2, y: yR(x.value) }));
         const linePath = linePts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-        // Eleven ticks on each axis, rounded, matching the reference (2, 2, 2, 1 ... 0 on the left; ₹ values on the right).
+        // Eleven ticks on each axis, rounded, matching the reference (2, 2, 2, 1 ... 0 on the left; $ values on the right).
         const ticks = Array.from({ length: 11 }, (_, k) => ({
             y: yL((maxL * k) / 10),
             labelL: `${Math.round((maxL * k) / 10)}`,
-            labelR: `₹${Math.round((maxR * k) / 10)}`,
+            labelR: `$${Math.round((maxR * k) / 10)}`,
         }));
         return { W, H, L, R, T, ph, pw, bars, linePath, linePts, ticks };
     }

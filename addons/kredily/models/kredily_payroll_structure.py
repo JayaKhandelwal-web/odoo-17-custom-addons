@@ -2,7 +2,7 @@ from odoo import fields, models
 
 
 class HrPayrollStructure(models.Model):
-    _inherit = 'hr.payroll.structure'
+    _inherit = 'kredily.payroll.structure'
 
     kredily_basic_pct = fields.Float(
         string='Basic % of CTC', default=0.0,
@@ -12,7 +12,7 @@ class HrPayrollStructure(models.Model):
     def kredily_compute_rules(self, wage, employee=None):
         """Evaluate this structure's salary rules (and its parent structure's
         rules) for a given monthly wage, using the same evaluation primitives
-        Odoo's real payslip engine uses (hr.salary.rule._compute_rule /
+        Odoo's real payslip engine uses (kredily.salary.rule._compute_rule /
         _satisfy_condition) - without creating any hr.payslip records.
 
         Shared by the Assign Structure validation (kredily controller) and
@@ -55,7 +55,7 @@ class HrPayrollStructure(models.Model):
         }
 
         rule_ids = self._get_parent_structure().get_all_rules()
-        sorted_rules = self.env['hr.salary.rule'].browse(
+        sorted_rules = self.env['kredily.salary.rule'].browse(
             [rid for rid, seq in sorted(rule_ids, key=lambda x: x[1])])
 
         # Rules aren't guaranteed to be stored in dependency order (e.g. an

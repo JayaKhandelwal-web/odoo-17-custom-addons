@@ -181,7 +181,7 @@ class KredilyPayRegister(models.Model):
           ESI wage)"""
         if not candidates:
             return []
-        Rule = self.env['hr.salary.rule']
+        Rule = self.env['kredily.salary.rule']
         approved = bool(emp) and bool(self.env['kredily.declaration'].sudo().search_count([
             ('employee_id', '=', emp.id), ('financial_year', '=', self._fy_label(period_start)),
             ('status', '=', 'approved')]))
@@ -779,7 +779,7 @@ class KredilyPayRegister(models.Model):
             struct_amounts = {}
             extra_deduction = 0.0
             comp_candidates = []
-            structure = contract.struct_id if contract else False
+            structure = contract.kredily_struct_id if contract else False
             if structure:
                 for rule_res in structure.kredily_compute_rules(gross, employee=emp):
                     rule_name_lower = (rule_res['name'] or '').strip().lower()

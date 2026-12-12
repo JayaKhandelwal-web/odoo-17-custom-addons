@@ -37,6 +37,21 @@ function sfCalYearOptions(centerYear) {
     return years;
 }
 
+const NOTIFICATION_OPTIONS = [
+    { value: "not_set", label: "Not Set" },
+    { value: "15_min", label: "15 minutes before" },
+    { value: "30_min", label: "30 minutes before" },
+    { value: "1_hour", label: "1 hour before" },
+    { value: "3_hour", label: "3 hours before" },
+    { value: "6_hour", label: "6 hours before" },
+    { value: "12_hour", label: "12 hours before" },
+    { value: "1_day", label: "1 day before" },
+];
+const NOTIFICATION_MINUTES = {
+    not_set: 0, at_time: 0, "15_min": 15, "30_min": 30, "1_hour": 60,
+    "3_hour": 180, "6_hour": 360, "12_hour": 720, "1_day": 1440,
+};
+
 let _attachSeq = 1;
 let _expenseLineSeq = 1;
 
@@ -50,6 +65,9 @@ class SfTripFormView extends Component {
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Trip' : 'Add Trip'"/></span>
         </div>
         <div class="sf-hdr-right">
+            <t t-if="state.resId and state.form.mode === 'schedule' and !state.startedFromScheduled">
+                <button class="sf-cancel-btn sf-start-trip-btn" t-on-click="onStartTrip">Start Trip</button>
+            </t>
             <button class="sf-save-btn" t-on-click="onSave">Save</button>
             <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
         </div>
@@ -62,7 +80,7 @@ class SfTripFormView extends Component {
     </t>
     <t t-else="">
         <div class="sf-card sf-form-card">
-            <div class="sf-trip-mode-toggle">
+            <div class="sf-trip-mode-toggle" t-if="!state.resId">
                 <button type="button" class="sf-trip-mode-btn" t-att-class="state.form.mode === 'log' ? 'sf-trip-mode-btn-active' : ''" t-on-click="() => this.onSetMode('log')">Log Trip</button>
                 <button type="button" class="sf-trip-mode-btn" t-att-class="state.form.mode === 'schedule' ? 'sf-trip-mode-btn-active' : ''" t-on-click="() => this.onSetMode('schedule')">Schedule Trip</button>
             </div>
@@ -87,7 +105,7 @@ class SfTripFormView extends Component {
                     <div class="sf-form-field sf-form-field-vehicle">
                         <label class="sf-form-label">Asset</label>
                         <div class="sf-dd-wrap">
-                            <button type="button" class="sf-form-select sf-dd-toggle" t-on-click="onToggleVehicleDropdown">
+                            <button type="button" class="sf-form-select sf-dd-toggle" t-att-disabled="isLockedScheduled" t-on-click="onToggleVehicleDropdown">
                                 <span><t t-esc="selectedVehicle ? selectedVehicle.name : 'Search vehicles'"/></span>
                             </button>
                             <t t-if="state.showVehicleDropdown">
@@ -123,7 +141,7 @@ class SfTripFormView extends Component {
                                 <i class="fa fa-info-circle sf-info-icon"/>
                             </span>
                         </label>
-                        <select class="sf-form-select" t-on-change="(ev) => this.onField('driver_id', ev.target.value)">
+                        <select class="sf-form-select" t-att-disabled="isLockedScheduled" t-on-change="(ev) => this.onField('driver_id', ev.target.value)">
                             <option value=""><t t-esc="state.form.mode === 'schedule' ? 'Select a Driver' : 'Select driver'"/></option>
                             <t t-foreach="state.drivers" t-as="d" t-key="d.id">
                                 <option t-att-value="d.id" t-att-selected="this.isSel(d.id, state.form.driver_id)"><t t-esc="d.name"/></option>
@@ -308,12 +326,12 @@ class SfTripFormView extends Component {
                     <div class="sf-sched-field-span2 sf-distance-hr"></div>
                     <div class="sf-form-field sf-sched-field-span2 sf-distance-row-spacing">
                         <label class="sf-form-label">Driver Notifications</label>
-                        <div class="sf-task-recurring-hint" style="margin-left:0;">Set when the driver should be notified about this scheduled trip (this is a paid feature)</div>
+                        <div class="sf-task-recurring-hint" style="margin-left:0;">Set when the driver should be notified about this scheduled trip</div>
                     </div>
 
                     <div class="sf-form-field">
                         <label class="sf-form-label">First Notification</label>
-                        <select class="sf-form-select" t-on-change="(ev) => this.onField('first_notification', ev.target.value)">
+                        <select class="sf-form-select" t-on-change="(ev) => this.onFirstNotification(ev.target.value)">
                             <t t-foreach="notificationOptions" t-as="opt" t-key="opt.value">
                                 <option t-att-value="opt.value" t-att-selected="opt.value === state.form.first_notification"><t t-esc="opt.label"/></option>
                             </t>
@@ -321,8 +339,8 @@ class SfTripFormView extends Component {
                     </div>
                     <div class="sf-form-field">
                         <label class="sf-form-label">Second Notification</label>
-                        <select class="sf-form-select" t-on-change="(ev) => this.onField('second_notification', ev.target.value)">
-                            <t t-foreach="notificationOptions" t-as="opt" t-key="opt.value">
+                        <select class="sf-form-select" t-att-disabled="!state.form.driver_id" t-on-change="(ev) => this.onField('second_notification', ev.target.value)">
+                            <t t-foreach="secondNotificationOptions" t-as="opt" t-key="opt.value">
                                 <option t-att-value="opt.value" t-att-selected="opt.value === state.form.second_notification"><t t-esc="opt.label"/></option>
                             </t>
                         </select>
@@ -1150,6 +1168,7 @@ class SfTripFormView extends Component {
             showVehicleDropdown: false,
             vehicleSearchText: "",
             attemptedSave: false,
+            startedFromScheduled: false,
             showFillupDateCalendar: false,
             fillupDateCalendarMonth: new Date(),
             showExpenseDateCalendar2: false,
@@ -1309,14 +1328,35 @@ class SfTripFormView extends Component {
     }
 
     get notificationOptions() {
-        return [
-            { value: "not_set", label: "Not Set" },
-            { value: "at_time", label: "At time of trip" },
-            { value: "15_min", label: "15 minutes before" },
-            { value: "30_min", label: "30 minutes before" },
-            { value: "1_hour", label: "1 hour before" },
-            { value: "1_day", label: "1 day before" },
-        ];
+        return NOTIFICATION_OPTIONS;
+    }
+    /* Second notification may only be earlier than the first one. */
+    get secondNotificationOptions() {
+        const first = NOTIFICATION_MINUTES[this.state.form.first_notification] || 0;
+        return NOTIFICATION_OPTIONS.filter(o =>
+            o.value === "not_set" || (first && NOTIFICATION_MINUTES[o.value] < first));
+    }
+    onFirstNotification(value) {
+        this.state.form.first_notification = value;
+        const first = NOTIFICATION_MINUTES[value] || 0;
+        const second = NOTIFICATION_MINUTES[this.state.form.second_notification] || 0;
+        if (!first || second >= first) this.state.form.second_notification = "not_set";
+    }
+    get isLockedScheduled() {
+        return !!this.state.resId && this.state.form.mode === "schedule";
+    }
+    /* "Start Trip" on a scheduled trip turns the form into a Log Trip form
+       for the same vehicle and driver (departure details are re-entered). */
+    onStartTrip() {
+        const f = this.state.form;
+        f.mode = "log";
+        f.status = "in_progress";
+        f.departure_datetime = this._nowLocal();
+        f.departure_location = "";
+        f.arrival_datetime = "";
+        f.arrival_location = "";
+        this.state.startedFromScheduled = true;
+        this.state.activeTab = "details";
     }
     get filteredVehicles() {
         const kw = (this.state.vehicleSearchText || "").toLowerCase().trim();

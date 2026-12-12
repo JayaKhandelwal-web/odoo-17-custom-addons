@@ -28,6 +28,7 @@ MIN_AVG_SCORE_FOR_OFFER = 3.0
 
 
 class HiringJob(models.Model):
+    """Requisitions live on the company's job positions (core HR), not on Odoo Recruitment."""
     _inherit = 'hr.job'
 
     kredily_req_state = fields.Selection(
@@ -35,6 +36,7 @@ class HiringJob(models.Model):
         default='open',
         string='Requisition Status',
     )
+    kredily_recruiter_id = fields.Many2one('res.users', string='Recruiter', index=True)
 
     def action_kredily_close_requisition(self):
         self.write({'kredily_req_state': 'closed'})
@@ -43,9 +45,45 @@ class HiringJob(models.Model):
         self.write({'kredily_req_state': 'open'})
 
 
-class HiringApplicant(models.Model):
-    _inherit = 'hr.applicant'
+class HiringStage(models.Model):
+    _name = 'kredily.hiring.stage'
+    _description = 'Hiring Stage'
+    _order = 'sequence, id'
 
+    name = fields.Char(required=True, translate=True)
+    sequence = fields.Integer(default=10)
+    fold = fields.Boolean(string='Folded in pipeline', help='Closed stages (for example Hired) are not counted as in the pipeline.')
+
+
+class HiringSource(models.Model):
+    _name = 'kredily.hiring.source'
+    _description = 'Hiring Source'
+    _order = 'name'
+
+    name = fields.Char(required=True)
+
+    _sql_constraints = [('name_uniq', 'unique(name)', 'This source already exists.')]
+
+
+class HiringApplicant(models.Model):
+    _name = 'kredily.hiring.applicant'
+    _description = 'Hiring Applicant'
+    _rec_name = 'partner_name'
+    _order = 'id desc'
+
+    name = fields.Char(string='Subject')
+    partner_name = fields.Char(string='Candidate', required=True, index=True)
+    email_from = fields.Char(string='Email')
+    partner_phone = fields.Char(string='Phone')
+    description = fields.Html(string='Notes')
+    active = fields.Boolean(default=True)
+    job_id = fields.Many2one('hr.job', string='Job Position', index=True)
+    stage_id = fields.Many2one(
+        'kredily.hiring.stage', string='Stage', index=True, group_expand='_read_group_stage_ids',
+        default=lambda self: self.env['kredily.hiring.stage'].search([], order='sequence, id', limit=1))
+    source_id = fields.Many2one('kredily.hiring.source', string='Source')
+    date_last_stage_update = fields.Datetime(
+        string='Last Stage Update', default=fields.Datetime.now, copy=False)
     kredily_offer_state = fields.Selection(
         [
             ('none', 'No Offer'),
@@ -64,6 +102,22 @@ class HiringApplicant(models.Model):
     kredily_avg_score = fields.Float(
         string='Avg Score', compute='_compute_kredily_avg_score', digits=(4, 2))
 
+    @api.model
+    def _read_group_stage_ids(self, stages, domain, order):
+        return stages.search([], order=order)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get('name'):
+                vals['name'] = vals.get('partner_name') or ''
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if 'stage_id' in vals:
+            vals = dict(vals, date_last_stage_update=fields.Datetime.now())
+        return super().write(vals)
+
     @api.depends('kredily_scorecard_ids.score')
     def _compute_kredily_avg_score(self):
         for applicant in self:
@@ -71,8 +125,8 @@ class HiringApplicant(models.Model):
             applicant.kredily_avg_score = sum(scores) / len(scores) if scores else 0.0
 
     def _kredily_check_manager(self):
-        if not self.env.user.has_group('hr_recruitment.group_hr_recruitment_manager'):
-            raise UserError("Only a Recruitment Manager can approve offers.")
+        if not self.env.user.has_group('kredily_hiring.group_kredily_hiring_manager'):
+            raise UserError("Only a Hiring Manager can approve offers.")
 
     @api.model
     def get_kredily_hub_stats(self):
@@ -81,9 +135,9 @@ class HiringApplicant(models.Model):
         now = fields.Datetime.now()
         week_end = now + timedelta(days=7)
         stale_before = now - timedelta(days=7)
-        Applicant = self.env['hr.applicant']
+        Applicant = self.env['kredily.hiring.applicant']
         Interview = self.env['kredily.hiring.interview']
-        Stage = self.env['hr.recruitment.stage']
+        Stage = self.env['kredily.hiring.stage']
 
         total = Applicant.search_count([])
         funnel = []
@@ -112,7 +166,7 @@ class HiringApplicant(models.Model):
                 key=lambda s: -s['count']),
             'tiles': {
                 'my_requisitions': self.env['hr.job'].search_count(
-                    [('user_id', '=', self.env.uid), ('kredily_req_state', '=', 'open')]),
+                    [('kredily_recruiter_id', '=', self.env.uid), ('kredily_req_state', '=', 'open')]),
                 'in_pipeline': Applicant.search_count([('stage_id.fold', '=', False)]),
                 'interviews_week': Interview.search_count(
                     [('state', '=', 'scheduled'), ('scheduled_at', '>=', now),
@@ -165,7 +219,7 @@ class HiringApplicant(models.Model):
             applicant.kredily_offer_state = 'approved'
 
     def action_kredily_send_offer(self):
-        offer_stage = self.env['hr.recruitment.stage'].search(
+        offer_stage = self.env['kredily.hiring.stage'].search(
             [('name', '=', 'Offer Sent')], limit=1)
         for applicant in self:
             if applicant.kredily_offer_state != 'approved':
@@ -183,7 +237,7 @@ class HiringInterview(models.Model):
     _order = 'scheduled_at, id'
 
     applicant_id = fields.Many2one(
-        'hr.applicant', string='Applicant', required=True, ondelete='cascade', index=True)
+        'kredily.hiring.applicant', string='Applicant', required=True, ondelete='cascade', index=True)
     job_id = fields.Many2one(related='applicant_id.job_id', string='Job', store=True)
     round = fields.Selection(ROUNDS, string='Round', required=True, default='interview_1')
     interviewer_id = fields.Many2one(
@@ -209,7 +263,7 @@ class HiringScorecard(models.Model):
     _order = 'create_date desc, id desc'
 
     applicant_id = fields.Many2one(
-        'hr.applicant', string='Applicant', required=True, ondelete='cascade', index=True)
+        'kredily.hiring.applicant', string='Applicant', required=True, ondelete='cascade', index=True)
     interview_id = fields.Many2one(
         'kredily.hiring.interview', string='Interview',
         domain="[('applicant_id', '=', applicant_id)]")

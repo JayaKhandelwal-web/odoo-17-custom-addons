@@ -5,3 +5,8 @@ from . import test_vehicle_import
 from . import test_vehicle_delete
 from . import test_vehicle_type_seed
 from . import test_fuel_log_dual_fuel
+from . import test_vehicle_unique
+from . import test_fuel_log_protection
+from . import test_fuel_log_partial_mileage
+from . import test_mileage_import
+from . import test_trip_import

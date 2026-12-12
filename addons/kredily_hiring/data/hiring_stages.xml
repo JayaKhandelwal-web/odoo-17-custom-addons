@@ -1,32 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="kredily_stage_applied" model="hr.recruitment.stage">
-        <field name="name">Applied</field>
-        <field name="sequence">1</field>
-    </record>
-    <record id="kredily_stage_screened" model="hr.recruitment.stage">
-        <field name="name">Screened</field>
-        <field name="sequence">2</field>
-    </record>
-    <record id="kredily_stage_interview_1" model="hr.recruitment.stage">
-        <field name="name">Interview 1</field>
-        <field name="sequence">3</field>
-    </record>
-    <record id="kredily_stage_interview_2" model="hr.recruitment.stage">
-        <field name="name">Interview 2</field>
-        <field name="sequence">4</field>
-    </record>
-    <record id="kredily_stage_hr_round" model="hr.recruitment.stage">
-        <field name="name">HR Round</field>
-        <field name="sequence">5</field>
-    </record>
-    <record id="kredily_stage_offer_sent" model="hr.recruitment.stage">
-        <field name="name">Offer Sent</field>
-        <field name="sequence">6</field>
-    </record>
-    <record id="kredily_stage_hired" model="hr.recruitment.stage">
-        <field name="name">Hired</field>
-        <field name="sequence">7</field>
-        <field name="fold" eval="True"/>
-    </record>
+    <data noupdate="1">
+        <record id="kredily_hstage_applied" model="kredily.hiring.stage">
+            <field name="name">Applied</field>
+            <field name="sequence">1</field>
+        </record>
+        <record id="kredily_hstage_screened" model="kredily.hiring.stage">
+            <field name="name">Screened</field>
+            <field name="sequence">2</field>
+        </record>
+        <record id="kredily_hstage_interview_1" model="kredily.hiring.stage">
+            <field name="name">Interview 1</field>
+            <field name="sequence">3</field>
+        </record>
+        <record id="kredily_hstage_interview_2" model="kredily.hiring.stage">
+            <field name="name">Interview 2</field>
+            <field name="sequence">4</field>
+        </record>
+        <record id="kredily_hstage_hr_round" model="kredily.hiring.stage">
+            <field name="name">HR Round</field>
+            <field name="sequence">5</field>
+        </record>
+        <record id="kredily_hstage_offer_sent" model="kredily.hiring.stage">
+            <field name="name">Offer Sent</field>
+            <field name="sequence">6</field>
+        </record>
+        <record id="kredily_hstage_hired" model="kredily.hiring.stage">
+            <field name="name">Hired</field>
+            <field name="sequence">7</field>
+            <field name="fold" eval="True"/>
+        </record>
+        <record id="kredily_hsource_0" model="kredily.hiring.source">
+            <field name="name">LinkedIn</field>
+        </record>
+        <record id="kredily_hsource_1" model="kredily.hiring.source">
+            <field name="name">Naukri</field>
+        </record>
+        <record id="kredily_hsource_2" model="kredily.hiring.source">
+            <field name="name">Referral</field>
+        </record>
+        <record id="kredily_hsource_3" model="kredily.hiring.source">
+            <field name="name">Company Website</field>
+        </record>
+        <record id="kredily_hsource_4" model="kredily.hiring.source">
+            <field name="name">Walk-in</field>
+        </record>
+        <record id="kredily_hsource_5" model="kredily.hiring.source">
+            <field name="name">Job Portal</field>
+        </record>
+        <record id="kredily_hsource_6" model="kredily.hiring.source">
+            <field name="name">Other</field>
+        </record>
+    </data>
 </odoo>

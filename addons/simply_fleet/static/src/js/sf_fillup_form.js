@@ -5,6 +5,28 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 
+/* For now nobody may delete fill-ups or their files, Administrators included (the server enforces it too).
+   Set to true, together with ALLOW_ADMIN_FUEL_LOG_DELETE in models/fuel_log_audit.py, to let Administrators delete again. */
+const FUEL_LOG_DELETE_ENABLED = false;
+
+/* Fill-up times are always shown and entered in Indian Standard Time (UTC+5:30),
+   whatever timezone the device is set to; the server stores UTC. */
+const IST_OFFSET_MIN = 330;
+/* "YYYY-MM-DD HH:MM:SS" (UTC, from the server) -> Date shifted so its UTC fields read as IST */
+function serverToIstDate(s) {
+    const t = Date.parse(String(s).replace(" ", "T") + "Z");
+    return isNaN(t) ? null : new Date(t + IST_OFFSET_MIN * 60000);
+}
+/* "YYYY-MM-DDTHH:MM" typed in IST -> "YYYY-MM-DD HH:MM:00" in UTC for the server */
+function istInputToServer(v) {
+    const t = Date.parse(v + ":00Z");
+    if (isNaN(t)) return v.replace("T", " ") + ":00";
+    return new Date(t - IST_OFFSET_MIN * 60000).toISOString().slice(0, 19).replace("T", " ");
+}
+function istNowInput() {
+    return new Date(Date.now() + IST_OFFSET_MIN * 60000).toISOString().slice(0, 16);
+}
+
 /* Custom-styled Add/Edit Fill-up page (Simply Fleet reference look).
    Replaces the native ir.actions.act_window form for simply.fleet.fuel.log
    create/edit. Mirrors sf_service_form.js's structure.
@@ -63,7 +85,7 @@ class SfFillupFormView extends Component {
                 </span>
             </t>
             <button class="sf-save-btn" t-att-class="state.saving ? 'sf-save-btn-saving' : ''" t-att-disabled="state.saving" t-on-click="onSave">Save</button>
-            <t t-if="state.resId">
+            <t t-if="state.resId and isAdminUser">
                 <span class="sf-mob-delete-btn sf-mob-only" aria-label="Delete" t-on-click="onOpenDeleteConfirm">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
                 </span>
@@ -190,7 +212,7 @@ class SfFillupFormView extends Component {
                             <input type="time" class="sf-form-input sf-time-native" t-att-value="timeValue" t-on-change="onTimeChange"/>
                         </div>
 
-                        <div class="sf-form-field" t-att-class="(state.form.previous_odometer or showHighOdometerWarning) ? 'sf-mob-odo-has-hint' : ''">
+                        <div class="sf-form-field" t-att-class="(state.form.previous_odometer or showHighOdometerWarning) ? ('sf-mob-odo-has-hint' + (showHighOdometerWarning ? ' sf-mob-odo-warn' : '')) : ''">
                             <label class="sf-form-label"><t t-esc="state.entryMode === 'trip' ? 'Trip Distance' : 'Odometer'"/></label>
                             <div class="sf-input-suffix-wrap">
                                 <t t-if="state.entryMode === 'trip'">
@@ -374,26 +396,6 @@ class SfFillupFormView extends Component {
                             </div>
                         </t>
 
-                        <div class="sf-form-field sf-mob-fuelbrand-field">
-                            <label class="sf-form-label">Fuel Brand</label>
-                            <t t-if="isMobileView">
-                                <textarea class="sf-form-input sf-autogrow-input" rows="1" t-ref="fuelBrandField" placeholder="Fuel Brand" t-on-input="(ev) => this.onField('fuel_brand', ev.target.value)"><t t-esc="state.form.fuel_brand"/></textarea>
-                            </t>
-                            <t t-else="">
-                                <input class="sf-form-input" type="text" placeholder="Fuel Brand" t-att-value="state.form.fuel_brand" t-on-input="(ev) => this.onField('fuel_brand', ev.target.value)"/>
-                            </t>
-                        </div>
-                        <div class="sf-form-field sf-mob-fillingstation-field">
-                            <label class="sf-form-label">Filling Station</label>
-                            <t t-if="isMobileView">
-                                <textarea class="sf-form-input sf-autogrow-input" rows="1" t-ref="fillingStationField" placeholder="Filling Station" t-on-input="(ev) => this.onField('filling_station', ev.target.value)"><t t-esc="state.form.filling_station"/></textarea>
-                            </t>
-                            <t t-else="">
-                                <input class="sf-form-input" type="text" placeholder="Filling Station" t-att-value="state.form.filling_station" t-on-input="(ev) => this.onField('filling_station', ev.target.value)"/>
-                            </t>
-                        </div>
-                        <div class="sf-mob-filling-hint sf-mob-only">Filling station names are automatically filled in the paid version.</div>
-
                         <div class="sf-form-field sf-desktop-only">
                             <label class="sf-form-label">Transaction Type</label>
                             <select class="sf-form-select" t-on-change="(ev) => this.onField('transaction_type_id', ev.target.value)">
@@ -463,20 +465,34 @@ class SfFillupFormView extends Component {
                         <div class="sf-form-field sf-form-field-span2">
                             <div class="sf-attach-label-row">
                                 <label class="sf-form-label">Attachments<t t-if="!state.resId"><span class="sf-fu-required"> *</span></t></label>
-                                <t t-if="state.form.attachments.length">
-                                    <span class="sf-attach-count-badge sf-desktop-only"><t t-esc="state.form.attachments.length"/></span>
-                                </t>
                             </div>
                             <div class="sf-attach-dropzone sf-attach-dropzone-fu sf-desktop-only"
+                                 t-att-class="state.form.attachments.length ? 'sf-fu-has-files' : ''"
                                  t-on-dragover.prevent="() => {}"
                                  t-on-drop.prevent="onAttachmentDrop"
-                                 t-on-click="onClickAttachmentZone">
-                                <span>Drag &amp; drop your files here <a class="sf-attach-browse-link" t-on-click.stop="onClickAttachmentZone">or click to select file</a></span>
+                                 t-on-click="onAttachmentZoneClick">
+                                <t t-if="!state.form.attachments.length">
+                                    <span>Drag &amp; drop your files here <a class="sf-attach-browse-link" t-on-click.stop="onClickAttachmentZone">or click to select file</a></span>
+                                </t>
+                                <t t-else="">
+                                    <div class="sf-fu-thumbs">
+                                        <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
+                                            <div class="sf-fu-thumb" t-att-class="att.pending ? 'sf-att-pending' : ''" t-att-title="att.name">
+                                                <img t-if="this.isImageAttachment(att)" class="sf-fu-thumb-img" t-att-src="this.attachmentThumb(att)" t-att-alt="att.name" t-on-click.stop="() => this.onOpenDesktopAttachment(att)"/>
+                                                <div t-else="" class="sf-fu-thumb-file" t-on-click.stop="() => this.onOpenDesktopAttachment(att)"><span t-esc="att.name"/></div>
+                                                <span t-if="att.isNew or att.pending or isAdminUser" class="sf-fu-thumb-x" title="Remove" t-on-click.stop="() => this.onAskRemoveAttachment(att.key)">&#10005;</span>
+                                            </div>
+                                        </t>
+                                        <button type="button" class="sf-fu-thumb-add" title="Add more files" t-on-click.stop="onClickAttachmentZone">
+                                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="7.5" x2="12" y2="16.5"/><line x1="7.5" y1="12" x2="16.5" y2="12"/></svg>
+                                        </button>
+                                    </div>
+                                </t>
                             </div>
                             <div class="sf-mob-attach-row sf-mob-only">
                                 <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
                                     <span class="sf-mob-attach-wrap" t-att-class="att.pending ? 'sf-att-pending' : ''">
-                                        <img class="sf-mob-attach-thumb" t-att-src="this.attachmentSrc(att)" t-att-alt="att.name" t-on-click="() => this.onViewAttachment(att)"/>
+                                        <img class="sf-mob-attach-thumb" t-att-src="this.attachmentThumb(att)" t-att-alt="att.name" t-on-click="() => this.onViewAttachment(att)"/>
                                         <span class="sf-att-pending-tag" t-if="att.pending">Uploading&#8230;</span>
                                     </span>
                                 </t>
@@ -493,16 +509,23 @@ class SfFillupFormView extends Component {
                             <input type="file" multiple="multiple" accept="image/*, .doc, .docx, .pdf" class="sf-attach-file-input" t-ref="attachmentInput" t-on-change="onAttachmentFileChange" style="display:none;"/>
                             <input type="file" accept="image/*" capture="environment" class="sf-attach-file-input" t-ref="attachmentInputCamera" t-on-change="onAttachmentFileChange" style="display:none;"/>
                             <input type="file" accept="image/*" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInputGallery" t-on-change="onAttachmentFileChange" style="display:none;"/>
-                            <t t-if="state.form.attachments.length">
-                                <div class="sf-attach-list sf-desktop-only">
-                                    <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
-                                        <div class="sf-attach-item">
-                                            <span class="sf-attach-item-name"><t t-esc="att.name"/><t t-if="att.pending"> (uploading&#8230;)</t></span>
-                                            <span class="sf-attach-item-remove" t-on-click="() => this.onRemoveAttachment(att.key)">&#10005;</span>
-                                        </div>
+                        </div>
+                        <t t-if="state.resId and state.history.count">
+                        <div class="sf-form-field-span2 sf-fu-history">
+                            <div class="sf-fu-history-title">Change history (<t t-esc="state.history.count"/> change<t t-if="state.history.count !== 1">s</t> made so far)</div>
+                            <t t-foreach="state.history.entries" t-as="h" t-key="h_index">
+                                <div class="sf-fu-history-item">
+                                    <div class="sf-fu-history-head"><b><t t-esc="h.who"/></b> &#183; <t t-esc="h.when"/></div>
+                                    <t t-foreach="h.changes" t-as="c" t-key="c_index">
+                                        <div class="sf-fu-history-line"><t t-esc="c.label"/>: <span class="sf-fu-history-old"><t t-esc="c.old"/></span> &#8594; <b><t t-esc="c.new"/></b></div>
                                     </t>
                                 </div>
                             </t>
+                        </div>
+                        </t>
+                        <div class="sf-form-field-span2 sf-fu-history" t-if="state.resId and !state.history.count">
+                            <div class="sf-fu-history-title">Change history</div>
+                            <div class="sf-task-recurring-hint" style="margin-left:0;">No changes made since this entry was created.</div>
                         </div>
                         </div>
                     </div>
@@ -586,13 +609,31 @@ class SfFillupFormView extends Component {
                 </div>
             </div>
         </t>
+        <t t-if="state.imageViewer">
+            <div class="sf-imgv-overlay" t-on-click="onCloseImageViewer">
+                <div class="sf-imgv-box" t-on-click.stop="() => {}">
+                    <span class="sf-imgv-close" t-on-click="onCloseImageViewer">&#10005;</span>
+                    <div class="sf-imgv-toolbar">
+                        <button class="sf-imgv-btn" title="Zoom In" t-on-click="onImageZoomIn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+                        <button class="sf-imgv-btn" title="Zoom Out" t-on-click="onImageZoomOut"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+                        <button class="sf-imgv-btn" title="Reset" t-on-click="onImageReset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
+                        <button class="sf-imgv-btn" title="Rotate" t-on-click="onImageRotate"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+                        <button class="sf-imgv-btn" title="Download" t-on-click="onImageDownload"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+                    </div>
+                    <div class="sf-imgv-frame">
+                        <img class="sf-imgv-img" t-att-src="state.imageViewer.src" t-att-alt="state.imageViewer.name"
+                             t-attf-style="transform: scale({{state.imageViewer.zoom}}) rotate({{state.imageViewer.rotate}}deg);"/>
+                    </div>
+                </div>
+            </div>
+        </t>
         <t t-if="state.viewingAttachment">
             <div class="sf-mob-attach-viewer sf-mob-only">
                 <div class="sf-mob-attach-viewer-toolbar">
                     <button type="button" class="sf-mob-attach-viewer-btn" aria-label="Share" t-on-click="onShareAttachment">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                     </button>
-                    <button type="button" class="sf-mob-attach-viewer-btn" aria-label="Delete" t-on-click="onDeleteViewingAttachment">
+                    <button t-if="state.viewingAttachment.isNew or state.viewingAttachment.pending or isAdminUser" type="button" class="sf-mob-attach-viewer-btn" aria-label="Delete" t-on-click="onDeleteViewingAttachment">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                     </button>
                     <button type="button" class="sf-mob-attach-viewer-btn" aria-label="Close" t-on-click="onCloseAttachmentViewer">
@@ -601,6 +642,21 @@ class SfFillupFormView extends Component {
                 </div>
                 <div class="sf-mob-attach-viewer-frame">
                     <img t-att-src="this.attachmentSrc(state.viewingAttachment)" t-att-alt="state.viewingAttachment.name"/>
+                </div>
+            </div>
+        </t>
+        <t t-if="state.removeAttKey !== null">
+            <div class="sf-fu-delete-overlay" t-on-click="onCancelRemoveAttachment">
+                <div class="sf-fu-delete-dialog" t-on-click.stop="() => {}">
+                    <div class="sf-fu-delete-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="sf-fu-delete-title">Are you sure?</div>
+                    <div class="sf-fu-delete-text">Do you want to remove this attachment?</div>
+                    <div class="sf-fu-delete-actions">
+                        <button class="sf-fu-delete-btn-no" t-on-click="onCancelRemoveAttachment">No</button>
+                        <button class="sf-fu-delete-btn-yes" t-on-click="onConfirmRemoveAttachment">Yes, remove it</button>
+                    </div>
                 </div>
             </div>
         </t>
@@ -813,9 +869,12 @@ class SfFillupFormView extends Component {
             tankerAlert: null,
             showAddReceiptSheet: false,
             viewingAttachment: null,
+            imageViewer: null,
+            removeAttKey: null,
             entryMode: "odometer",
             tripDistanceValue: "",
             copyFromPrevious: false,
+            history: { count: 0, entries: [] },
             form: {
                 vehicle_id: "",
                 datetime: this._nowLocal(),
@@ -851,12 +910,18 @@ class SfFillupFormView extends Component {
     }
 
     _nowLocal() {
-        const d = new Date();
-        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-        return d.toISOString().slice(0, 16);
+        return istNowInput();
     }
 
     async _load() {
+        /* Open the saved entry in the same moment as the lists below (one wait, not two). */
+        const bundleP = this.state.resId ? this.orm.call("simply.fleet.fuel.log", "sf_entry_bundle", [this.state.resId, [
+                "vehicle_id", "datetime", "station_type", "diesel_tanker_id", "filling_station", "transaction_type_id",
+                "card_number", "fuel_brand", "octane", "fuel_type", "fill_type", "missed_previous_fillup",
+                "liters", "price_per_liter", "driver_id", "vehicle_driver_id", "odometer", "previous_odometer",
+                "is_odometer_replaced", "odometer_replacement_reason", "odometer_replacement_notes",
+                "notes", "attachment_ids",
+            ]]) : null;
         const [vehicles, drivers, transactionTypes, tankers] = await Promise.all([
             this.orm.searchRead(
                 "simply.fleet.vehicle",
@@ -894,13 +959,8 @@ class SfFillupFormView extends Component {
         this.state.tankers = tankers;
 
         if (this.state.resId) {
-            const [rec] = await this.orm.read("simply.fleet.fuel.log", [this.state.resId], [
-                "vehicle_id", "datetime", "station_type", "diesel_tanker_id", "filling_station", "transaction_type_id",
-                "card_number", "fuel_brand", "octane", "fuel_type", "fill_type", "missed_previous_fillup",
-                "liters", "price_per_liter", "driver_id", "vehicle_driver_id", "odometer", "previous_odometer",
-                "is_odometer_replaced", "odometer_replacement_reason", "odometer_replacement_notes",
-                "notes", "attachment_ids",
-            ]);
+            const bundle = await bundleP;
+            const rec = bundle.rec;
             /* Editing is not allowed for inactive vehicles (same rule as the
                list screen): silently go back instead of opening the form. */
             const recVeh = this.state.vehicles.find(v => Array.isArray(rec.vehicle_id) && v.id === rec.vehicle_id[0]);
@@ -908,6 +968,8 @@ class SfFillupFormView extends Component {
                 await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_shell" });
                 return;
             }
+            this._origDatetime = rec.datetime ? this._toLocalInput(rec.datetime) : null;
+            this.state.history = bundle.history || this.state.history;
             Object.assign(this.state.form, {
                 vehicle_id: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : "",
                 datetime: rec.datetime ? this._toLocalInput(rec.datetime) : this.state.form.datetime,
@@ -932,8 +994,8 @@ class SfFillupFormView extends Component {
                 odometer_replacement_notes: rec.odometer_replacement_notes || "",
                 notes: rec.notes || "",
             });
-            if (rec.attachment_ids && rec.attachment_ids.length) {
-                const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
+            if (bundle.attachments.length) {
+                const attRecs = bundle.attachments;
                 this._origAttIds = attRecs.map(a => a.id);
                 this.state.form.attachments = attRecs.map(a => ({
                     key: "a" + (_attachSeq++),
@@ -966,9 +1028,8 @@ class SfFillupFormView extends Component {
     /* datetime field comes back as "YYYY-MM-DD HH:MM:SS" (UTC); the
        datetime-local input needs "YYYY-MM-DDTHH:MM" in local time. */
     _toLocalInput(serverDatetime) {
-        const d = new Date(serverDatetime.replace(" ", "T") + "Z");
-        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-        return d.toISOString().slice(0, 16);
+        const d = serverToIstDate(serverDatetime);
+        return d ? d.toISOString().slice(0, 16) : "";
     }
 
     isSel(id, formVal) { return String(id) === String(formVal); }
@@ -985,8 +1046,12 @@ class SfFillupFormView extends Component {
     }
     get filteredVehicles() {
         const kw = (this.state.vehicleSearchText || "").toLowerCase().trim();
-        if (!kw) return this.state.vehicles;
-        return this.state.vehicles.filter(v => (v.name || "").toLowerCase().includes(kw));
+        /* Archived vehicles are not offered for new entries (that is how duplicate
+           vehicles got fill-ups); the vehicle already on an opened record stays listed. */
+        const cur = this.state.form.vehicle_id;
+        const list = this.state.vehicles.filter(v => v.active !== false || this.isSel(v.id, cur));
+        if (!kw) return list;
+        return list.filter(v => (v.name || "").toLowerCase().includes(kw));
     }
     vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }
     get fuelTypes() { return FUEL_TYPES; }
@@ -1493,7 +1558,7 @@ class SfFillupFormView extends Component {
             this.state.form.lastServiceDisplay = "";
             return;
         }
-        const serverDatetime = this.state.form.datetime.replace("T", " ") + ":00";
+        const serverDatetime = istInputToServer(this.state.form.datetime);
         const domain = [
             ["vehicle_id", "=", parseInt(this.state.form.vehicle_id)],
             ["datetime", "<", serverDatetime],
@@ -1542,17 +1607,17 @@ class SfFillupFormView extends Component {
 
     _formatDate(serverDatetime) {
         if (!serverDatetime) return "";
-        const d = new Date(serverDatetime.replace(" ", "T") + "Z");
-        if (isNaN(d)) return "";
-        return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+        const d = serverToIstDate(serverDatetime);
+        if (!d) return "";
+        return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     }
 
     _formatDateTime(serverDatetime) {
         if (!serverDatetime) return "";
-        const d = new Date(serverDatetime.replace(" ", "T") + "Z");
-        if (isNaN(d)) return "";
-        const datePart = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-        const timePart = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+        const d = serverToIstDate(serverDatetime);
+        if (!d) return "";
+        const datePart = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+        const timePart = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "UTC" });
         return datePart + ", " + timePart;
     }
 
@@ -1637,6 +1702,16 @@ class SfFillupFormView extends Component {
             reader.readAsDataURL(file);
         });
     }
+    /* Removing a file always asks first. */
+    onAskRemoveAttachment(key) { this.state.removeAttKey = key; }
+    onCancelRemoveAttachment() { this.state.removeAttKey = null; }
+    onConfirmRemoveAttachment() {
+        const key = this.state.removeAttKey;
+        this.state.removeAttKey = null;
+        if (key == null) return;
+        if (this.state.viewingAttachment && this.state.viewingAttachment.key === key) this.state.viewingAttachment = null;
+        this.onRemoveAttachment(key);
+    }
     onRemoveAttachment(key) {
         const idx = this.state.form.attachments.findIndex(a => a.key === key);
         if (idx !== -1) {
@@ -1654,16 +1729,48 @@ class SfFillupFormView extends Component {
     attachmentSrc(att) {
         return (att.isNew || att.pending) ? att.data : `/web/image/${att.id}`;
     }
+    /* Small preview for the thumbnail row; the full-size photo is only loaded when it is tapped. */
+    attachmentThumb(att) {
+        return (att.isNew || att.pending) ? att.data : `/web/image/${att.id}/256x256`;
+    }
+    isImageAttachment(att) {
+        return /\.(jpe?g|png|gif|webp|bmp|heic)$/i.test(att.name || "") || /^data:image\//.test(att.data || "") || !!att.id && !/\.(pdf|docx?)$/i.test(att.name || "");
+    }
+    /* Clicking the empty box opens the file picker; once files are shown only the + button does. */
+    onAttachmentZoneClick() {
+        if (!this.state.form.attachments.length) this.onClickAttachmentZone();
+    }
+    onOpenDesktopAttachment(att) {
+        if (!this.isImageAttachment(att)) {
+            const url = (att.isNew || att.pending) ? att.data : `/web/content/${att.id}?download=true`;
+            const a = document.createElement("a");
+            a.href = url; a.download = att.name || "file"; document.body.appendChild(a); a.click(); a.remove();
+            return;
+        }
+        this.state.imageViewer = { name: att.name, src: this.attachmentSrc(att), zoom: 1, rotate: 0 };
+    }
+    onCloseImageViewer() { this.state.imageViewer = null; }
+    onImageZoomIn() { const v = this.state.imageViewer; if (v) v.zoom = Math.min(v.zoom + 0.25, 3); }
+    onImageZoomOut() { const v = this.state.imageViewer; if (v) v.zoom = Math.max(v.zoom - 0.25, 0.5); }
+    onImageReset() { const v = this.state.imageViewer; if (v) { v.zoom = 1; v.rotate = 0; } }
+    onImageRotate() { const v = this.state.imageViewer; if (v) v.rotate = (v.rotate + 90) % 360; }
+    onImageDownload() {
+        const v = this.state.imageViewer;
+        if (!v) return;
+        const a = document.createElement("a");
+        a.href = v.src; a.download = v.name || "image"; document.body.appendChild(a); a.click(); a.remove();
+    }
     onViewAttachment(att) {
         this.state.viewingAttachment = att;
     }
     onCloseAttachmentViewer() {
         this.state.viewingAttachment = null;
     }
+    /* Only an Administrator may delete saved fill-ups and their files (the server enforces it). */
+    get isAdminUser() { return FUEL_LOG_DELETE_ENABLED && !!session.is_admin; }
     onDeleteViewingAttachment() {
         if (!this.state.viewingAttachment) return;
-        this.onRemoveAttachment(this.state.viewingAttachment.key);
-        this.state.viewingAttachment = null;
+        this.onAskRemoveAttachment(this.state.viewingAttachment.key);
     }
     async onShareAttachment() {
         const att = this.state.viewingAttachment;
@@ -1746,7 +1853,7 @@ class SfFillupFormView extends Component {
         await new Promise(resolve => setTimeout(resolve, 400));
         const vals = {
             vehicle_id: f.vehicle_id ? parseInt(f.vehicle_id) : false,
-            datetime: f.datetime ? f.datetime.replace("T", " ") + ":00" : false,
+            datetime: f.datetime ? istInputToServer(f.datetime) : false,
             station_type: f.station_type || false,
             diesel_tanker_id: f.diesel_tanker_id ? parseInt(f.diesel_tanker_id) : false,
             filling_station: f.filling_station || false,
@@ -1770,6 +1877,8 @@ class SfFillupFormView extends Component {
 
         let resId = this.state.resId;
         const isNew = !resId;
+        /* the date and time of an entry only change when a person changes them */
+        if (resId && f.datetime === this._origDatetime) delete vals.datetime;
         try {
             if (resId) {
                 await this.orm.write("simply.fleet.fuel.log", [resId], vals);

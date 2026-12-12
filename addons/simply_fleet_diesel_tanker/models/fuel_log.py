@@ -8,7 +8,7 @@ class SimplyFleetFuelLog(models.Model):
     tanker_dispensing_id = fields.Many2one('simply.fleet.tanker.dispensing', string='Tanker Dispensing', readonly=True)
     
     # Add relation to diesel tanker
-    diesel_tanker_id = fields.Many2one('simply.fleet.diesel.tanker', string='Diesel Tanker Source', 
+    diesel_tanker_id = fields.Many2one('simply.fleet.diesel.tanker', string='Diesel Tanker Source', tracking=True,
                                       domain="[('current_fuel_level', '>', 0)]")
     
     # Override create method to automatically reduce diesel tanker fuel level

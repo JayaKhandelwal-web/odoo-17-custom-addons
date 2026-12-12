@@ -181,21 +181,21 @@ export class KredilyHiringHub extends Component {
     }
 
     async loadHub() {
-        this.state.hub = await this.orm.call("hr.applicant", "get_kredily_hub_stats", []);
+        this.state.hub = await this.orm.call("kredily.hiring.applicant", "get_kredily_hub_stats", []);
     }
 
     async loadRequisitions() {
         this.state.requisitions = await this.orm.searchRead(
-            "hr.job", [], ["name", "kredily_req_state", "no_of_recruitment", "user_id"],
+            "hr.job", [], ["name", "kredily_req_state", "no_of_recruitment", "kredily_recruiter_id"],
             { order: "id desc" });
     }
 
     async loadPipeline() {
         const [stages, jobs, cards] = await Promise.all([
-            this.orm.searchRead("hr.recruitment.stage", [], ["name", "sequence", "fold"], { order: "sequence, id" }),
+            this.orm.searchRead("kredily.hiring.stage", [], ["name", "sequence", "fold"], { order: "sequence, id" }),
             this.orm.searchRead("hr.job", [], ["name"], { order: "name" }),
             this.orm.searchRead(
-                "hr.applicant", [["active", "=", true]],
+                "kredily.hiring.applicant", [["active", "=", true]],
                 ["partner_name", "display_name", "job_id", "stage_id", "kredily_avg_score", "kredily_offer_state", "source_id"],
                 { order: "id desc", limit: 500 }),
         ]);
@@ -210,12 +210,12 @@ export class KredilyHiringHub extends Component {
     async loadCandidates() {
         const [candidates, jobs, stages] = await Promise.all([
             this.orm.searchRead(
-                "hr.applicant", [["active", "=", true]],
+                "kredily.hiring.applicant", [["active", "=", true]],
                 ["partner_name", "display_name", "job_id", "stage_id", "kredily_avg_score", "source_id",
                  "create_date", "date_last_stage_update", "email_from", "kredily_experience_years", "kredily_skills"],
                 { order: "create_date desc, id desc", limit: 1000 }),
             this.orm.searchRead("hr.job", [], ["name"], { order: "name" }),
-            this.orm.searchRead("hr.recruitment.stage", [], ["name"], { order: "sequence, id" }),
+            this.orm.searchRead("kredily.hiring.stage", [], ["name"], { order: "sequence, id" }),
         ]);
         this.state.candidates = candidates;
         this.state.jobs = jobs;
@@ -395,7 +395,7 @@ export class KredilyHiringHub extends Component {
         if (this.state.kaiBusy) return;
         this.state.kaiBusy = true;
         try {
-            const res = await this.orm.call("hr.applicant", "kredily_kai_search", [query]);
+            const res = await this.orm.call("kredily.hiring.applicant", "kredily_kai_search", [query]);
             this.state.kaiIds = res.ids;
             this.state.kaiQuery = query;
             this.state.candSearch = "";
@@ -437,7 +437,7 @@ export class KredilyHiringHub extends Component {
         k.error = "";
         k.answer = "";
         try {
-            k.answer = await this.orm.call("hr.applicant", "kredily_kai_ask", [question]);
+            k.answer = await this.orm.call("kredily.hiring.applicant", "kredily_kai_ask", [question]);
         } catch (err) {
             k.error = errorMessage(err);
         } finally {
@@ -549,7 +549,7 @@ export class KredilyHiringHub extends Component {
                 const attachmentId = Array.isArray(stored) ? stored[0] : stored;
                 this.notification.add(`Reading ${file.name}…`, { type: "info" });
                 const firstStage = this.state.candStages[0];
-                const applicantId = await this.orm.call("hr.applicant", "kredily_create_from_cv",
+                const applicantId = await this.orm.call("kredily.hiring.applicant", "kredily_create_from_cv",
                     [attachmentId, false, firstStage ? firstStage.id : false]);
                 this.notification.add(`Added candidate from ${file.name}.`, { type: "success" });
                 await this.loadCandidates();
@@ -620,7 +620,7 @@ export class KredilyHiringHub extends Component {
                     ...this.firstStageVals(),
                 };
             });
-            await this.orm.create("hr.applicant", vals);
+            await this.orm.create("kredily.hiring.applicant", vals);
             this.state.importOpen = false;
             this.notification.add(`Imported ${vals.length} candidate${vals.length === 1 ? "" : "s"}.`, { type: "success" });
             await this.loadCandidates();
@@ -696,7 +696,7 @@ export class KredilyHiringHub extends Component {
             };
             if (f.job) vals.job_id = f.job;
             if (notes.length) vals.description = `<p>${notes.map(escapeHtml).join("<br/>")}</p>`;
-            await this.orm.create("hr.applicant", [vals]);
+            await this.orm.create("kredily.hiring.applicant", [vals]);
             this.state.addCand.open = false;
             this.notification.add("Candidate created.", { type: "success" });
             await this.loadCandidates();
@@ -820,7 +820,7 @@ export class KredilyHiringHub extends Component {
         this.state.scheduleOpen = true;
         try {
             const [applicants, users] = await Promise.all([
-                this.orm.searchRead("hr.applicant", [["active", "=", true]], ["partner_name", "display_name"], { order: "id desc", limit: 300 }),
+                this.orm.searchRead("kredily.hiring.applicant", [["active", "=", true]], ["partner_name", "display_name"], { order: "id desc", limit: 300 }),
                 this.orm.searchRead("res.users", [["share", "=", false]], ["name"], { order: "name", limit: 100 }),
             ]);
             this.state.applicants = applicants;
@@ -999,7 +999,7 @@ export class KredilyHiringHub extends Component {
 
     async loadApprovals() {
         const all = await this.orm.searchRead(
-            "hr.applicant", [["kredily_offer_state", "in", ["pending", "approved", "sent"]]],
+            "kredily.hiring.applicant", [["kredily_offer_state", "in", ["pending", "approved", "sent"]]],
             ["partner_name", "display_name", "job_id", "kredily_avg_score", "kredily_offer_state",
              "create_date", "write_date"],
             { order: "write_date desc" });
@@ -1122,11 +1122,11 @@ export class KredilyHiringHub extends Component {
     }
 
     approveOffer(app) {
-        return this.runAction("hr.applicant", "action_kredily_approve_offer", [app.id], "Offer approved.");
+        return this.runAction("kredily.hiring.applicant", "action_kredily_approve_offer", [app.id], "Offer approved.");
     }
 
     sendOffer(app) {
-        return this.runAction("hr.applicant", "action_kredily_send_offer", [app.id], "Offer sent.");
+        return this.runAction("kredily.hiring.applicant", "action_kredily_send_offer", [app.id], "Offer sent.");
     }
 
     // Pipeline drag and drop: move a candidate to another stage.
@@ -1150,7 +1150,7 @@ export class KredilyHiringHub extends Component {
         const card = this.state.cards.find((c) => c.id === id);
         if (!card || (card.stage_id && card.stage_id[0] === stage.id)) return;
         try {
-            await this.orm.write("hr.applicant", [id], { stage_id: stage.id });
+            await this.orm.write("kredily.hiring.applicant", [id], { stage_id: stage.id });
             this.notification.add(`Moved to ${stage.name}.`, { type: "success" });
             await this.loadPipeline();
         } catch (err) {

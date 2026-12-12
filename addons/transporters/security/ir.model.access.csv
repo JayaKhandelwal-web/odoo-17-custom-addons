@@ -16,12 +16,4 @@ access_transporters_company_profile_internal,transporters.company.profile.intern
 access_transporters_followup_stage_internal,transporters.followup.stage.internal,model_transporters_followup_stage,base.group_user,1,1,1,1
 access_transporters_ab_test_internal,transporters.ab.test.internal,model_transporters_ab_test,base.group_user,1,1,1,1
 access_transporters_failed_login_admin,transporters.failed.login.admin,model_transporters_failed_login,base.group_system,1,0,0,0
-access_transporters_login_log_admin,transporters.login.log.admin,model_transporters_login_log,base.group_system,1,0,0,0
 access_transporters_driver_category_internal,transporters.driver.category.internal,model_transporters_driver_category,base.group_user,1,1,1,1
-access_transporters_vehicle_group_internal,transporters.vehicle.group.internal,model_transporters_vehicle_group,base.group_user,1,1,1,1
-access_transporters_vehicle_stay_internal,transporters.vehicle.stay.internal,model_transporters_vehicle_stay,base.group_user,1,1,1,1
-access_transporters_cargo_group_internal,transporters.cargo.group.internal,model_transporters_cargo_group,base.group_user,1,1,1,1
-access_transporters_cargo_manifest_internal,transporters.cargo.manifest.internal,model_transporters_cargo_manifest,base.group_user,1,1,1,1
-access_transporters_base_location_internal,transporters.base.location.internal,model_transporters_base_location,base.group_user,1,1,1,1
-access_transporters_product_category_internal,transporters.product.category.internal,model_transporters_product_category,base.group_user,1,1,1,1
-access_transporters_product_internal,transporters.product.internal,model_transporters_product,base.group_user,1,1,1,1

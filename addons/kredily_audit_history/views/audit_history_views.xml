@@ -12,6 +12,6 @@
         id="menu_kredily_audit_history"
         name="Audit History"
         action="action_kredily_audit_history"
-        parent="hr_payroll_community.menu_hr_payroll_community_root"
+        parent="kredily.menu_kredily_root"
         sequence="1"/>
 </odoo>

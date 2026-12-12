@@ -17835,6 +17835,11 @@ body.knk_night_mode .sf-log-detail-edit-btn:hover {
     #sf_fillup_form_root .sf-form-field.sf-mob-odo-has-hint:has(.sf-mob-odo-suffix) {
         margin-bottom: 80px;
     }
+    /* Just the "Last Odo" line (up to 3 lines on a narrow phone): 56px is enough, so there
+       is no big empty gap before Partial Tank. The full 80px stays for the warning case. */
+    #sf_fillup_form_root .sf-form-field.sf-mob-odo-has-hint:not(.sf-mob-odo-warn):has(.sf-mob-odo-suffix) {
+        margin-bottom: 56px;
+    }
     #sf_fillup_form_root .sf-odo-hint-below {
         position: absolute;
         top: 100%;
@@ -20392,6 +20397,15 @@ body.knk_night_mode .sf-log-detail-edit-btn:hover {
     border: 1px dashed #d8dfe9; background: #f2f4f7; border-radius: 5px; height: 120px; padding: 0 8px;
     display: flex; align-items: center; justify-content: center; font-size: 12px; color: #000;
 }
+.sf-attach-dropzone.sf-attach-dropzone-fu.sf-fu-has-files { justify-content: flex-start; align-items: center; padding: 10px 12px; cursor: default; }
+.sf-fu-thumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.sf-fu-thumb { position: relative; width: 96px; height: 64px; }
+.sf-fu-thumb-img { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; border: 1px solid #d8dfe9; background: #fff; cursor: pointer; display: block; }
+.sf-fu-thumb-file { width: 100%; height: 100%; border-radius: 3px; border: 1px solid #d8dfe9; background: #fff; cursor: pointer; font-size: 10px; padding: 4px; overflow: hidden; word-break: break-all; display: flex; align-items: center; justify-content: center; text-align: center; }
+.sf-fu-thumb-x { position: absolute; top: -8px; right: -8px; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 1px solid #8a94a6; color: #555; font-size: 9px; line-height: 14px; text-align: center; cursor: pointer; }
+.sf-fu-thumb-x:hover { background: #fdecea; color: #c62828; border-color: #c62828; }
+.sf-fu-thumb-add { background: none; border: 0; color: #555; cursor: pointer; padding: 0; display: flex; }
+.sf-fu-thumb-add:hover { color: #2a6fa8; }
 .sf-attach-dropzone-fu .sf-attach-browse-link { color: #2b7fff; text-decoration: none; font-size: 12px; }
 
 /* ============================================================
@@ -24425,3 +24439,590 @@ body.knk_night_mode .sf-log-detail-edit-btn:hover {
     border-radius: 0 0 8px 8px;
 }
 .sf-mob-attach-wrap, .sf-att-detail-wrap { display: inline-block; }
+
+/* Fill-up change history (under the attachments) */
+.sf-fu-history { margin-top: 14px; padding-top: 10px; border-top: 1px solid #e3e6ea; }
+.sf-fu-history-item { margin: 8px 0; padding: 8px 10px; background: #f6f7f9; border-radius: 6px; font-size: 13px; }
+.sf-fu-history-head { color: #555; margin-bottom: 3px; }
+.sf-fu-history-line { color: #333; line-height: 1.5; font-size: 13px; }
+.sf-fu-history-old { color: #888; text-decoration: line-through; }
+
+/* Fill-ups list (desktop): Efficiency figures in bold */
+.sf-inspection-page .sf-row td.sf-td-eff {
+    font-weight: 700 !important;
+}
+
+/* Fill-ups Date header: sort arrow is a bold chevron icon like the original */
+#sf_fillup_shell_root .sf-th-date .sf-sort-chev {
+    margin-left: 5px;
+    vertical-align: middle;
+    flex: none;
+}
+
+/* Fill-ups mobile card: Distance Travelled sits between Quantity and Amount on the second row */
+#sf_fillup_shell_root .sf-mfc-dist {
+    font-size: 15px;
+    color: #1a1a1a;
+    flex-shrink: 0;
+}
+body.knk_night_mode #sf_fillup_shell_root .sf-mfc-dist {
+    color: #94a2c7 !important;
+}
+#sf_fillup_shell_root .sf-mfc-vline {
+    margin-top: 0;
+}
+
+/* ── Loading / saving indicator: a rotating circle in the middle of the screen ──
+   Replaces the plain "Loading…" text that sat in a corner. One rule for every
+   screen that shows <div class="sf-loading">, and for the Save overlay of the
+   Fill-up / Mileage / Expense forms (desktop as well as phone). */
+@keyframes sf-spin { to { transform: rotate(360deg); } }
+.sf-loading {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    width: 48px !important;
+    height: 48px !important;
+    margin: -24px 0 0 -24px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    color: transparent !important;
+    z-index: 1650;
+    pointer-events: none;
+}
+.sf-loading::before,
+#sf_fillup_form_root .sf-saving-bar,
+#sf_mileage_form_root .sf-saving-bar,
+#sf_expense_form_root .sf-saving-bar {
+    content: "";
+    display: block;
+    box-sizing: border-box;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 4px solid rgba(17, 43, 60, 0.15);
+    border-top-color: #112b3c;
+    background: none;
+    overflow: visible;
+    animation: sf-spin 0.8s linear infinite;
+}
+#sf_fillup_form_root .sf-saving-bar::before,
+#sf_mileage_form_root .sf-saving-bar::before,
+#sf_expense_form_root .sf-saving-bar::before {
+    display: none;
+}
+#sf_fillup_form_root .sf-saving-overlay,
+#sf_mileage_form_root .sf-saving-overlay,
+#sf_expense_form_root .sf-saving-overlay {
+    display: flex !important;
+    position: fixed;
+    inset: 0;
+    z-index: 1650;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.5);
+}
+body.knk_night_mode .sf-loading::before,
+body.knk_night_mode #sf_fillup_form_root .sf-saving-bar,
+body.knk_night_mode #sf_mileage_form_root .sf-saving-bar,
+body.knk_night_mode #sf_expense_form_root .sf-saving-bar {
+    border-color: rgba(255, 255, 255, 0.2);
+    border-top-color: #94a2c7;
+}
+body.knk_night_mode #sf_fillup_form_root .sf-saving-overlay,
+body.knk_night_mode #sf_mileage_form_root .sf-saving-overlay,
+body.knk_night_mode #sf_expense_form_root .sf-saving-overlay {
+    background: rgba(0, 0, 0, 0.4);
+}
+
+/* Shared busy overlay (sf_busy_spinner.js): dims the page and shows a rotating circle
+   in the middle while a Simply Fleet record is being saved. */
+.sf-busy-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.5);
+}
+.sf-busy-spinner {
+    box-sizing: border-box;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 4px solid rgba(17, 43, 60, 0.15);
+    border-top-color: #112b3c;
+    animation: sf-spin 0.8s linear infinite;
+}
+body.knk_night_mode .sf-busy-overlay { background: rgba(0, 0, 0, 0.4); }
+body.knk_night_mode .sf-busy-spinner {
+    border-color: rgba(255, 255, 255, 0.2);
+    border-top-color: #94a2c7;
+}
+
+/* Fill-up form: "Change history" is a plain heading above its text (it used to be a
+   floating-label box, so on the phone the label sat on top of the text). */
+#sf_fillup_form_root .sf-fu-history { grid-column: 1 / -1; }
+#sf_fillup_form_root .sf-fu-history-title { font-weight: 600; font-size: 13px; color: #112b3c; margin-bottom: 4px; }
+
+/* The page-loading circle only appears once a load has really taken a moment (about a third of a
+   second), so quick page changes do not flash it. sf_busy_spinner.js adds .sf-loading-idle to hide
+   one that is left on screen while nothing is being loaded. */
+@keyframes sf-fade-in { to { opacity: 1; } }
+.sf-loading {
+    opacity: 0;
+    animation: sf-fade-in 0.01s linear 0.35s forwards;
+}
+.sf-loading.sf-loading-idle { display: none !important; }
+
+/* Odoo's own corner "Loading" box is not shown on Simply Fleet screens (the centred circle is used). */
+/* Whole Odoo: the corner "Loading" box is replaced everywhere by the centred circle. */
+.o_loading_indicator { display: none !important; }
+.sf-global-spinner {
+    position: fixed; inset: 0; z-index: 100000; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+}
+
+/* Profile photo inside the drawer's avatar circle */
+#sf-nav-sidebar .sf-sb-profile-avatar { overflow: hidden; }
+#sf-nav-sidebar .sf-sb-profile-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   Daily Mileage — desktop styling matched to the original Simply Fleet
+   (values measured from web.simplyfleet.app/dailymileage, Dec 2026).
+   Scoped to the two Daily Mileage screens only; mobile is untouched.
+   ═══════════════════════════════════════════════════════════════════ */
+@media (min-width: 768px) {
+    /* ── list screen ── */
+    #sf_mileage_shell_root.sf-inspection-page { font-size: 14px; color: #212529; }
+    #sf_mileage_shell_root .sf-title { font-size: 18px; font-weight: 500; color: #000; }
+    #sf_mileage_shell_root .sf-add-btn {
+        height: 32px; padding: 0 10px; min-width: 106px; font-size: 14px; font-weight: 500;
+        border-radius: 5px; border: 1px solid #205375; background: #205375; color: #fff;
+    }
+    #sf_mileage_shell_root .sf-log-list-panel {
+        background: #fff !important; border: 0 !important; border-radius: 5px !important; box-shadow: none !important;
+    }
+    #sf_mileage_shell_root .sf-fbar { background: transparent; padding: 8px 16px; gap: 12px; align-items: center; }
+    #sf_mileage_shell_root .sf-finput {
+        width: 130px; height: 32px; padding: 0 8px; font-size: 12px; font-weight: 300; color: #000;
+        border: 1px solid #d8dfe9; border-radius: 5px; background: #fff;
+    }
+    #sf_mileage_shell_root .sf-fselect {
+        height: 32px; font-size: 14px; font-weight: 300; color: #212529;
+        border: 1px solid #d8dfe9; border-radius: 5px; background: #fff;
+    }
+    #sf_mileage_shell_root .sf-morefilter-btn {
+        height: 32px; padding: 0 10px; font-size: 14px; font-weight: 500; color: #000;
+        border: 1px solid #d8dfe9; border-radius: 5px; background: #fff;
+    }
+    #sf_mileage_shell_root .sf-morebtn {
+        width: 32px; height: 32px; padding: 4px 8px; font-size: 14px; font-weight: 400; color: #000;
+        border: 1px solid #d8dfe9; border-radius: 5px; background: #fff;
+    }
+    #sf_mileage_shell_root .sf-mileage-stat-row { background: transparent; padding: 4px 16px 0; }
+    #sf_mileage_shell_root .sf-mileage-stat-label { font-size: 12px; font-weight: 300; color: #000; }
+    #sf_mileage_shell_root .sf-mileage-stat-value { font-size: 16px; font-weight: 500; color: #000; }
+    #sf_mileage_shell_root .sf-tbl { font-size: 14px; }
+    #sf_mileage_shell_root .sf-tbl thead th {
+        background: #fff !important; color: #000 !important; font-size: 14px !important; font-weight: 700 !important; height: 40px; padding: 10px 5px !important;
+    }
+    #sf_mileage_shell_root .sf-tbl tbody td {
+        color: #000 !important; font-size: 14px !important; font-weight: 400 !important; height: 42px; padding: 10px 5px !important;
+    }
+    #sf_mileage_shell_root .sf-tbl input[type=checkbox] { width: 13px; height: 13px; }
+    #sf_mileage_shell_root .sf-asset-avatar {
+        width: 20px; height: 20px; border-radius: 50%; background: #d4e5f6; border: 1px solid #009bd9; padding: 2px;
+    }
+    #sf_mileage_shell_root .sf-pg-info { font-size: 12px !important; font-weight: 300 !important; color: #999 !important; }
+    #sf_mileage_shell_root .sf-pg-sel {
+        height: 32px !important; width: 93px !important; font-size: 12px !important; color: #999 !important; border: 1px solid #d8dfe9 !important; border-radius: 5px !important; padding: 6px 10px !important;
+    }
+
+    /* ── Add / Edit form ── */
+    #sf_mileage_form_root.sf-inspection-page { font-size: 14px; color: #212529; }
+    #sf_mileage_form_root .sf-title { font-size: 18px; font-weight: 500; color: #000; }
+    #sf_mileage_form_root .sf-save-btn,
+    #sf_mileage_form_root .sf-cancel-btn {
+        width: 100px; height: 32px; padding: 0 10px; font-size: 14px; font-weight: 500; border-radius: 5px;
+    }
+    #sf_mileage_form_root .sf-save-btn { background: #205375; border: 1px solid #205375; color: #fff; }
+    #sf_mileage_form_root .sf-cancel-btn { background: #fff; border: 1px solid #d8dfe9; color: #000; }
+    #sf_mileage_form_root .sf-form-card { background: #fff !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 14px 16px; }
+    #sf_mileage_form_root .sf-form-label { font-size: 12px; font-weight: 400; color: #212529; }
+    #sf_mileage_form_root .sf-mileage-top-row .sf-form-field,
+    #sf_mileage_form_root .sf-mileage-odo-row .sf-form-field { width: 286px; flex: 0 0 286px; max-width: 286px; }
+    #sf_mileage_form_root .sf-mileage-date-field { width: 286px; max-width: 286px; }
+    #sf_mileage_form_root .sf-form-input,
+    #sf_mileage_form_root .sf-form-textarea {
+        font-size: 14px; color: #000; border: 1px solid #d8dfe9; border-radius: 5px;
+    }
+    #sf_mileage_form_root .sf-form-input { height: 34px; }
+    #sf_mileage_form_root .sf-mileage-comments-field { width: 100%; max-width: 678px; }
+    #sf_mileage_form_root .sf-mileage-comments-field .sf-form-textarea {
+        font-size: 12px; height: 34px; min-height: 34px; padding: 7px 10px;
+    }
+}
+
+/* Daily Mileage ⋮ menu + import dialog */
+#sf_mileage_shell_root .sf-more-menu-wrap { position: relative; display: inline-block; }
+#sf_mileage_shell_root .sf-more-menu {
+    position: absolute; right: 0; top: 36px; z-index: 50; min-width: 130px; padding: 4px 0;
+    background: #fff; border: 1px solid #d8dfe9; border-radius: 5px; box-shadow: 0 4px 12px rgba(0,0,0,.12);
+}
+#sf_mileage_shell_root .sf-more-menu-item {
+    display: block; width: 100%; padding: 7px 14px; border: 0; background: none; text-align: left;
+    font-size: 12px; font-weight: 400; color: #000; cursor: pointer;
+}
+#sf_mileage_shell_root .sf-more-menu-item:hover { background: #f2f4f7; }
+#sf_mileage_shell_root .sf-import-box { width: 520px; max-width: 92vw; text-align: left; display: block; padding: 22px 24px; background: #fff; border-radius: 8px; position: relative; }
+#sf_mileage_shell_root .sf-import-title { font-size: 16px; font-weight: 500; margin-bottom: 8px; color: #000; }
+#sf_mileage_shell_root .sf-import-help { font-size: 12px; color: #555; margin-bottom: 12px; line-height: 1.5; }
+#sf_mileage_shell_root .sf-import-actions { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+#sf_mileage_shell_root .sf-import-file-btn { cursor: pointer; display: inline-flex; align-items: center; }
+#sf_mileage_shell_root .sf-import-filename { font-size: 12px; color: #777; }
+#sf_mileage_shell_root .sf-import-msg { font-size: 12px; margin: 8px 0; max-height: 180px; overflow: auto; }
+#sf_mileage_shell_root .sf-import-err { color: #c0392b; }
+#sf_mileage_shell_root .sf-import-ok { color: #1e8e3e; }
+#sf_mileage_shell_root .sf-import-msg ul { margin: 6px 0 0 16px; padding: 0; }
+
+/* ═══ Trips: styling measured from the original Simply Fleet (desktop only) ═══ */
+@media (min-width: 768px) {
+    #sf_trip_shell_root.sf-inspection-page { font-size: 14px; color: #212529; }
+    #sf_trip_shell_root .sf-title { font-size: 18px; font-weight: 500; color: #000; }
+    #sf_trip_shell_root .sf-add-btn {
+        height: 32px; padding: 0 10px; min-width: 100px; font-size: 14px; font-weight: 500;
+        border-radius: 5px; border: 1px solid #205375; background: #205375; color: #fff;
+    }
+    #sf_trip_shell_root .sf-log-list-panel {
+        background: #fff !important; border: 0 !important; border-radius: 5px !important; box-shadow: none !important;
+    }
+    #sf_trip_shell_root .sf-fbar { background: transparent; padding: 8px 16px; gap: 12px; align-items: center; }
+    #sf_trip_shell_root .sf-finput {
+        width: 130px; height: 32px; padding: 0 8px; font-size: 12px; font-weight: 300; color: #000;
+        border: 1px solid #d8dfe9; border-radius: 5px; background: #fff;
+    }
+    #sf_trip_shell_root .sf-fselect {
+        height: 32px; font-size: 14px; font-weight: 300; color: #212529;
+        border: 1px solid #d8dfe9; border-radius: 5px; background: #fff;
+    }
+    #sf_trip_shell_root .sf-morefilter-btn {
+        height: 32px; padding: 0 10px; font-size: 14px; font-weight: 500; color: #000;
+        border: 1px solid #d8dfe9; border-radius: 5px; background: #fff;
+    }
+    #sf_trip_shell_root .sf-morebtn,
+    #sf_trip_shell_root .sf-col-menu-btn {
+        width: 32px; height: 32px; padding: 4px 8px; font-size: 14px; font-weight: 400; color: #000;
+        border: 1px solid #d8dfe9; border-radius: 5px; background: #fff;
+    }
+    #sf_trip_shell_root .sf-stat-row { background: transparent; padding: 4px 16px 0; }
+    #sf_trip_shell_root .sf-stat-label { font-size: 12px; font-weight: 300; color: #000; }
+    #sf_trip_shell_root .sf-stat-value { font-size: 16px; font-weight: 500; color: #000; }
+    #sf_trip_shell_root .sf-tbl { font-size: 14px; }
+    #sf_trip_shell_root .sf-tbl thead th {
+        background: #fff !important; color: #000 !important; font-size: 14px !important; font-weight: 700 !important; height: 40px; padding: 10px 5px !important;
+    }
+    #sf_trip_shell_root .sf-tbl tbody td {
+        color: #000 !important; font-size: 14px !important; font-weight: 400 !important; height: 42px; padding: 10px 5px !important;
+    }
+    #sf_trip_shell_root .sf-tbl input[type=checkbox] { width: 13px; height: 13px; }
+    #sf_trip_shell_root .sf-asset-avatar {
+        width: 20px; height: 20px; border-radius: 50%; background: #d4e5f6; border: 1px solid #009bd9; padding: 2px;
+    }
+    #sf_trip_shell_root .sf-tbl .sf-dd-status {
+        height: 24px; padding: 0 6px; display: inline-flex; align-items: center; border-radius: 12px;
+        font-size: 12px; font-weight: 400; color: #000;
+    }
+    #sf_trip_shell_root .sf-pg-info { font-size: 12px !important; font-weight: 300 !important; color: #999 !important; }
+    #sf_trip_shell_root .sf-pg-sel {
+        height: 32px !important; width: 93px !important; font-size: 12px !important; color: #999 !important; border: 1px solid #d8dfe9 !important; border-radius: 5px !important; padding: 6px 10px !important;
+    }
+}
+
+/* Trips Add/Edit form (desktop) */
+@media (min-width: 768px) {
+    #sf_trip_form_root.sf-inspection-page { font-size: 14px; color: #212529; }
+    #sf_trip_form_root .sf-title { font-size: 18px; font-weight: 500; color: #000; }
+    #sf_trip_form_root .sf-save-btn,
+    #sf_trip_form_root .sf-cancel-btn {
+        width: 100px; height: 32px; padding: 0 10px; font-size: 14px; font-weight: 500; border-radius: 5px;
+    }
+    #sf_trip_form_root .sf-save-btn { background: #205375; border: 1px solid #205375; color: #fff; }
+    #sf_trip_form_root .sf-cancel-btn { background: #fff; border: 1px solid #d8dfe9; color: #000; }
+    #sf_trip_form_root .sf-form-card { background: #fff !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+    #sf_trip_form_root .sf-trip-mode-btn {
+        height: 34px; padding: 10px 15px; font-size: 14px; font-weight: 500; color: #000;
+        background: #fff; border: 1px solid #d3d3d3;
+    }
+    #sf_trip_form_root .sf-trip-mode-btn:first-child { border-radius: 6px 0 0 6px; }
+    #sf_trip_form_root .sf-trip-mode-btn:last-child { border-radius: 0 6px 6px 0; }
+    #sf_trip_form_root .sf-trip-mode-btn.sf-trip-mode-active,
+    #sf_trip_form_root .sf-trip-mode-btn[class*="active"] { background: #c6c7c8; border-color: #babbbc; font-weight: 500; }
+    #sf_trip_form_root .sf-tab {
+        padding: 10px 20px !important; font-size: 14px !important; font-weight: 300 !important; color: #000 !important;
+        background: #f0f8ff !important; border: 1px solid transparent !important; border-radius: 6px 6px 0 0 !important;
+        height: auto !important;
+    }
+    #sf_trip_form_root .sf-tab.sf-tab-active {
+        font-weight: 600 !important; background: #fff !important; border-color: #ddd #ddd #fff !important;
+    }
+    #sf_trip_form_root .sf-form-label { font-size: 12px; font-weight: 300; color: #000; }
+    #sf_trip_form_root .sf-form-input,
+    #sf_trip_form_root .sf-form-select,
+    #sf_trip_form_root .sf-form-textarea {
+        font-size: 14px; font-weight: 400; color: #000; border: 1px solid #d8dfe9; border-radius: 5px;
+    }
+    #sf_trip_form_root .sf-form-input,
+    #sf_trip_form_root .sf-form-select { height: 34px; }
+    #sf_trip_form_root textarea.sf-form-textarea { font-size: 12px; min-height: 34px; padding: 7px 10px; }
+}
+
+/* Trips ⋮ menu + Import wizard (layout follows the original's 3-step wizard) */
+#sf_trip_shell_root .sf-more-menu-wrap { position: relative; display: inline-block; }
+#sf_trip_shell_root .sf-more-menu {
+    position: absolute; right: 0; top: 36px; z-index: 50; min-width: 130px; padding: 4px 0;
+    background: #fff; border: 1px solid #d8dfe9; border-radius: 5px; box-shadow: 0 4px 12px rgba(0,0,0,.12);
+}
+#sf_trip_shell_root .sf-more-menu-item {
+    display: block; width: 100%; padding: 7px 14px; border: 0; background: none; text-align: left;
+    font-size: 12px; font-weight: 400; color: #000; cursor: pointer;
+}
+#sf_trip_shell_root .sf-more-menu-item:hover { background: #f2f4f7; }
+#sf_trip_shell_root .sf-import-wizard {
+    width: 698px; max-width: 94vw; max-height: 90vh; overflow: auto; background: #fff; border-radius: 6px;
+    padding: 0 14px 14px; text-align: left; position: relative; color: #212529;
+}
+#sf_trip_shell_root .sf-iw-head { display: flex; align-items: center; justify-content: space-between; height: 50px; border-bottom: 1px solid #e5e7eb; margin: 0 -14px 12px; padding: 0 14px; }
+#sf_trip_shell_root .sf-iw-title { font-size: 14px; font-weight: 500; color: #000; }
+#sf_trip_shell_root .sf-iw-close { border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: #555; }
+#sf_trip_shell_root .sf-iw-steps { display: flex; margin-bottom: 14px; }
+#sf_trip_shell_root .sf-iw-step { flex: 1; position: relative; text-align: center; padding-top: 14px; border-top: 2px solid #8ab8e6; font-size: 14px; font-weight: 300; color: #555; }
+#sf_trip_shell_root .sf-iw-step .sf-iw-dot { position: absolute; left: 50%; top: -7px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; border: 1px solid #8ab8e6; }
+#sf_trip_shell_root .sf-iw-step-on { font-weight: 500; color: #000; }
+#sf_trip_shell_root .sf-iw-step-on .sf-iw-dot { background: #205375; border-color: #205375; }
+#sf_trip_shell_root .sf-iw-help { font-size: 12px; margin-bottom: 8px; }
+#sf_trip_shell_root .sf-iw-help a { color: #2b7fff; }
+#sf_trip_shell_root .sf-iw-drop {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    height: 276px; background: #f1f2f4; border: 1px solid #e5e7eb; border-radius: 4px;
+}
+#sf_trip_shell_root .sf-iw-drop-text { font-size: 12px; font-weight: 500; color: #000; }
+#sf_trip_shell_root .sf-iw-drop-link { font-size: 12px; color: #2b7fff; }
+#sf_trip_shell_root .sf-iw-table-wrap { max-height: 480px; overflow: auto; }
+#sf_trip_shell_root .sf-iw-table { width: 100%; border-collapse: collapse; }
+#sf_trip_shell_root .sf-iw-table th { text-align: left; font-size: 14px; font-weight: 500; color: #000; padding: 10px 6px; border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; background: #fff; }
+#sf_trip_shell_root .sf-iw-table td { padding: 6px; border-bottom: 1px solid #eee; vertical-align: middle; }
+#sf_trip_shell_root .sf-iw-colname { font-size: 14px; font-weight: 400; color: #000; }
+#sf_trip_shell_root .sf-iw-colsample { font-size: 12px; font-weight: 300; color: #555; }
+#sf_trip_shell_root .sf-iw-fieldcell { display: flex; gap: 8px; }
+#sf_trip_shell_root .sf-iw-select { flex: 1; min-width: 0; height: 32px; padding: 0 8px; font-size: 14px; border: 1px solid #d8dfe9; border-radius: 5px; background: #fff; color: #000; }
+#sf_trip_shell_root .sf-iw-select:disabled { background: #f1f2f4; color: #999; }
+#sf_trip_shell_root .sf-iw-foot { display: flex; justify-content: space-between; margin-top: 12px; }
+#sf_trip_shell_root .sf-iw-btn-back,
+#sf_trip_shell_root .sf-iw-btn-go { height: 32px; min-width: 86px; padding: 0 14px; font-size: 14px; font-weight: 500; border-radius: 5px; cursor: pointer; }
+#sf_trip_shell_root .sf-iw-btn-back { background: #fff; border: 1px solid #d8dfe9; color: #000; }
+#sf_trip_shell_root .sf-iw-btn-go { background: #205375; border: 1px solid #205375; color: #fff; }
+#sf_trip_shell_root .sf-iw-btn-go:disabled { opacity: .6; cursor: default; }
+#sf_trip_shell_root .sf-iw-msg { font-size: 12px; margin: 8px 0; }
+#sf_trip_shell_root .sf-iw-err { color: #c0392b; }
+#sf_trip_shell_root .sf-iw-ok { color: #1e8e3e; }
+#sf_trip_shell_root .sf-iw-result { padding: 24px 6px; font-size: 13px; }
+#sf_trip_shell_root .sf-iw-result-big { font-size: 16px; font-weight: 500; margin-bottom: 8px; }
+#sf_trip_shell_root .sf-iw-result ul { margin: 8px 0 0 18px; padding: 0; max-height: 240px; overflow: auto; }
+
+/* Trip detail panel: status badge sits at the right of the vehicle row */
+#sf_trip_shell_root .sf-log-detail-veh { justify-content: flex-start; }
+#sf_trip_shell_root .sf-log-detail-badge { margin-left: auto; }
+
+/* Daily Timesheet: list ⋮ menu, per-row menu, driver initial avatar */
+#sf_timesheet_shell_root .sf-more-menu-wrap { position: relative; display: inline-block; }
+#sf_timesheet_shell_root .sf-more-menu {
+    position: absolute; right: 0; top: 36px; z-index: 50; min-width: 130px; padding: 4px 0;
+    background: #fff; border: 1px solid #d8dfe9; border-radius: 5px; box-shadow: 0 4px 12px rgba(0,0,0,.12);
+}
+#sf_timesheet_shell_root .sf-more-menu-item {
+    display: block; width: 100%; padding: 7px 14px; border: 0; background: none; text-align: left;
+    font-size: 12px; font-weight: 400; color: #000; cursor: pointer; white-space: nowrap;
+}
+#sf_timesheet_shell_root .sf-more-menu-item:hover { background: #f2f4f7; }
+#sf_timesheet_shell_root .sf-td-actions { text-align: right; padding-right: 24px; overflow: visible !important; }
+#sf_timesheet_shell_root .sf-row-menu-wrap { position: relative; display: inline-block; }
+#sf_timesheet_shell_root .sf-row-menu-btn {
+    width: 32px; height: 32px; border: 1px solid #d8dfe9; border-radius: 4px; background: #fff;
+    color: #333; font-size: 16px; line-height: 1; cursor: pointer;
+}
+#sf_timesheet_shell_root .sf-row-menu-btn:hover { background: #e9edf5; }
+#sf_timesheet_shell_root .sf-row-menu { top: 34px; }
+#sf_timesheet_shell_root .sf-ts-initial {
+    display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px;
+    margin-right: 6px; border-radius: 50%; background: #808080; color: #fff; font-size: 8px; font-weight: 500;
+}
+
+/* Daily Timesheet form: vehicle dropdown group header + image thumbnails */
+#sf_timesheet_form_root .sf-dd-group-head { padding: 8px 10px 4px; border-bottom: 1px solid #eef0f4; }
+#sf_timesheet_form_root .sf-dd-group-chip {
+    display: inline-block; padding: 2px 10px; border-radius: 12px; background: #1b6ea0; color: #fff;
+    font-size: 11px; font-weight: 500;
+}
+#sf_timesheet_form_root .sf-dd-group-note { margin-top: 6px; font-size: 10px; color: #8a94a6; }
+#sf_timesheet_form_root .sf-ts-attach-box { min-height: 104px; }
+#sf_timesheet_form_root .sf-ts-attach-chip.sf-ts-attach-thumb {
+    position: relative; width: 64px; height: 56px; padding: 0; overflow: visible; background: #fff;
+    border: 1px solid #d8dfe9; border-radius: 3px;
+}
+#sf_timesheet_form_root .sf-ts-attach-img { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; }
+#sf_timesheet_form_root .sf-ts-attach-thumb .sf-ts-attach-chip-remove {
+    position: absolute; top: -7px; right: -7px; width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; border: 1px solid #8a94a6; line-height: 12px; text-align: center; font-size: 9px;
+}
+
+/* Fill-up form: the "Are you sure?" dialog (remove attachment) also on desktop */
+#sf_fillup_form_root .sf-fu-delete-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1700;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+#sf_fillup_form_root .sf-fu-delete-dialog {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 28px 22px 22px;
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+#sf_fillup_form_root .sf-fu-delete-icon {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 14px;
+}
+#sf_fillup_form_root .sf-fu-delete-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #112b3c;
+    margin-bottom: 10px;
+}
+#sf_fillup_form_root .sf-fu-delete-text {
+    font-size: 13.5px;
+    color: #545458;
+    line-height: 1.5;
+    margin-bottom: 22px;
+}
+#sf_fillup_form_root .sf-fu-delete-actions {
+    display: flex;
+    gap: 12px;
+}
+#sf_fillup_form_root .sf-fu-delete-btn-no,
+#sf_fillup_form_root .sf-fu-delete-btn-yes {
+    padding: 12px 0;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+}
+#sf_fillup_form_root .sf-fu-delete-btn-no {
+    flex: 0 0 auto;
+    width: 30%;
+    background: #ffffff;
+    color: #112b3c;
+    border: 1px solid #c8ccd4;
+}
+#sf_fillup_form_root .sf-fu-delete-btn-yes {
+    flex: 1 1 auto;
+    background: #14325c;
+    color: #ffffff;
+}
+
+/* Reusable CSV import wizard (Service Log, Service Tasks) */
+.sf-iw-overlay { position: fixed; inset: 0; z-index: 1700; background: rgba(0,0,0,.5); display: flex; align-items: flex-start; justify-content: center; padding-top: 25px; }
+.sf-import-wizard {
+    width: 698px; max-width: 94vw; max-height: 90vh; overflow: auto; background: #fff; border-radius: 6px;
+    padding: 0 14px 14px; text-align: left; position: relative; color: #212529;
+}
+.sf-iw-head { display: flex; align-items: center; justify-content: space-between; height: 50px; border-bottom: 1px solid #e5e7eb; margin: 0 -14px 12px; padding: 0 14px; }
+.sf-iw-title { font-size: 14px; font-weight: 500; color: #000; }
+.sf-iw-close { border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: #555; }
+.sf-iw-steps { display: flex; margin-bottom: 14px; }
+.sf-iw-step { flex: 1; position: relative; text-align: center; padding-top: 14px; border-top: 2px solid #8ab8e6; font-size: 14px; font-weight: 300; color: #555; }
+.sf-iw-step .sf-iw-dot { position: absolute; left: 50%; top: -7px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; border: 1px solid #8ab8e6; }
+.sf-iw-step-on { font-weight: 500; color: #000; }
+.sf-iw-step-on .sf-iw-dot { background: #205375; border-color: #205375; }
+.sf-iw-help { font-size: 12px; margin-bottom: 8px; }
+.sf-iw-help a { color: #2b7fff; }
+.sf-iw-drop {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    height: 276px; background: #f1f2f4; border: 1px solid #e5e7eb; border-radius: 4px;
+}
+.sf-iw-drop-text { font-size: 12px; font-weight: 500; color: #000; }
+.sf-iw-drop-link { font-size: 12px; color: #2b7fff; }
+.sf-iw-table-wrap { max-height: 480px; overflow: auto; }
+.sf-iw-table { width: 100%; border-collapse: collapse; }
+.sf-iw-table th { text-align: left; font-size: 14px; font-weight: 500; color: #000; padding: 10px 6px; border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; background: #fff; }
+.sf-iw-table td { padding: 6px; border-bottom: 1px solid #eee; vertical-align: middle; }
+.sf-iw-colname { font-size: 14px; font-weight: 400; color: #000; }
+.sf-iw-colsample { font-size: 12px; font-weight: 300; color: #555; }
+.sf-iw-fieldcell { display: flex; gap: 8px; }
+.sf-iw-select { flex: 1; min-width: 0; height: 32px; padding: 0 8px; font-size: 14px; border: 1px solid #d8dfe9; border-radius: 5px; background: #fff; color: #000; }
+.sf-iw-select:disabled { background: #f1f2f4; color: #999; }
+.sf-iw-foot { display: flex; justify-content: space-between; margin-top: 12px; }
+.sf-iw-btn-back,
+.sf-iw-btn-go { height: 32px; min-width: 86px; padding: 0 14px; font-size: 14px; font-weight: 500; border-radius: 5px; cursor: pointer; }
+.sf-iw-btn-back { background: #fff; border: 1px solid #d8dfe9; color: #000; }
+.sf-iw-btn-go { background: #205375; border: 1px solid #205375; color: #fff; }
+.sf-iw-btn-go:disabled { opacity: .6; cursor: default; }
+.sf-iw-msg { font-size: 12px; margin: 8px 0; }
+.sf-iw-err { color: #c0392b; }
+.sf-iw-ok { color: #1e8e3e; }
+.sf-iw-result { padding: 24px 6px; font-size: 13px; }
+.sf-iw-result-big { font-size: 16px; font-weight: 500; margin-bottom: 8px; }
+.sf-iw-result ul { margin: 8px 0 0 18px; padding: 0; max-height: 240px; overflow: auto; }
+
+/* Service Log / Service Tasks: ⋮ menu (Export PDF / Export CSV / Import) */
+#sf_service_shell_root .sf-more-menu-wrap { position: relative; display: inline-block; }
+#sf_service_shell_root .sf-more-menu {
+    position: absolute; right: 0; top: 36px; z-index: 50; min-width: 130px; padding: 4px 0;
+    background: #fff; border: 1px solid #d8dfe9; border-radius: 5px; box-shadow: 0 4px 12px rgba(0,0,0,.12);
+}
+#sf_service_shell_root .sf-more-menu-item {
+    display: block; width: 100%; padding: 7px 14px; border: 0; background: none; text-align: left;
+    font-size: 12px; font-weight: 400; color: #000; cursor: pointer; white-space: nowrap;
+}
+#sf_service_shell_root .sf-more-menu-item:hover { background: #f2f4f7; }
+
+/* Add Service: plain task name + count badge */
+#sf_service_form_root .sf-task-plain-name { font-size: 13px; color: #000; padding: 6px 0; }
+#sf_service_form_root .sf-task-count-badge {
+    display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: 9px;
+    background: #e8edf5; color: #1a3a6c; font-size: 11px; font-weight: 600; text-align: center; line-height: 18px;
+}
+
+#sf_service_shell_root .sf-tk-cat { font-size: 11.5px; color: #6b7280; }
+
+/* Add/Edit Service Task page: compact, same proportions as the original */
+#sf_service_form_root .sf-standalone-task-body ~ * { }
+#sf_service_form_root .sf-form-card.sf-desktop-only .sf-form-grid { max-width: 800px; gap: 20px; }
+#sf_service_form_root .sf-tk-comments { width: 100%; max-width: 800px; min-height: 36px; resize: vertical; font-size: 12px; padding: 8px; }
+#sf_service_form_root .sf-standalone-task-body .sf-form-label,
+#sf_service_form_root .sf-form-card .sf-form-grid .sf-form-label { font-weight: 400; font-size: 12px; color: #333; }
+#sf_service_form_root .sf-standalone-task-body .sf-task-parts-box { background: #f7f8fa; border: 1px solid #e5e8ee; border-radius: 4px; padding: 12px; }
+#sf_service_form_root .sf-standalone-task-body .sf-tpl-lib-empty { padding: 0; text-align: left; font-size: 12px; color: #555; margin: 4px 0; }
+#sf_service_form_root .sf-tk-divider { border-top: 1px solid #e5e8ee; margin: 14px 0 10px; }
+#sf_service_form_root .sf-form-card.sf-desktop-only .sf-form-label { font-weight: 400; font-size: 12px; color: #333; }
+#sf_service_form_root .sf-form-card.sf-desktop-only > .sf-form-field { max-width: 800px; border: 0; }
+
+/* Service Tasks list: column spacing like the original (checkbox | asset | name | category | recurring | menu) */
+#sf_service_shell_root .sf-tasks-tbl { table-layout: fixed; width: 100%; }
+#sf_service_shell_root .sf-tasks-tbl .sf-th-station,
+#sf_service_shell_root .sf-tasks-tbl .sf-td-station,
+#sf_service_shell_root .sf-tasks-tbl .sf-th-cost,
+#sf_service_shell_root .sf-tasks-tbl .sf-td-cost { width: auto !important; min-width: 0 !important; max-width: none !important; }
+#sf_service_shell_root .sf-tasks-tbl .sf-th-chk,
+#sf_service_shell_root .sf-tasks-tbl .sf-td-chk { padding-left: 32px; }
+#sf_service_shell_root .sf-tasks-tbl .sf-td-chk:last-child, #sf_service_shell_root .sf-tasks-tbl .sf-th-chk:last-child { text-align: center; padding: 0; }

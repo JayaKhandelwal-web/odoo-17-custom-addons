@@ -8,7 +8,10 @@ access_simply_fleet_document_image_user,simply.fleet.document.image.user,model_s
 access_simply_fleet_document_image_manager,simply.fleet.document.image.manager,model_simply_fleet_document_image,simply_fleet.group_simply_fleet_manager,1,1,1,0
 access_simply_fleet_document_image_admin,simply.fleet.document.image.admin,model_simply_fleet_document_image,base.group_system,1,1,1,1
 access_simply_fleet_fuel_log_user,simply.fleet.fuel.log.user,model_simply_fleet_fuel_log,simply_fleet.group_simply_fleet_user,1,1,1,0
-access_simply_fleet_fuel_log_manager,simply.fleet.fuel.log.manager,model_simply_fleet_fuel_log,simply_fleet.group_simply_fleet_manager,1,1,1,1
+access_simply_fleet_fuel_log_manager,simply.fleet.fuel.log.manager,model_simply_fleet_fuel_log,simply_fleet.group_simply_fleet_manager,1,1,1,0
+access_simply_fleet_fuel_log_admin,simply.fleet.fuel.log.admin,model_simply_fleet_fuel_log,base.group_system,1,1,1,0
+access_simply_fleet_fuel_log_audit_manager,simply.fleet.fuel.log.audit.manager,model_simply_fleet_fuel_log_audit,simply_fleet.group_simply_fleet_manager,1,0,0,0
+access_simply_fleet_fuel_log_audit_admin,simply.fleet.fuel.log.audit.admin,model_simply_fleet_fuel_log_audit,base.group_system,1,0,0,0
 access_simply_fleet_transaction_type_user,simply.fleet.transaction.type.user,model_simply_fleet_transaction_type,base.group_user,1,0,0,0
 access_simply_fleet_transaction_type_manager,simply.fleet.transaction.type.manager,model_simply_fleet_transaction_type,base.group_system,1,1,1,1
 access_simply_fleet_document_name_user,simply.fleet.document.name.user,model_simply_fleet_document_name,simply_fleet.group_simply_fleet_user,1,0,0,0

@@ -240,58 +240,6 @@ class KredilyController(http.Controller):
     def dashboard_last_cycle(self):
         return self._last_cycle() or {}
 
-    @http.route('/kredily/dashboard/vouchers', type='json', auth='user')
-    def dashboard_vouchers(self):
-        """Discount vouchers shown on the dashboard. Managed by an admin in
-        Settings > Technical > System Parameters, key `kredily.vouchers`, as JSON:
-        [{"brand": "Flipkart", "discount": 5, "color": "#2563eb"}, ...]. Empty by default."""
-        raw = request.env['ir.config_parameter'].sudo().get_param('kredily.vouchers') or '[]'
-        try:
-            items = json.loads(raw)
-        except ValueError:
-            items = []
-        total_override = None
-        if isinstance(items, dict):
-            total_override = items.get('total')
-            items = items.get('items') or []
-        out = []
-        for it in items if isinstance(items, list) else []:
-            brand = str((it or {}).get('brand') or '').strip()
-            if not brand:
-                continue
-            try:
-                discount = float(it.get('discount') or 0)
-            except (TypeError, ValueError):
-                discount = 0
-            out.append({'brand': brand, 'initial': brand[0].upper(),
-                        'discount': ('%g' % discount), 'color': str(it.get('color') or '#5b5bff')})
-        total = int(total_override) if str(total_override or '').isdigit() else len(out)
-        return {'items': out[:3], 'more': max(total - 3, 0), 'total': total}
-
-    @http.route('/kredily/dashboard/promo', type='json', auth='user')
-    def dashboard_promo(self):
-        """Top-of-dashboard banner. Defaults mirror the Kredily app's festive offer; an admin can
-        change or hide it with system parameter `kredily.promo_banner` (JSON object; {} hides it)."""
-        default = {
-            'chip': 'DIWALI OFFER',
-            'title': 'This Diwali, step up to ',
-            'highlight': 'Elite',
-            'sub': u'Enterprise \u2192 Elite \u00b7 Offer ends 15 Nov',
-            'price': u'\u20b929',
-            'unit': '/user/mo',
-            'note': u'till your plan expiry \u00b7 min 25 users \u00b7 + GST',
-            'cta': u'Claim offer \u2192',
-        }
-        raw = request.env['ir.config_parameter'].sudo().get_param('kredily.promo_banner')
-        if raw:
-            try:
-                val = json.loads(raw)
-            except ValueError:
-                val = default
-            if isinstance(val, dict):
-                return dict(default, **val) if val else {}
-        return default
-
     @http.route('/kredily/dashboard/insight', type='json', auth='user')
     def dashboard_insight(self):
         """CEO insight computed live from current records, phrased like the Kredily app."""
@@ -911,8 +859,8 @@ class KredilyController(http.Controller):
         missing_bank = data.get('missing_bank_count') or 0
         cfg = env['kredily.payroll.settings'].get_settings()
         n = lambda model: env[model].search_count([]) if model in env else 0
-        devices, depts, desigs, locs = n('kredily.biometric.device'), n('hr.department'), n('hr.job'), n('hr.work.location')
-        rules, hols, leaves = n('kredily.attendance.rule'), n('kredily.holiday'), n('hr.leave.type')
+        devices, depts, desigs, locs = n('zk.device') + n('kredily.biometric.device'), n('hr.department'), n('hr.job'), n('hr.work.location')
+        rules, hols, leaves = n('kredily.attendance.rule'), n('kredily.holiday'), n('kredily.leave.rule.type')
         pay_ok = bool(cfg.get('has_pf') and cfg.get('has_esi') and cfg.get('has_pt'))
         return [
             ('Connect biometric devices', devices > 0, 'KredSync is off' if not devices else '%d device(s) connected' % devices, 'attendance'),
@@ -1789,38 +1737,42 @@ class KredilyController(http.Controller):
                     return 'You are %d m from %s. You must be within %d m to clock in or out.' % (round(dist), loc.name, radius)
         return None
 
+    def _office_hours_label(self, employee=None):
+        """'10:30 AM – 07:00 PM' from the employee's attendance rule (else the first rule)."""
+        rule = employee.kredily_attendance_rule_id if employee else False
+        if not rule:
+            rule = request.env['kredily.attendance.rule'].search([], order='id', limit=1)
+        if rule and rule.in_time and rule.out_time:
+            return '%s \u2013 %s' % (rule.in_time, rule.out_time)
+        return ''
+
+    # After clocking in, the employee can only clock out once this many seconds have passed
+    # (the original Kredily starts a 1-minute timer on clock-in).
+    CLOCK_OUT_LOCK_SECONDS = 60
+
+    def _clock_lock_left(self, open_att):
+        """Seconds still to wait before this open attendance can be clocked out (0 = free)."""
+        if not open_att:
+            return 0
+        elapsed = (fields.Datetime.now() - open_att.check_in).total_seconds()
+        return max(0, int(self.CLOCK_OUT_LOCK_SECONDS - elapsed + 0.999))
+
     @http.route('/kredily/attendance/clock_status', type='json', auth='user')
     def attendance_clock_status(self):
         employee = request.env.user.employee_id
+        office_hours = self._office_hours_label(employee)
         if not employee:
-            return {'error': 'No employee record linked to this user.'}
+            return {'error': 'No employee record linked to this user.', 'office_hours': office_hours}
         open_att = request.env['hr.attendance'].search([
             ('employee_id', '=', employee.id), ('check_out', '=', False),
         ], limit=1)
         requirements = self._clock_requirements(employee)
-        # Total of sessions already closed today (employee's local day), in seconds.
-        local_now = fields.Datetime.context_timestamp(employee, fields.Datetime.now())
-        local_midnight = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
-        day_start = local_midnight.astimezone(datetime.timezone.utc).replace(tzinfo=None)
-        closed_atts = request.env['hr.attendance'].search([
-            ('employee_id', '=', employee.id),
-            ('check_out', '!=', False),
-            ('check_in', '>=', day_start),
-        ])
-        closed_seconds = sum((a.check_out - a.check_in).total_seconds() for a in closed_atts)
         if open_att:
-            return {
-                'checked_in': True,
-                'check_in_iso': open_att.check_in.isoformat() + 'Z',
-                'closed_seconds_today': int(closed_seconds),
-                'requirements': requirements,
-            }
-        return {
-            'checked_in': False,
-            'check_in_iso': None,
-            'closed_seconds_today': int(closed_seconds),
-            'requirements': requirements,
-        }
+            return {'checked_in': True, 'check_in_iso': open_att.check_in.isoformat() + 'Z',
+                    'requirements': requirements, 'office_hours': office_hours,
+                    'lock_seconds': self._clock_lock_left(open_att)}
+        return {'checked_in': False, 'check_in_iso': None, 'requirements': requirements,
+                'office_hours': office_hours}
 
     @http.route('/kredily/attendance/clock_toggle', type='json', auth='user')
     def attendance_clock_toggle(self, photo=None, latitude=None, longitude=None):
@@ -1835,6 +1787,10 @@ class KredilyController(http.Controller):
             ('employee_id', '=', employee.id), ('check_out', '=', False),
         ], limit=1)
         if open_att:
+            lock_left = self._clock_lock_left(open_att)
+            if lock_left:
+                return {'error': 'You can clock out after 1 minute. Please wait %d more second%s.' % (
+                    lock_left, '' if lock_left == 1 else 's'), 'lock_seconds': lock_left}
             vals = {'check_out': fields.Datetime.now()}
             if photo:
                 vals['kredily_check_out_selfie'] = photo
@@ -1848,6 +1804,7 @@ class KredilyController(http.Controller):
             'checked_in': True,
             'time': fields.Datetime.context_timestamp(new_att, new_att.check_in).strftime('%I:%M %p'),
             'check_in_iso': new_att.check_in.isoformat() + 'Z',
+            'lock_seconds': self.CLOCK_OUT_LOCK_SECONDS,
         }
 
     @http.route('/kredily/attendance/my_daily_log', type='json', auth='user')
@@ -2432,32 +2389,70 @@ class KredilyController(http.Controller):
             'month_label': today.strftime('%B %Y'),
         }
 
+    # Biometric devices: the real ZKTeco devices (zk.device) that feed attendance are shown here,
+    # so Kredily no longer keeps its own empty device list.
+    @staticmethod
+    def _zk_device_dict(d):
+        label = dict(d._fields['state'].selection).get(d.state, d.state)
+        raw = d.state if d.state in ('draft', 'connected', 'disconnected') else 'disconnected'
+        last = fields.Datetime.context_timestamp(d, d.last_connection) if d.last_connection else False
+        return {
+            'id': d.id, 'name': d.name, 'serial_number': d.serial_number or '',
+            'location': d.location or '', 'status': label, 'raw_status': raw,
+            'last_connection': last.strftime('%d %b %Y, %I:%M %p') if last else '',
+            'records': d.total_records_received or 0,
+        }
+
     @http.route('/kredily/attendance/devices/list', type='json', auth='user')
     def attendance_devices_list(self):
-        devices = request.env['kredily.biometric.device'].search([], order='name')
-        return {'devices': [d._to_dict() for d in devices]}
+        devices = request.env['zk.device'].search([], order='name')
+        return {'devices': [self._zk_device_dict(d) for d in devices]}
 
     @http.route('/kredily/attendance/devices/add', type='json', auth='user')
     def attendance_devices_add(self, name, serial_number, location=''):
         if not (name or '').strip() or not (serial_number or '').strip():
             return {'success': False, 'error': 'Device name and serial number are required.'}
-        device = request.env['kredily.biometric.device'].sudo().create({
+        Device = request.env['zk.device'].sudo()
+        if Device.with_context(active_test=False).search_count([('serial_number', '=', serial_number.strip())]):
+            return {'success': False, 'error': 'A device with this serial number already exists.'}
+        device = Device.create({
             'name': name.strip(), 'serial_number': serial_number.strip(), 'location': (location or '').strip(),
         })
-        return {'success': True, 'device': device._to_dict()}
+        return {'success': True, 'device': self._zk_device_dict(device)}
 
     @http.route('/kredily/attendance/devices/delete', type='json', auth='user')
     def attendance_devices_delete(self, device_id):
-        device = request.env['kredily.biometric.device'].sudo().browse(int(device_id))
+        # Archive, never delete: attendance records and the device's command history point at it.
+        device = request.env['zk.device'].sudo().browse(int(device_id))
         if device.exists():
-            device.unlink()
+            device.active = False
         return {'success': True}
 
     @http.route('/kredily/attendance/biometric_logs', type='json', auth='user')
     def attendance_biometric_logs(self, date=None):
-        day = fields.Date.from_string(date) if date else fields.Date.context_today(request.env.user)
-        logs = request.env['kredily.biometric.audit.log'].search([('log_date', '=', day)], order='attempt_time desc')
-        return {'rows': [l._to_dict() for l in logs], 'date_label': day.strftime('%d-%b-%Y')}
+        env = request.env
+        day = fields.Date.from_string(date) if date else fields.Date.context_today(env.user)
+        rows = [l._to_dict() for l in env['kredily.biometric.audit.log'].search(
+            [('log_date', '=', day)], order='attempt_time desc')]
+        # One line per real device: punches it delivered that day and when it last connected.
+        start = fields.Datetime.to_datetime(day)
+        end = start + datetime.timedelta(days=1)
+        Att = env['hr.attendance'].sudo()
+        for d in env['zk.device'].search([]):
+            n_in = Att.search_count([('zk_device_id', '=', d.id), ('check_in', '>=', start), ('check_in', '<', end)])
+            n_out = Att.search_count([('zk_device_id', '=', d.id), ('check_out', '>=', start), ('check_out', '<', end)])
+            if not (n_in or n_out):
+                continue
+            last = fields.Datetime.context_timestamp(d, d.last_connection) if d.last_connection else False
+            rows.append({
+                'id': -d.id, 'serial_number': d.serial_number or '',
+                'log_date': day.strftime('%d-%b-%Y'), 'log_date_iso': day.isoformat(),
+                'attempt_time': last.strftime('%I:%M %p') if last else '',
+                'attempt_iso': last.isoformat() if last else '',
+                'fetch_time': last.strftime('%I:%M %p') if last else '',
+                'total_punches': n_in + n_out, 'status': 'Success', 'raw_status': 'success', 'failure_reason': '',
+            })
+        return {'rows': rows, 'date_label': day.strftime('%d-%b-%Y')}
 
     @http.route('/kredily/attendance/my_hub_summary', type='json', auth='user')
     def attendance_my_hub_summary(self):
@@ -3069,69 +3064,69 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/adhoc_comp/list', type='json', auth='user')
     def adhoc_comp_list(self):
-        return request.env['hr.salary.rule'].get_adhoc_comp_list()
+        return request.env['kredily.salary.rule'].get_adhoc_comp_list()
 
     @http.route('/kredily/adhoc_comp/create', type='json', auth='user')
     def adhoc_comp_create(self, vals):
-        result = request.env['hr.salary.rule'].create_adhoc_comp(vals)
+        result = request.env['kredily.salary.rule'].create_adhoc_comp(vals)
         self._log_activity('Create Adhoc Component')
         return result
 
     @http.route('/kredily/adhoc_comp/update', type='json', auth='user')
     def adhoc_comp_update(self, rule_id, vals):
-        return request.env['hr.salary.rule'].update_adhoc_comp(rule_id, vals)
+        return request.env['kredily.salary.rule'].update_adhoc_comp(rule_id, vals)
 
     @http.route('/kredily/adhoc_comp/delete', type='json', auth='user')
     def adhoc_comp_delete(self, rule_id):
-        return request.env['hr.salary.rule'].delete_adhoc_comp(rule_id)
+        return request.env['kredily.salary.rule'].delete_adhoc_comp(rule_id)
 
     # ── Variable Component Settings ────────────────────────────
 
     @http.route('/kredily/variable_comp/list', type='json', auth='user')
     def variable_comp_list(self, search=''):
-        return request.env['hr.salary.rule'].get_variable_list(search=search)
+        return request.env['kredily.salary.rule'].get_variable_list(search=search)
 
     @http.route('/kredily/variable_comp/create', type='json', auth='user')
     def variable_comp_create(self, vals):
-        result = request.env['hr.salary.rule'].create_variable(vals)
+        result = request.env['kredily.salary.rule'].create_variable(vals)
         self._log_activity('Create Variable Component')
         return result
 
     @http.route('/kredily/variable_comp/update', type='json', auth='user')
     def variable_comp_update(self, rule_id, vals):
-        return request.env['hr.salary.rule'].update_variable(rule_id, vals)
+        return request.env['kredily.salary.rule'].update_variable(rule_id, vals)
 
     @http.route('/kredily/variable_comp/delete', type='json', auth='user')
     def variable_comp_delete(self, rule_id):
-        return request.env['hr.salary.rule'].delete_variable(rule_id)
+        return request.env['kredily.salary.rule'].delete_variable(rule_id)
 
     @http.route('/kredily/variable_comp/toggle', type='json', auth='user')
     def variable_comp_toggle(self, rule_id):
-        return request.env['hr.salary.rule'].toggle_variable(rule_id)
+        return request.env['kredily.salary.rule'].toggle_variable(rule_id)
 
     # ── Component Settings ─────────────────────────────────────
 
     @http.route('/kredily/component/list', type='json', auth='user')
     def component_list(self, search=''):
-        return request.env['hr.salary.rule'].get_recurring_list(search=search)
+        return request.env['kredily.salary.rule'].get_recurring_list(search=search)
 
     @http.route('/kredily/component/create', type='json', auth='user')
     def component_create(self, vals):
-        result = request.env['hr.salary.rule'].create_recurring(vals)
+        result = request.env['kredily.salary.rule'].create_recurring(vals)
         self._log_activity('Create Salary Component')
         return result
 
     @http.route('/kredily/component/update', type='json', auth='user')
     def component_update(self, rule_id, vals):
-        return request.env['hr.salary.rule'].update_recurring(rule_id, vals)
+        return request.env['kredily.salary.rule'].update_recurring(rule_id, vals)
 
     @http.route('/kredily/component/delete', type='json', auth='user')
     def component_delete(self, rule_id):
-        return request.env['hr.salary.rule'].delete_recurring(rule_id)
+        return request.env['kredily.salary.rule'].delete_recurring(rule_id)
 
     @http.route('/kredily/component/toggle', type='json', auth='user')
     def component_toggle(self, rule_id):
-        return request.env['hr.salary.rule'].toggle_recurring(rule_id)
+        return request.env['kredily.salary.rule'].toggle_recurring(rule_id)
 
     # ── Payout Settings ────────────────────────────────────────
 
@@ -3161,12 +3156,12 @@ class KredilyController(http.Controller):
             # Only employees whose *current* (latest) contract uses this structure.
             emp_ids = set()
             for c in env['hr.contract'].search([
-                    ('struct_id', '=', int(structure_id)),
+                    ('kredily_struct_id', '=', int(structure_id)),
                     ('state', 'not in', ['cancel'])]):
                 latest = env['hr.contract'].search(
                     [('employee_id', '=', c.employee_id.id), ('state', 'not in', ['cancel'])],
                     order='date_start desc', limit=1)
-                if latest.struct_id.id == int(structure_id):
+                if latest.kredily_struct_id.id == int(structure_id):
                     emp_ids.add(c.employee_id.id)
             domain.append(('id', 'in', list(emp_ids)))
         total = env['hr.employee'].search_count(domain)
@@ -3201,11 +3196,11 @@ class KredilyController(http.Controller):
 
             struct = None
             if contract:
-                for fname in ('struct_id', 'structure_type_id'):
+                for fname in ('kredily_struct_id',):
                     try:
                         s = getattr(contract, fname, None)
                         # structure_type_id is a different model (no salary rules) - skip it.
-                        if s and s.id and s._name == 'hr.payroll.structure':
+                        if s and s.id and s._name == 'kredily.payroll.structure':
                             struct = s
                             break
                     except Exception:
@@ -3686,7 +3681,7 @@ class KredilyController(http.Controller):
     @http.route('/kredily/assign_structure/structures', type='json', auth='user')
     def assign_structure_structures(self):
         try:
-            structs = request.env['hr.payroll.structure'].search([], order='name asc')
+            structs = request.env['kredily.payroll.structure'].search([], order='name asc')
             return [{'id': s.id, 'name': s.name} for s in structs]
         except Exception:
             return []
@@ -3734,7 +3729,7 @@ class KredilyController(http.Controller):
                  ('state', 'not in', ['cancel'])],
                 order='date_start desc', limit=1)
             if contract:
-                contract.write({'struct_id': False})
+                contract.write({'kredily_struct_id': False})
             self._log_activity('Unassign Salary Structure')
             return {'success': True}
         except Exception as e:
@@ -3743,7 +3738,7 @@ class KredilyController(http.Controller):
     def _check_structure_assignment(self, contract, structure):
         """Return a list of reason codes ('ctc_zero', 'negative_special_allowance')
         that block assigning `structure` to `contract`. Delegates the actual
-        rule math to hr.payroll.structure.kredily_compute_rules (shared with
+        rule math to kredily.payroll.structure.kredily_compute_rules (shared with
         Pay Register's real computation), so this reflects exactly what the
         structure would produce for this employee's CTC."""
         reasons = []
@@ -3764,7 +3759,7 @@ class KredilyController(http.Controller):
         failed = []
         blocked_reasons = set()
         try:
-            structure = request.env['hr.payroll.structure'].browse(int(structure_id))
+            structure = request.env['kredily.payroll.structure'].browse(int(structure_id))
             for emp_id in employee_ids:
                 emp = request.env['hr.employee'].browse(int(emp_id))
                 emp_name = emp.name or f'Employee {emp_id}'
@@ -3794,7 +3789,7 @@ class KredilyController(http.Controller):
                     failed.append(emp_name)
                     continue
 
-                contract.write({'struct_id': structure.id})
+                contract.write({'kredily_struct_id': structure.id})
                 passed.append(emp_name)
             request.env['payroll.audit.history'].sudo().create({
                 'schedule_on': fields.Datetime.now(),
@@ -3966,16 +3961,16 @@ class KredilyController(http.Controller):
     @http.route('/kredily/salary_structure/list', type='json', auth='user')
     def salary_structure_list(self):
         env = request.env
-        structures = env['hr.payroll.structure'].search([])
+        structures = env['kredily.payroll.structure'].search([])
         
         default_struct_id = int(env['ir.config_parameter'].sudo().get_param('kredily.default_struct_id', 0))
         if not default_struct_id and structures:
             default_struct_id = structures[0].id
             
         emp_sets = {}
-        for c in env['hr.contract'].search([('struct_id', 'in', structures.ids), ('state', 'not in', ['cancel'])]):
+        for c in env['hr.contract'].search([('kredily_struct_id', 'in', structures.ids), ('state', 'not in', ['cancel'])]):
             if c.employee_id:
-                emp_sets.setdefault(c.struct_id.id, set()).add(c.employee_id.id)
+                emp_sets.setdefault(c.kredily_struct_id.id, set()).add(c.employee_id.id)
         emp_count_by_struct = {k: len(v) for k, v in emp_sets.items()}
         rows = []
         for s in structures:
@@ -4029,7 +4024,7 @@ class KredilyController(http.Controller):
                     earnings.append(rule_data)
                     
             is_system = bool(env['ir.model.data'].search_count([
-                ('model', '=', 'hr.payroll.structure'), ('res_id', '=', s.id),
+                ('model', '=', 'kredily.payroll.structure'), ('res_id', '=', s.id),
             ]))
             rows.append({
                 'id': s.id,
@@ -4048,10 +4043,10 @@ class KredilyController(http.Controller):
     def salary_structure_create(self, name, type):
         try:
             env = request.env
-            parent = env.ref('hr_payroll_community.structure_base', False)
-            existing_count = env['hr.payroll.structure'].search_count([])
+            parent = env.ref('kredily.structure_base', False)
+            existing_count = env['kredily.payroll.structure'].search_count([])
             code = f'KSTRUCT_{existing_count + 1}'
-            struct = env['hr.payroll.structure'].create({
+            struct = env['kredily.payroll.structure'].create({
                 'name': f"{name}_{existing_count + 1}",
                 'code': code,
                 'parent_id': parent.id if parent else False,
@@ -4083,13 +4078,13 @@ class KredilyController(http.Controller):
             return {'success': False, 'error': str(e)}
 
     def _get_or_create_salary_rule(self, env, r_name, r_calc, is_ded):
-        """Find-or-create an hr.salary.rule matching a Kredily earning/deduction row.
+        """Find-or-create an kredily.salary.rule matching a Kredily earning/deduction row.
         Shared by structure create (default template) and structure save (manual edits)
         so both paths produce identically-behaving rules."""
-        basic_cat = env['hr.salary.rule.category'].search([('code', '=', 'BASIC')], limit=1)
-        alw_cat = env['hr.salary.rule.category'].search([('code', '=', 'ALW')], limit=1)
-        ded_cat = env['hr.salary.rule.category'].search([('code', '=', 'DED')], limit=1)
-        comp_cat = env['hr.salary.rule.category'].search([('code', '=', 'COMP')], limit=1)
+        basic_cat = env['kredily.salary.rule.category'].search([('code', '=', 'BASIC')], limit=1)
+        alw_cat = env['kredily.salary.rule.category'].search([('code', '=', 'ALW')], limit=1)
+        ded_cat = env['kredily.salary.rule.category'].search([('code', '=', 'DED')], limit=1)
+        comp_cat = env['kredily.salary.rule.category'].search([('code', '=', 'COMP')], limit=1)
         if not comp_cat:
             comp_cat = ded_cat
 
@@ -4171,9 +4166,9 @@ class KredilyController(http.Controller):
                             formula = formula.replace(word, f'categories.{word}')
                 python_code = f'result = {formula}'
 
-        rule = env['hr.salary.rule'].search([('name', '=', r_name)], limit=1)
+        rule = env['kredily.salary.rule'].search([('name', '=', r_name)], limit=1)
         if not rule:
-            rule = env['hr.salary.rule'].search([('code', '=', code)], limit=1)
+            rule = env['kredily.salary.rule'].search([('code', '=', code)], limit=1)
 
         vals = {
             'name': r_name,
@@ -4197,7 +4192,7 @@ class KredilyController(http.Controller):
         if rule:
             rule.write(vals)
         else:
-            rule = env['hr.salary.rule'].create(vals)
+            rule = env['kredily.salary.rule'].create(vals)
 
         return rule.id
 
@@ -4205,7 +4200,7 @@ class KredilyController(http.Controller):
     def salary_structure_delete(self, structure_id):
         try:
             env = request.env
-            struct = env['hr.payroll.structure'].browse(int(structure_id))
+            struct = env['kredily.payroll.structure'].browse(int(structure_id))
             if struct.exists():
                 struct.unlink()
             return {'success': True}
@@ -4244,7 +4239,7 @@ class KredilyController(http.Controller):
     def salary_structure_save(self, structure_id, name, description, earnings, deductions):
         try:
             env = request.env
-            struct = env['hr.payroll.structure'].browse(int(structure_id))
+            struct = env['kredily.payroll.structure'].browse(int(structure_id))
             if not struct.exists():
                 return {'success': False, 'error': 'Structure not found'}
                 
@@ -4794,7 +4789,6 @@ class KredilyController(http.Controller):
         ])
         return {'rows': [{
             'id': r.id, 'employee_id': r.employee_id.id, 'employee_name': r.employee_id.name or '',
-            'department': r.employee_id.department_id.name or '',
             'leave_type': r.leave_type, 'start_iso': r.start_date.isoformat(), 'end_iso': r.end_date.isoformat(),
         } for r in recs]}
 
@@ -5004,7 +4998,7 @@ class KredilyController(http.Controller):
 
         struct = None
         if contract:
-            for fname in ('struct_id', 'structure_type_id'):
+            for fname in ('kredily_struct_id',):
                 try:
                     s = getattr(contract, fname, None)
                     if s and s.id:

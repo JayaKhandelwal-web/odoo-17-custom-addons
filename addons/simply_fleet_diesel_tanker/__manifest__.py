@@ -1,6 +1,6 @@
 {
     'name': 'Simply Fleet - Diesel Tanker Management',
-    'version': '17.0.1.0.2',
+    'version': '17.0.1.0.4',
     'category': 'Fleet',
     'summary': 'Diesel Tanker Management for Simply Fleet',
     'description': """

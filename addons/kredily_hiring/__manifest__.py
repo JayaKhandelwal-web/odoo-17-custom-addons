@@ -1,17 +1,17 @@
 {
     'name': 'Kredily Hiring OS',
-    'version': '17.0.1.0.0',
+    'version': '17.0.2.0.1',
     'category': 'Human Resources/Recruitment',
     'summary': 'Requisitions, hiring pipeline, interviews, scorecards and offer approvals',
-    'description': 'Hiring workflow built on hr_recruitment: requisitions, pipeline stages, '
+    'description': 'Standalone hiring workflow (no Recruitment module needed): requisitions, pipeline stages, '
                    'interview scheduling, scorecards and a manager-approved offer flow.',
     'author': 'Annapurna Travels',
-    'depends': ['hr_recruitment'],
+    'depends': ['hr'],
     'data': [
+        'security/hiring_groups.xml',
         'security/ir.model.access.csv',
         'data/hiring_stages.xml',
         'views/hiring_views.xml',
-        'views/menu.xml',
     ],
     'assets': {
         'web.assets_backend': [

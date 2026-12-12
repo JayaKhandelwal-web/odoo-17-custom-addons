@@ -166,11 +166,11 @@ class KredilyWageInput(models.Model):
         Contract = self.env['hr.contract']
         emp_ids = set()
         for c in Contract.search([('state', 'not in', ['cancel']),
-                                  ('struct_id.name', 'ilike', keyword)]):
+                                  ('kredily_struct_id.name', 'ilike', keyword)]):
             latest = Contract.search(
                 [('employee_id', '=', c.employee_id.id), ('state', 'not in', ['cancel'])],
                 order='date_start desc', limit=1)
-            if latest.struct_id and keyword in (latest.struct_id.name or '').lower():
+            if latest.kredily_struct_id and keyword in (latest.kredily_struct_id.name or '').lower():
                 emp_ids.add(c.employee_id.id)
         return self.env['hr.employee'].browse(list(emp_ids)).filtered('active')
 

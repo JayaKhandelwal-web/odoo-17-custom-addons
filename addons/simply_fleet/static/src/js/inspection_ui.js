@@ -6,6 +6,17 @@
 (function () {
     'use strict';
 
+    /* The signed-in user's details. Odoo 17 removes odoo.session_info after start-up, so read the
+       session from the web client's own module instead (name, login and admin flag). */
+    function _sfSession() {
+        try {
+            var mod = odoo.loader.modules.get('@web/session');
+            return (mod && mod.session) || {};
+        } catch (e) {
+            return {};
+        }
+    }
+
     var _t       = null;
     var PROXY_ID = 'sf-insp-add-btn';
     var _sfObserver = null;
@@ -399,7 +410,8 @@
 
             var name = document.createElement('span');
             name.className = 'sf-user-name';
-            name.textContent = (window.odoo && odoo.session_info && (odoo.session_info.name || odoo.session_info.username)) || '';
+            var _si0 = _sfSession();
+            name.textContent = _si0.partner_display_name || _si0.name || _si0.username || '';
             toggle.appendChild(name);
 
             var chevron = document.createElement('i');
@@ -8186,10 +8198,7 @@
             { id:'dispensing_logs',  label:'Dispensing Logs', icon:'fi fi-rr-arrow-right',     xmlid:'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tanker_dispensings', model:'simply.fleet.tanker.dispensing', view:'list' },
         ]},
         { id:'trips',       label:'Trips',                icon:'fi fi-rr-road',               xmlid:'simply_fleet.menu_simply_fleet_trips',         model:'simply.fleet.trip',                   view:'list' },
-        { id:'services',    label:'Services',             icon:'fi fi-rr-car-mechanic',         expandable:true, children:[
-            { id:'svc_log',   label:'Service Log',   icon:'fi fi-br-it-alt',      xmlid:'simply_fleet.menu_simply_fleet_service_log',   model:'simply.fleet.vehicle.service', view:'list' },
-            { id:'svc_tasks', label:'Service Tasks', icon:'fi fi-rr-car-mechanic', xmlid:'simply_fleet.menu_simply_fleet_service_tasks', model:'simply.fleet.service.task',    view:'list' },
-        ]},
+        { id:'timesheet',   label:'Daily Timesheet',      icon:'fi fi-rr-calendar-clock',     xmlid:'simply_fleet.menu_simply_fleet_timesheet',     model:'simply.fleet.daily.timesheet',        view:'list' },
         { id:'expenses',    label:'Other Expenses',       icon:'fi fi-rr-dollar',               expandable:true, children:[
             { id:'exp_log',   label:'Expense Log',   icon:'fi fi-sr-search-dollar', xmlid:'simply_fleet.menu_simply_fleet_expense_log',   model:'simply.fleet.vehicle', view:'list' },
             { id:'exp_tasks', label:'Expense Tasks', icon:'fi fi-rr-dollar',        xmlid:'simply_fleet.menu_simply_fleet_expense_tasks', model:'simply.fleet.vehicle', view:'list' },
@@ -8591,14 +8600,39 @@
            rail via CSS, shown once the drawer opens on phone widths) ── */
         var profile = document.createElement('div');
         profile.className = 'sf-sb-mobile-only sf-sb-profile';
-        var userName = (window.odoo && odoo.session_info && odoo.session_info.name) || '';
-        var isAdmin = !!(window.odoo && odoo.session_info && odoo.session_info.is_admin);
+        var _si = _sfSession();
+        var userName = _si.partner_display_name || _si.name || _si.username || '';
+        var isAdmin = !!_si.is_admin;
         var roleLabel = isAdmin ? 'Admin' : 'User';
         profile.innerHTML =
             '<span class="sf-sb-profile-avatar"><i class="fi fi-rr-user"></i></span>' +
             '<span class="sf-sb-profile-name"></span>' +
             '<span class="sf-sb-profile-badge">' + roleLabel + '</span>';
         profile.querySelector('.sf-sb-profile-name').textContent = userName;
+        /* Show the person's own photo in the circle when their Odoo profile has one; otherwise
+           the plain person icon stays. */
+        (function () {
+            var uid = _si.uid;
+            if (!uid) { return; }
+            fetch('/web/dataset/call_kw/res.users/search_count', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: {
+                    model: 'res.users', method: 'search_count',
+                    args: [[['id', '=', uid], ['image_1920', '!=', false]]], kwargs: {},
+                } }),
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (!res || !res.result) { return; }
+                var av = profile.querySelector('.sf-sb-profile-avatar');
+                if (!av) { return; }
+                var img = document.createElement('img');
+                img.className = 'sf-sb-profile-photo';
+                img.alt = userName;
+                img.src = '/web/image?model=res.users&field=avatar_128&id=' + uid;
+                av.innerHTML = '';
+                av.appendChild(img);
+            }).catch(function () { /* keep the icon */ });
+        })();
         sb.appendChild(profile);
 
         /* ── Nav ── */

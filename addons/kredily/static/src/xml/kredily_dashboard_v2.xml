@@ -305,10 +305,10 @@
     </t>
 
     <!-- New Dashboard: no legacy dark topbar, it has its own header -->
-    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio' || state.activeApp === 'hiring_v2' || state.activeApp === 'learn_v2') &amp;&amp; state.uiVersion === 'new'"/>
+    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'insurance_v2' || state.activeApp === 'performance_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio' || state.activeApp === 'hiring_v2' || state.activeApp === 'learn_v2') &amp;&amp; state.uiVersion === 'new'"/>
 
     <!-- Topbar: Dashboard / Home (dark style) -->
-    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio' || state.activeApp === 'hiring_v2' || state.activeApp === 'learn_v2') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
+    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'insurance_v2' || state.activeApp === 'performance_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio' || state.activeApp === 'hiring_v2' || state.activeApp === 'learn_v2') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
       <div class="kd-topbar-left">
         <i class="fa fa-th-large kd-hamburger-icon" title="Go to Home" t-on-click="openAppLauncher" style="cursor:pointer;"/>
         <i class="fa fa-bars kd-hamburger-icon" t-on-click="toggleMenuDrawer"/>
@@ -344,8 +344,9 @@
       <div class="kd-topbar-right">
         <span class="kd-date-display" t-esc="dateLabel"/>
         <div class="kd-notif-wrapper"><i class="fa fa-bell kd-bell-icon"/><span class="kd-badge">1</span></div>
-        <button type="button" class="kd-clockin-btn" t-on-click="toggleClock" t-att-disabled="state.clockLoading">
-          <t t-esc="state.clockedIn ? 'SELFIE CLOCK-OUT' : 'SELFIE CLOCK-IN'"/>
+        <button type="button" class="kd-clockin-btn" t-on-click="toggleClock" t-att-disabled="state.clockLoading or (state.clockedIn and clockLockLeft > 0)">
+          <t t-if="state.clockedIn and clockLockLeft > 0">CLOCK-OUT IN <t t-esc="clockLockLabel"/></t>
+          <t t-else="" t-esc="state.clockedIn ? 'SELFIE CLOCK-OUT' : 'SELFIE CLOCK-IN'"/>
         </button>
         <div class="kd-avatar">
           <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="kd-avatar-img-small" alt="User"/>
@@ -509,7 +510,7 @@
     </div>
 
     <!-- Home Dashboard Module (new, redesigned) -->
-    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio' || state.activeApp === 'hiring_v2' || state.activeApp === 'learn_v2') &amp;&amp; state.uiVersion === 'new'">
+    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'insurance_v2' || state.activeApp === 'performance_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio' || state.activeApp === 'hiring_v2' || state.activeApp === 'learn_v2') &amp;&amp; state.uiVersion === 'new'">
 
       <!-- People 2.0: employee quick-view drawer -->
       <t t-if="state.personPanel">
@@ -910,7 +911,7 @@
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'letter_v2' ? ' knd2-nav-active' : '')" t-on-click="openLetterV2">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><rect x="3" y="4.5" width="14" height="11" rx="2"/><path d="M3.5 5.5 10 11l6.5-5.5"/></svg><span>Letters</span>
           </div>
-          <div class="knd2-nav-item" t-on-click="() => this.openSidebarModule('insurance')">
+          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'insurance_v2' ? ' knd2-nav-active' : '')" t-on-click="() => this.openSidebarModule('insurance')">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M10 2.5l6 2.2v4.6c0 3.6-2.5 6.2-6 8.2-3.5-2-6-4.6-6-8.2V4.7z"/><path d="M7.6 10l1.8 1.8 3.2-3.6"/></svg><span>Insurance</span>
           </div>
 
@@ -946,7 +947,7 @@
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'peoplexp_v2' ? ' knd2-nav-active' : '')" t-on-click="() => this.openSidebarModule('peoplexp')">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="7" r="2.5"/><path d="M5 17c0-2.76 2.24-5 5-5s5 2.24 5 5"/><path d="M10 14l2 3M10 14l-2 3" stroke-width="1" opacity=".5"/></svg><span>PeopleXP</span>
           </div>
-          <div class="knd2-nav-item">
+          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'performance_v2' ? ' knd2-nav-active' : '')" t-on-click="() => this.openSidebarModule('performance')">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M10 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L2.2 7.7l5.4-.8z"/></svg><span>Performance</span>
           </div>
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'learn_v2' ? ' knd2-nav-active' : '')" t-on-click="() => this.openSidebarModule('learn')">
@@ -1110,21 +1111,6 @@
             </div>
           </div>
           <div class="knd2-classic-link" t-on-click="switchToClassicDashboard"><i class="fa fa-undo"/> Classic View</div>
-        </div>
-
-        <div class="knd2-festive" t-if="state.promo and state.dashRole === 'ceo' &amp;&amp; !state.festiveDismissed">
-          <div class="knd2-festive-lamp">&#129684;</div>
-          <div class="knd2-festive-body">
-            <span class="knd2-festive-chip" t-esc="state.promo.chip"/>
-            <div class="knd2-festive-title"><t t-esc="state.promo.title"/><span class="knd2-festive-hl" t-esc="state.promo.highlight"/></div>
-            <div class="knd2-festive-sub" t-esc="state.promo.sub"/>
-          </div>
-          <div class="knd2-festive-price">
-            <div class="knd2-festive-amt"><b t-esc="state.promo.price"/><span t-esc="state.promo.unit"/></div>
-            <div class="knd2-festive-note" t-esc="state.promo.note"/>
-          </div>
-          <button type="button" class="knd2-festive-cta" t-on-click="openSubscription" t-esc="state.promo.cta"/>
-          <button type="button" class="knd2-festive-x" aria-label="Dismiss" t-on-click="dismissFestive">&#215;</button>
         </div>
 
         <t t-if="state.dashRole === 'ceo'">
@@ -1324,7 +1310,7 @@
             <div class="knd2-qa-icon-wrap" style="--qa-c: 59,130,246;">&#128101;</div>
             <div class="knd2-qa-label">Directory</div>
           </div>
-          <div class="knd2-qa-btn" t-if="isQaPinned('performance')" title="Performance">
+          <div class="knd2-qa-btn" t-if="isQaPinned('performance')" title="Performance" t-on-click="() => this.openSidebarModule('performance')">
             <div class="knd2-qa-icon-wrap" style="--qa-c: 239,68,68;">&#127942;</div>
             <div class="knd2-qa-label">Performance</div>
           </div>
@@ -1344,11 +1330,11 @@
             <div class="knd2-qa-icon-wrap" style="--qa-c: 249,115,22;">&#129534;</div>
             <div class="knd2-qa-label">Expense</div>
           </div>
-          <div class="knd2-qa-btn" t-if="isQaPinned('konnect')" title="Konnect" t-on-click="() => this.openSidebarModule('konnect')">
+          <div class="knd2-qa-btn" t-if="isQaPinned('konnect')" title="Konnect" t-on-click="() => this.openSidebarModule('peoplexp')">
             <div class="knd2-qa-icon-wrap" style="--qa-c: 139,92,246;">&#128172;</div>
             <div class="knd2-qa-label">Konnect</div>
           </div>
-          <div class="knd2-qa-btn" t-if="isQaPinned('timesheet')" title="Timesheet">
+          <div class="knd2-qa-btn" t-if="isQaPinned('timesheet')" title="Timesheet" t-on-click="() => this.openSidebarModule('timesheet')">
             <div class="knd2-qa-icon-wrap" style="--qa-c: 20,184,166; color: rgb(20,184,166);">
               <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="22" height="22"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></svg>
             </div>
@@ -1753,7 +1739,7 @@
                 <span t-if="state.peopleCols.phone">Phone</span>
                 <span t-if="state.peopleCols.status">Status</span>
               </div>
-              <div class="knd2-pplv2-list-row" t-att-style="peopleListStyle" t-foreach="peopleTabPaged" t-as="p" t-key="p.id" t-on-click="() => this.onDashboardSearchResultClick(p.id)">
+              <div class="knd2-pplv2-list-row" t-att-style="peopleListStyle" t-foreach="peopleTabPaged" t-as="p" t-key="p.id" t-on-click="(ev) => this.openPersonPanel(ev, p)">
                 <span class="knd2-pplv2-list-name"><span class="knd2-pplv2-list-av" t-att-style="'background:' + p.avatar_color" t-esc="p.avatar"/><t t-esc="p.name"/><span class="knd2-ppl-inactive-badge" t-if="p.payroll !== 'Active'">Inactive</span></span>
                 <span t-if="state.peopleCols.designation" t-esc="p.designation || '—'"/>
                 <span t-if="state.peopleCols.department" t-esc="p.department || '—'"/>
@@ -1764,7 +1750,7 @@
               <div class="knd2-ppl-empty" t-if="!peopleTabPaged.length">No employees found.</div>
             </div>
             <div class="knd2-ppl-grid" t-if="state.peopleViewMode !== 'list'">
-              <div class="knd2-ppl-card" t-foreach="peopleTabPaged" t-as="p" t-key="p.id" t-on-click="() => this.onDashboardSearchResultClick(p.id)">
+              <div class="knd2-ppl-card" t-foreach="peopleTabPaged" t-as="p" t-key="p.id" t-on-click="(ev) => this.openPersonPanel(ev, p)">
                 <div class="knd2-ppl-card-banner"/>
                 <div class="knd2-ppl-card-avatar" t-att-style="p.image_url ? 'background-image:url(' + p.image_url + ');background-size:cover;background-position:center;' : 'background:' + p.avatar_color">
                   <t t-if="!p.image_url" t-esc="p.avatar"/>
@@ -2101,7 +2087,7 @@
             </div>
 
             <div class="knd2-ppl-grid">
-              <div class="knd2-ppl-card" t-foreach="peopleFilteredRows" t-as="p" t-key="p.id" t-on-click="() => this.onDashboardSearchResultClick(p.id)">
+              <div class="knd2-ppl-card" t-foreach="peopleFilteredRows" t-as="p" t-key="p.id" t-on-click="(ev) => this.openPersonPanel(ev, p)">
                 <div class="knd2-ppl-card-banner"/>
                 <div class="knd2-ppl-card-avatar" t-att-style="'background:' + p.avatar_color">
                   <t t-esc="p.avatar"/>
@@ -5951,8 +5937,9 @@
                 <div class="knd2-att-worked">Worked today &#183; target <strong>8h 00m</strong> &#183; break <strong>00:00</strong></div>
               </div>
               <div class="knd2-att-clock-right">
-                <button type="button" t-att-class="'knd2-att-clock-btn' + (state.clockedIn ? ' out' : '')" t-on-click="toggleClock" t-att-disabled="state.clockLoading">
-                  <t t-esc="state.clockedIn ? '■ Clock Out' : '● Clock In'"/>
+                <button type="button" t-att-class="'knd2-att-clock-btn' + (state.clockedIn ? ' out' : '')" t-on-click="toggleClock" t-att-disabled="state.clockLoading or (state.clockedIn and clockLockLeft > 0)">
+                  <t t-if="state.clockedIn and clockLockLeft > 0">■ Clock Out in <t t-esc="clockLockLabel"/></t>
+                  <t t-else="" t-esc="state.clockedIn ? '■ Clock Out' : '● Clock In'"/>
                 </button>
                 <button type="button" class="knd2-att-view-log-btn" t-on-click="() => this.setAttV2Tab('logs')">View today's log</button>
               </div>
@@ -7537,11 +7524,11 @@
                 </div>
               </t>
               <t t-else="">
-                <div class="knd2-rules-item" t-foreach="state.attCCDevices.devices" t-as="dev" t-key="dev.id" style="cursor:default; margin-top:12px;">
+                <div class="knd2-rules-item" t-foreach="state.attCCDevices.devices" t-as="dev" t-key="dev.id" style="cursor:pointer; margin-top:12px;" t-on-click="() => this.openAttCCDevice(dev.id)" title="Open device configuration">
                   <div class="knd2-rules-item-top">
                     <span class="knd2-rules-item-dot" t-attf-style="background:{{ dev.raw_status === 'connected' ? '#22c55e' : '#9ca3af' }};"/>
                     <span class="knd2-rules-item-name" t-esc="dev.name"/>
-                    <i class="fa fa-trash knd2-rules-item-delete" t-on-click="() => this.deleteAttCCDevice(dev.id)"/>
+                    <i class="fa fa-trash knd2-rules-item-delete" t-on-click.stop="() => this.deleteAttCCDevice(dev.id)"/>
                   </div>
                   <div class="knd2-rules-item-meta">
                     <span t-esc="'SN: ' + dev.serial_number"/>
@@ -11556,6 +11543,14 @@
         <div class="knd2-ppl-page"><KredilyAssetsHub embedded="true"/></div>
       </t>
 
+      <!-- Insurance / Performance (embedded in the dashboard shell) -->
+      <t t-elif="state.activeApp === 'insurance_v2'">
+        <div class="knd2-ppl-page"><KredilyInsurance/></div>
+      </t>
+      <t t-elif="state.activeApp === 'performance_v2'">
+        <div class="knd2-ppl-page"><KredilyPerformance/></div>
+      </t>
+
       <!-- PeopleXP (embedded in the dashboard shell) -->
       <t t-elif="state.activeApp === 'peoplexp_v2'">
         <div class="knd2-ppl-page"><KredilyPeopleXP isManager="state.dashRole === 'ceo'"/></div>
@@ -12139,13 +12134,12 @@
         <div class="knd2-side-card knd2-clock-card">
           <div class="knd2-clock-label">&#9201; Work Hours</div>
           <div class="knd2-clock-info">
-            <button type="button" t-attf-class="knd2-side-clock-btn {{ state.clockedIn ? 'out' : '' }}" t-on-click="toggleClock" t-att-disabled="state.clockLoading">
-              <t t-esc="state.clockedIn ? '● Clock Out' : '● Clock In'"/>
+            <button type="button" t-att-class="'knd2-clock-btn' + (state.clockedIn ? ' out' : '')" t-on-click="toggleClock" t-att-disabled="state.clockLoading or (state.clockedIn and clockLockLeft > 0)">
+              <t t-if="state.clockedIn and clockLockLeft > 0">&#9632; Clock Out in <t t-esc="clockLockLabel"/></t>
+              <t t-elif="state.clockedIn">&#9632; Clock Out &#183; <t t-esc="attElapsedLabel"/></t>
+              <t t-else="">&#128336; Clock In</t>
             </button>
-            <div class="knd2-clock-timer" t-esc="sidebarWorkedLabel"/>
-            <div class="knd2-clock-sub">worked today</div>
-            <div class="knd2-clock-sub" t-if="state.clockedIn &amp;&amp; state.attClockInIso">Clocked in at <strong t-esc="clockInTimeLabel"/></div>
-            <div class="knd2-clock-sub" t-else="">Not clocked in yet</div>
+            <div class="knd2-side-note">Office hours: <t t-esc="state.clockOfficeHours || '&#8212;'"/></div>
           </div>
         </div>
 
@@ -12181,25 +12175,6 @@
         </div>
 
         <div class="knd2-side-card">
-          <div class="knd2-side-title-row">
-            <div class="knd2-side-title"><i class="fa fa-tag"/> Discount Vouchers</div>
-            <span class="knd2-side-link" t-if="state.vouchers.total">All brands &#8594;</span>
-          </div>
-          <t t-if="!state.vouchers.items.length">
-            <div class="knd2-side-empty">No vouchers configured yet.</div>
-          </t>
-          <t t-else="">
-            <div class="knd2-vch-row">
-              <span class="knd2-vch-tile" t-foreach="state.vouchers.items" t-as="v" t-key="v_index" t-att-title="v.brand">
-                <b t-att-style="'color:' + v.color + ';'" t-esc="v.initial"/><i style="background:#22c55e;" t-esc="v.discount + '%'"/>
-              </span>
-              <span class="knd2-side-note" t-if="state.vouchers.more" t-esc="'+' + state.vouchers.more + ' more brands'"/>
-            </div>
-            <button type="button" class="knd2-refer-btn" t-esc="'Shop ' + (state.vouchers.total) + '+ Brands &#8594;'"/>
-          </t>
-        </div>
-
-        <div class="knd2-side-card">
           <div class="knd2-side-title"><i class="fa fa-birthday-cake"/> Upcoming Birthdays</div>
           <t t-if="!state.upcomingBirthdays.length">
             <div class="knd2-side-empty">No upcoming birthdays.</div>
@@ -12208,6 +12183,18 @@
             <span class="knd2-bd-avatar" t-esc="bd.name.split(' ').filter((w) =&gt; w).map((p) =&gt; p[0]).join('').toUpperCase().slice(0,2)"/>
             <span class="knd2-bd-name" t-esc="bd.name"/>
             <span class="knd2-bd-date" t-esc="bd.dateLabel"/>
+          </div>
+        </div>
+
+        <div class="knd2-side-card knd2-anniv-card">
+          <div class="knd2-side-title"><span class="knd2-ann-emoji">&#127881;</span> Work Anniversaries</div>
+          <t t-if="!state.upcomingAnniversaries.length">
+            <div class="knd2-side-empty">No work anniversaries in the next 30 days.</div>
+          </t>
+          <div t-foreach="state.upcomingAnniversaries" t-as="an" t-key="an_index" class="knd2-anniv-row">
+            <span class="knd2-bd-avatar" t-esc="an.name.split(' ').filter((w) =&gt; w).map((p) =&gt; p[0]).join('').toUpperCase().slice(0,2)"/>
+            <span class="knd2-anniv-who"><span class="knd2-bd-name" t-esc="an.name"/><span class="knd2-anniv-years"><t t-esc="an.yearsLabel"/> &#127882;</span></span>
+            <span class="knd2-bd-date" t-esc="an.dateLabel"/>
           </div>
         </div>
 
@@ -12223,13 +12210,6 @@
             <span style="font-size:13px;font-weight:600;" t-esc="hol.name"/>
             <span style="font-size:12px;color:var(--ink-subtle);" t-esc="formatDDMMYYYY(hol.date)"/>
           </div>
-        </div>
-
-        <div class="knd2-side-card knd2-side-refer">
-          <div class="knd2-side-title"><i class="fa fa-gift"/> Refer &amp; Earn</div>
-          <div class="knd2-side-note">&#9989; They get &#8377;40,000 plan free for 1 Year</div>
-          <div class="knd2-side-note">&#9989; You get &#8377;10,000 Amazon voucher</div>
-          <button type="button" class="knd2-refer-btn" t-on-click="shareReferral" t-esc="state.referCopied ? 'Copied!' : 'Share Now'"/>
         </div>
       </aside>
       </div>
