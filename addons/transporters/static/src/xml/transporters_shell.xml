@@ -7261,7 +7261,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                     </div>
                                 </t>
                                 <t t-elif="state.settingsSection === 'Units and measurements'">
-                                    <h2 class="tp_set_title">Units and measurements</h2>
+                                    <h2 class="tp_set_title"><span class="tp_set_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8l6 20H2z" fill="#f0962d"/><path d="M11.3 4h1.4l.5 4h-2.4zM10.9 10h2.2l.6 5h-3.4zM10.2 17h3.6l.7 5h-5z" fill="#fff"/></svg></span>Units and measurements</h2>
                                     <div class="tp_set_units_layout">
                                       <div class="tp_set_units_card">
                                         <div class="tp_set_units_row"><label class="tp_set_label">Currency</label><select class="tp_set_input" t-on-change="(ev) => this.setTs('currency_code', ev.target.value)">
