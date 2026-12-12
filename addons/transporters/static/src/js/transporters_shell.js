@@ -1739,8 +1739,13 @@ export class TransportersShell extends Component {
     get currencySymbolDisplay() { return this.state.currencySymbol || '₹'; }
 
     goToAppsHome() {
-        // The apps home is the 'home' client action in Odoo 17 (doAction('menu') looks up a server action and fails).
-        this.action.doAction({ type: 'ir.actions.client', tag: 'home' }, { clearBreadcrumbs: true });
+        // Open Odoo's apps grid through its own navbar button (the same grid the Odoo navbar shows).
+        const gridBtn = document.querySelector('.o_grid_apps_menu__button');
+        if (gridBtn) {
+            gridBtn.click();
+            return;
+        }
+        window.location.href = '/web';
     }
 
     // ── Record dialogs (reuse native Odoo forms) ────────────────────
