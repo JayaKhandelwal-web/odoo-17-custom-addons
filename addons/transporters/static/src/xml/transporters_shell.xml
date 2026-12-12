@@ -2,24 +2,24 @@
 <templates xml:space="preserve">
     <t t-name="transporters.ShellTemplate" owl="1">
         <div t-att-class="appClass" id="transporters_app_root">
+            <div t-if="state.appsOpen" class="tp_apps_panel">
+                <div class="tp_apps_bar">
+                    <span class="tp_apps_close" title="Close" t-on-click="closeAppsGrid"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="17" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="3" y="10" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="10" width="4" height="4" rx="1" fill="currentColor"/><rect x="17" y="10" width="4" height="4" rx="1" fill="currentColor"/><rect x="3" y="17" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="17" width="4" height="4" rx="1" fill="currentColor"/><rect x="17" y="17" width="4" height="4" rx="1" fill="currentColor"/></svg></span>
+                    <span class="tp_apps_bar_title">Apps</span>
+                </div>
+                <div class="tp_apps_grid">
+                <t t-foreach="getAppsGrid()" t-as="app" t-key="app.id">
+                <div class="tp_apps_tile" t-on-click="() => this.openOdooApp(app)">
+                    <img t-if="app.webIconData" t-att-src="app.webIconData" alt=""/>
+                    <span t-else="" class="tp_apps_fallback"><t t-esc="app.name.charAt(0)"/></span>
+                    <span class="tp_apps_name"><t t-esc="app.name"/></span>
+                </div>
+                </t>
+                </div>
+            </div>
 
             <!-- ═══════════ SIDEBAR ═══════════ -->
             <div class="tp_sidebar">
-                <div t-if="state.appsOpen" class="tp_apps_panel">
-                    <div class="tp_apps_bar">
-                        <span class="tp_apps_close" title="Close" t-on-click="closeAppsGrid"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="17" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="3" y="10" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="10" width="4" height="4" rx="1" fill="currentColor"/><rect x="17" y="10" width="4" height="4" rx="1" fill="currentColor"/><rect x="3" y="17" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="17" width="4" height="4" rx="1" fill="currentColor"/><rect x="17" y="17" width="4" height="4" rx="1" fill="currentColor"/></svg></span>
-                        <span class="tp_apps_bar_title">Apps</span>
-                    </div>
-                    <div class="tp_apps_grid">
-                    <t t-foreach="getAppsGrid()" t-as="app" t-key="app.id">
-                    <div class="tp_apps_tile" t-on-click="() => this.openOdooApp(app)">
-                        <img t-if="app.webIconData" t-att-src="app.webIconData" alt=""/>
-                        <span t-else="" class="tp_apps_fallback"><t t-esc="app.name.charAt(0)"/></span>
-                        <span class="tp_apps_name"><t t-esc="app.name"/></span>
-                    </div>
-                    </t>
-                    </div>
-                </div>
                 <div class="tp_brand" t-on-click="goToAppsHome">
                     <span class="tp_brand_logo tp_brand_grid" title="Apps" t-on-click.stop="goToAppsHome"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="17" y="3" width="4" height="4" rx="1" fill="currentColor"/><rect x="3" y="10" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="10" width="4" height="4" rx="1" fill="currentColor"/><rect x="17" y="10" width="4" height="4" rx="1" fill="currentColor"/><rect x="3" y="17" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="17" width="4" height="4" rx="1" fill="currentColor"/><rect x="17" y="17" width="4" height="4" rx="1" fill="currentColor"/></svg></span>
                     <span class="tp_brand_name">Transporters</span>
