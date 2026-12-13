@@ -2391,7 +2391,15 @@ class SfVehicleFormView extends Component {
         if (this.state.dd.open === "vtype") return this.state.vehicleTypes;
         if (this.state.dd.open === "make") return this.makeOptions.map(n => ({ id: n, name: n }));
         if (this.state.dd.open === "model") return this.modelOptionList;
-        if (this.state.dd.open === "docname") return this.state.documentNames;
+        if (this.state.dd.open === "docname") {
+            /* A name already used by another document of this vehicle is not offered
+               again (a renewal updates that document); this document's own name stays. */
+            const cur = this.selectedDocument;
+            const taken = new Set(this.state.documents
+                .filter(d => d !== cur && d.document_name_label)
+                .map(d => d.document_name_label.trim().toLowerCase()));
+            return this.state.documentNames.filter(n => !taken.has((n.name || "").trim().toLowerCase()));
+        }
         if (this.state.dd.open === "agent") return this.state.agents;
         return [];
     }
@@ -2406,7 +2414,9 @@ class SfVehicleFormView extends Component {
         if (!kw) return false;
         const open = this.state.dd.open;
         if (open !== "agent" && ((open === "vtype" || open === "make" || open === "model" || open === "docname") ? !this.state.isAdmin : !this.state.canManage)) return false;
-        return !this.ddListFor.some(o => (o.name || "").toLowerCase() === kw.toLowerCase());
+        /* A document name that exists but is hidden because this vehicle already has it must not be offered for creation either. */
+        const all = open === "docname" ? this.state.documentNames : this.ddListFor;
+        return !all.some(o => (o.name || "").toLowerCase() === kw.toLowerCase());
     }
     isPhoneOk(phone) {
         return (phone || "").replace(/\D/g, "").length >= 10;
@@ -2467,8 +2477,23 @@ class SfVehicleFormView extends Component {
             this.state.dd.open = null;
             return;
         }
+        const prevName = cur ? cur.document_name_label : "";
         if (cur) cur.document_name_label = name;
         this.state.dd.open = null;
+        /* A file already chosen must be what this name says it is. */
+        if (cur && cur.fileChanged && cur.file_data) {
+            this.orm.call("simply.fleet.document", "sf_check_document", [cur.file_data, this._docNameId(cur)])
+                .then((problem) => {
+                    if (problem) {
+                        cur.document_name_label = prevName;
+                        this.notification.add(problem, { type: "danger", sticky: true });
+                    }
+                }).catch(() => {});
+        }
+    }
+    _docNameId(doc) {
+        const n = (this.state.documentNames || []).find(x => x.name === doc.document_name_label);
+        return n ? n.id : false;
     }
     onSelectModel(name) {
         this.onField("model", name);
@@ -2762,7 +2787,7 @@ class SfVehicleFormView extends Component {
             const base64 = reader.result.split(",")[1];
             /* Refuse a file that is too small / blurry to read every number. */
             let problem = false;
-            try { problem = await this.orm.call("simply.fleet.document", "sf_check_file_quality", [base64]); } catch (e) { problem = false; }
+            try { problem = await this.orm.call("simply.fleet.document", "sf_check_document", [base64, this._docNameId(doc)]); } catch (e) { problem = false; }
             if (problem) {
                 this.state.docImporting = false;
                 this.notification.add(problem, { type: "danger", sticky: true });

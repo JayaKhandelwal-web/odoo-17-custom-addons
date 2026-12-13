@@ -236,6 +236,10 @@ class Document(models.Model):
        for vals in vals_list:
            self._sf_check_pdf(vals)
            self._sf_check_quality(vals)
+           if not self.env.su:
+               problem = self._sf_recognition_problem(vals.get('document_file'), vals.get('document_name_id'))
+               if problem:
+                   raise ValidationError(problem)
            # Every new document must come with its expiry reminder (users and the
            # app; system scripts, imports and tests running as superuser are exempt).
            if not self.env.su and not vals.get('expiry_date'):
@@ -246,6 +250,21 @@ class Document(models.Model):
        self._sf_check_pdf(vals)
        if vals.get('document_file') and self._sf_file_differs(vals['document_file']):
            self._sf_check_quality(vals)
+       if not self.env.su and ('document_name_id' in vals or vals.get('document_file')):
+           # The file must be what the document name says it is (an RC card must not
+           # be saved as "Insurance"): checked for a new file and for a renamed document.
+           new_file = vals.get('document_file')
+           for rec in self:
+               name_id = vals.get('document_name_id', rec.document_name_id.id)
+               if new_file and rec._sf_file_differs(new_file):
+                   data = new_file
+               elif 'document_name_id' in vals and vals['document_name_id'] != rec.document_name_id.id:
+                   data = rec.document_file
+               else:
+                   continue
+               problem = self._sf_recognition_problem(data, name_id)
+               if problem:
+                   raise ValidationError(problem)
        if {'vehicle_id', 'document_name_id', 'active'} & set(vals):
            for rec in self:
                veh = vals.get('vehicle_id', rec.vehicle_id.id)
