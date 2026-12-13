@@ -19,6 +19,7 @@
         'views/jftech_site_views.xml',
         'views/jftech_settings_views.xml',
         'views/menu_views.xml',
+        'views/jftech_users_views.xml',
     ],
     'assets': {
         'web.assets_backend': [
