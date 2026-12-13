@@ -1,9 +1,12 @@
 import base64
+import logging
 import re
 
 from odoo import models, fields, api, _
 from odoo.exceptions import AccessError, UserError, ValidationError
 from datetime import datetime, timedelta
+
+_logger = logging.getLogger(__name__)
 
 def post_init_hook(cr, registry):
    cr.execute("""
@@ -141,6 +144,69 @@ class Document(models.Model):
        if head and not head.lstrip().startswith(b'%PDF'):
            raise ValidationError(_('Only PDF files can be uploaded as documents.'))
 
+   # A scan or photo narrower than this (pixels, shorter side) cannot show every
+   # number of a card or certificate clearly (an RC photo of 720 px had its engine
+   # number unreadable). PDFs made from text (Vahan print-outs etc.) are exempt.
+   SF_MIN_IMAGE_SIDE = 800
+
+   @api.model
+   def _sf_file_quality_problem(self, data):
+       """Returns a plain-language problem if the file is too small / low
+       quality to read every number in it, else False. Never raises: when the
+       file cannot be inspected it is let through."""
+       import io
+       try:
+           raw = base64.b64decode(data) if isinstance(data, (str, bytes)) else b''
+           if not raw:
+               return False
+           small = None
+           if raw.lstrip().startswith(b'%PDF'):
+               from PyPDF2 import PdfFileReader
+               reader = PdfFileReader(io.BytesIO(raw), strict=False)
+               if reader.isEncrypted:
+                   return False
+               sides = []
+               text_len = 0
+               for i in range(min(reader.getNumPages(), 2)):
+                   page = reader.getPage(i)
+                   try:
+                       text_len += len((page.extractText() or '').strip())
+                   except Exception:
+                       pass
+                   xobjs = (page.get('/Resources') or {}).get('/XObject')
+                   xobjs = xobjs.getObject() if xobjs is not None else {}
+                   for key in xobjs:
+                       obj = xobjs[key].getObject()
+                       if obj.get('/Subtype') == '/Image':
+                           sides.append(min(int(obj.get('/Width', 0)), int(obj.get('/Height', 0))))
+               if text_len >= 80 or not sides:
+                   return False  # a text document, or nothing we can measure
+               small = max(sides)
+           else:
+               from PIL import Image
+               w, h = Image.open(io.BytesIO(raw)).size
+               small = min(w, h)
+           if small and small < self.SF_MIN_IMAGE_SIDE:
+               return _(
+                   'This file is too small or blurry to read every number in it (the picture is only '
+                   '%(px)s pixels wide). Please scan it flat, or take a closer, sharp, well-lit photo '
+                   'so that every number and figure is clearly readable, then upload it again.', px=small)
+       except Exception:
+           _logger.debug('sf quality check skipped', exc_info=True)
+       return False
+
+   @api.model
+   def sf_check_file_quality(self, data):
+       """Called by the vehicle form right after a file is chosen."""
+       return self._sf_file_quality_problem(data) or False
+
+   @api.model
+   def _sf_check_quality(self, vals):
+       if vals.get('document_file') and not self.env.su:
+           problem = self._sf_file_quality_problem(vals['document_file'])
+           if problem:
+               raise ValidationError(problem)
+
    def _sf_check_duplicate(self, vehicle_id, name_id, exclude_ids=()):
        """A vehicle never gets a second current document of the same name
        (Insurance, Permit, ...). A renewal replaces the file of the existing one:
@@ -169,6 +235,7 @@ class Document(models.Model):
                self._sf_check_duplicate(key[0], key[1])
        for vals in vals_list:
            self._sf_check_pdf(vals)
+           self._sf_check_quality(vals)
            # Every new document must come with its expiry reminder (users and the
            # app; system scripts, imports and tests running as superuser are exempt).
            if not self.env.su and not vals.get('expiry_date'):
@@ -177,6 +244,8 @@ class Document(models.Model):
 
    def write(self, vals):
        self._sf_check_pdf(vals)
+       if vals.get('document_file') and self._sf_file_differs(vals['document_file']):
+           self._sf_check_quality(vals)
        if {'vehicle_id', 'document_name_id', 'active'} & set(vals):
            for rec in self:
                veh = vals.get('vehicle_id', rec.vehicle_id.id)

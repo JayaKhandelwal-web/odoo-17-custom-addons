@@ -1209,6 +1209,12 @@ class SfVehicleFormView extends Component {
                                             Update / Renew Document
                                         </button>
                                         <div class="sf-doc-update-hint">Expiring or expired? Upload the renewed PDF here, then set the new expiry date. The current file is kept under <b>Previous versions</b>: nothing is deleted.</div>
+                                        <t t-if="selectedDocument.fileChanged and selectedDocument.file_data">
+                                            <label class="sf-doc-readable-tick" t-att-class="state.attemptedSave and !selectedDocument.readableOk ? 'sf-doc-readable-tick-err' : ''">
+                                                <input type="checkbox" t-att-checked="selectedDocument.readableOk" t-on-change="onToggleReadableOk"/>
+                                                <span>I checked this document: <b>every number and figure</b> (engine no., chassis no., dates, amounts) is clearly readable.</span>
+                                            </label>
+                                        </t>
                                     </div>
                                 </div>
 
@@ -1949,6 +1955,14 @@ class SfVehicleFormView extends Component {
     /* A saved document whose reminder was neither edited nor re-armed by a new
        file is left exactly as it is: it needs no recipients just to be saved
        along with the vehicle. */
+    /* A newly chosen file must be confirmed as clearly readable. */
+    _needsReadableTick(d) {
+        return !!(d.fileChanged && d.file_data && !d.readableOk);
+    }
+    onToggleReadableOk(ev) {
+        const doc = this.selectedDocument;
+        if (doc) doc.readableOk = ev.target.checked;
+    }
     _reminderUntouched(d) {
         return !!(d.id && d.reminder.loaded && !d.fileChanged && d.reminderSig && d.reminderSig === this._reminderSig(d.reminder));
     }
@@ -2744,8 +2758,16 @@ class SfVehicleFormView extends Component {
         }
         this.state.docImporting = true;
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
             const base64 = reader.result.split(",")[1];
+            /* Refuse a file that is too small / blurry to read every number. */
+            let problem = false;
+            try { problem = await this.orm.call("simply.fleet.document", "sf_check_file_quality", [base64]); } catch (e) { problem = false; }
+            if (problem) {
+                this.state.docImporting = false;
+                this.notification.add(problem, { type: "danger", sticky: true });
+                return;
+            }
             if (this.state.docUploadMode === "add" && doc.file_data) {
                 doc.extraImages.push({ key: "di" + (_docImageSeq++), id: false, file_data: base64, file_name: file.name, rotation: 0, removed: false });
                 this.state.docPreviewIndex = doc.extraImages.filter(i => !i.removed).length;
@@ -2759,6 +2781,7 @@ class SfVehicleFormView extends Component {
                 doc.file_name = file.name;
                 doc.file_data = base64;
                 doc.fileChanged = true;
+                doc.readableOk = false;
                 this.state.docPreviewIndex = 0;
             }
             doc.updated_date = this._todayLocal();
@@ -2997,6 +3020,11 @@ class SfVehicleFormView extends Component {
     async onSaveDocumentMobile() {
         const doc = this.selectedDocument;
         if (!doc || !doc.document_name_label || !doc.file_name) return;
+        if (this._needsReadableTick(doc)) {
+            this.state.attemptedSave = true;
+            this.notification.add("Tick the box to confirm every number and figure in the document is clearly readable.", { type: "warning" });
+            return;
+        }
         if (doc.agent_id && !this.isPhoneOk(doc.agent_phone)) {
             this.state.attemptedSave = true;
             this.notification.add("The agent needs a mobile number with at least 10 digits.", { type: "warning" });
@@ -3062,7 +3090,7 @@ class SfVehicleFormView extends Component {
     }
     get hasDocumentsError() {
         if (!this.state.attemptedSave) return false;
-        return this.state.documents.some(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length && !this._reminderUntouched(d)) || (d.agent_id && !this.isPhoneOk(d.agent_phone)));
+        return this.state.documents.some(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length && !this._reminderUntouched(d)) || (d.agent_id && !this.isPhoneOk(d.agent_phone)) || this._needsReadableTick(d));
     }
 
     /* ── Tab error indicators ─────────────────────────────────── */
@@ -3123,7 +3151,7 @@ class SfVehicleFormView extends Component {
             this.notification.add("Dual fuel is only available for Petrol + CNG. Select the Secondary Fuel Type.", { type: "danger" });
             return;
         }
-        const invalidDoc = this.state.documents.find(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length && !this._reminderUntouched(d)) || (d.agent_id && !this.isPhoneOk(d.agent_phone)));
+        const invalidDoc = this.state.documents.find(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length && !this._reminderUntouched(d)) || (d.agent_id && !this.isPhoneOk(d.agent_phone)) || this._needsReadableTick(d));
         if (invalidDoc) {
             this.state.selectedDocKey = invalidDoc.key;
             this.state.activeTab = "documents";
