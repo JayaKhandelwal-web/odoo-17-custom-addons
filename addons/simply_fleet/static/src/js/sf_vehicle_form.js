@@ -1355,7 +1355,7 @@ class SfVehicleFormView extends Component {
                                     </div>
                                 </div>
                             </t>
-                            <input type="file" accept=".pdf,application/pdf" class="sf-attach-file-input" t-ref="docFileInput" t-on-change="onDocFileChange" style="display:none;"/>
+                            <input type="file" accept=".pdf,application/pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="sf-attach-file-input" t-ref="docFileInput" t-on-change="onDocFileChange" style="display:none;"/>
                             <input type="file" accept="image/*" capture="environment" class="sf-attach-file-input" t-ref="docFileInputCamera" t-on-change="onDocFileChange" style="display:none;"/>
                             <input type="file" accept="image/*" class="sf-attach-file-input" t-ref="docFileInputGallery" t-on-change="onDocFileChange" style="display:none;"/>
 
@@ -2776,21 +2776,34 @@ class SfVehicleFormView extends Component {
     _setDocFile(file) {
         const doc = this.selectedDocument;
         if (!doc) return;
-        // Documents are PDF only.
-        if (!/\.pdf$/i.test(file.name || "") || (file.type && file.type !== "application/pdf")) {
-            this.notification.add("Only PDF files can be uploaded as documents.", { type: "warning" });
+        // PDF, or a photo (JPG / PNG): a photo is cleaned on the server (cut out of its
+        // background, straightened, white A4 page) and saved as a PDF.
+        const isPdf = /\.pdf$/i.test(file.name || "") && (!file.type || file.type === "application/pdf");
+        const isPhoto = /\.(jpe?g|png|webp)$/i.test(file.name || "") && (!file.type || /^image\/(jpeg|png|webp)$/.test(file.type));
+        if (!isPdf && !isPhoto) {
+            this.notification.add("Please upload a PDF, or a JPG / PNG photo of the document.", { type: "warning" });
             return;
         }
         this.state.docImporting = true;
         const reader = new FileReader();
         reader.onload = async () => {
-            const base64 = reader.result.split(",")[1];
-            /* Refuse a file that is too small / blurry to read every number. */
-            let problem = false;
-            try { problem = await this.orm.call("simply.fleet.document", "sf_check_document", [base64, this._docNameId(doc)]); } catch (e) { problem = false; }
-            if (problem) {
+            let base64 = reader.result.split(",")[1];
+            /* One server step: clean the photo into a white A4 PDF, refuse a file that is too small or
+               blurry, and refuse a file that is not what its document name says. */
+            let res = null;
+            try { res = await this.orm.call("simply.fleet.document", "sf_prepare_document", [base64, file.name, this._docNameId(doc)]); } catch (e) { res = null; }
+            if (res && res.error) {
                 this.state.docImporting = false;
-                this.notification.add(problem, { type: "danger", sticky: true });
+                this.notification.add(res.error, { type: "danger", sticky: true });
+                return;
+            }
+            if (res && res.file_data) {
+                base64 = res.file_data;
+                file = new File([new Blob([])], res.file_name, { type: "application/pdf" });
+                if (!isPdf) this.notification.add("The photo was straightened, put on a white A4 page and saved as a PDF. Please check it below.", { type: "info" });
+            } else if (!isPdf) {
+                this.state.docImporting = false;
+                this.notification.add("This photo could not be processed. Please upload a PDF.", { type: "danger", sticky: true });
                 return;
             }
             if (this.state.docUploadMode === "add" && doc.file_data) {

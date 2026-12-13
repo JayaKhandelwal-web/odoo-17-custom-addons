@@ -47,6 +47,7 @@ from . import sf_vehicle_import
 from . import sf_vehicle_delete
 from . import sf_vehicle_form_data
 from . import document_recognition
+from . import document_scan
 from . import sf_vehicle_type_seed
 from . import sf_vehicle_model
 from . import service_import_export
