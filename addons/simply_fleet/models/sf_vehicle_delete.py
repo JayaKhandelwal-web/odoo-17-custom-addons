@@ -101,7 +101,7 @@ class SimplyFleetVehicleDelete(models.Model):
             if docs:
                 raise UserError(_(
                     "This vehicle has %(n)s saved document(s), which only an Admin can delete. "
-                    "Ask an Admin to delete the vehicle, or set it to Inactive instead.",
+                    "Ask an Admin to delete the vehicle or make it inactive.",
                     n=docs,
                 ))
         try:

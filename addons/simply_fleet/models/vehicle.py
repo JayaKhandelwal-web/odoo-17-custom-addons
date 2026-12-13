@@ -1,5 +1,5 @@
 from odoo import models, fields, api, _
-from odoo.exceptions import ValidationError
+from odoo.exceptions import ValidationError, AccessError
 import json
 from datetime import date, datetime, time
 import logging
@@ -685,6 +685,11 @@ class Vehicle(models.Model):
     def write(self, vals):
         if vals.get('name'):
             vals['name'] = vals['name'].upper()
+        # Only an Admin can make a vehicle active or inactive (re-saving a vehicle
+        # with its status unchanged is fine for everyone).
+        if 'active' in vals and not self.env.su and not self.env.user.has_group('base.group_system'):
+            if any(rec.active != bool(vals['active']) for rec in self):
+                raise AccessError(_('Only an Admin can make a vehicle active or inactive.'))
         result = super().write(vals)
         if 'group_id' in vals:
             self.filtered('group_id')._sf_sync_group_users()

@@ -327,7 +327,7 @@ class SfVehicleFormView extends Component {
                                 <label class="sf-vf-label">Status</label>
                                 <div class="sf-vf-toggle-row">
                                     <label class="sf-toggle-switch sf-vf-toggle">
-                                        <input type="checkbox" t-att-checked="state.form.active" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
+                                        <input type="checkbox" t-att-checked="state.form.active" t-att-disabled="!state.isAdmin" t-att-title="state.isAdmin ? '' : 'Only an Admin can make a vehicle active or inactive'" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
                                         <span class="sf-toggle-slider"></span>
                                     </label>
                                     <span class="sf-vf-toggle-label"><t t-esc="state.form.active ? 'Active' : 'Inactive'"/></span>
@@ -630,7 +630,7 @@ class SfVehicleFormView extends Component {
                             <label class="sf-form-label">Status</label>
                             <div>
                                 <label class="sf-toggle-switch">
-                                    <input type="checkbox" t-att-checked="state.form.active" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
+                                    <input type="checkbox" t-att-checked="state.form.active" t-att-disabled="!state.isAdmin" t-att-title="state.isAdmin ? '' : 'Only an Admin can make a vehicle active or inactive'" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
                                     <span class="sf-toggle-slider"></span>
                                 </label>
                                 <span class="sf-toggle-status-label"><t t-esc="state.form.active ? 'Active' : 'Inactive'"/></span>
@@ -650,7 +650,7 @@ class SfVehicleFormView extends Component {
                                 <span class="sf-mob-status-value">
                                     <t t-esc="state.form.active ? 'Active' : 'Inactive'"/>
                                     <label class="sf-toggle-switch">
-                                        <input type="checkbox" t-att-checked="state.form.active" t-on-change="(ev) => this.onToggleActiveMob(ev)"/>
+                                        <input type="checkbox" t-att-checked="state.form.active" t-att-disabled="!state.isAdmin" t-att-title="state.isAdmin ? '' : 'Only an Admin can make a vehicle active or inactive'" t-on-change="(ev) => this.onToggleActiveMob(ev)"/>
                                         <span class="sf-toggle-slider"></span>
                                     </label>
                                 </span>
