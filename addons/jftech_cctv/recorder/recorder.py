@@ -68,9 +68,9 @@ def probe_fps(url, default=12.0):
     try:
         num, _, den = out.splitlines()[0].partition('/')
         fps = float(num) / float(den or 1)
-        return fps if 1 <= fps <= 60 else default
+        return fps if 1 <= fps <= 60 else None
     except (ValueError, ZeroDivisionError, IndexError):
-        return default
+        return None       # the camera did not answer (for example it was busy with other viewers)
 
 
 _FPS_CACHE = {}
@@ -86,8 +86,10 @@ def fps_for(key, url, default=12.0):
     ent = _FPS_CACHE.get(key)
 
     def learn(e):
-        e['fps'] = probe_fps(url, default)
-        e['at'] = time.time()
+        got = probe_fps(url, default)
+        e['fps'] = got or default
+        # no answer: use the camera type's usual frame rate for now and ask again in a minute, not in ten
+        e['at'] = time.time() if got else time.time() - FPS_REFRESH + 60
         e['done'].set()
 
     if ent is None:
@@ -170,7 +172,7 @@ class CameraWorker(threading.Thread):
             log.warning('%s: could not register trip start yet: %s', self.name, e)
 
     # ---- one ffmpeg run ---------------------------------------------------------
-    def record_part(self, url, af=''):
+    def record_part(self, url, af='', fps_default=12.0):
         local = url.startswith('rtsp://')    # a camera on our own network (no cloud): RTSP, G.711 audio
         if local:
             codec = probe(url, 'stream=codec_name', '-select_streams', 'v:0', '-rtsp_transport', 'tcp', timeout=25)
@@ -182,7 +184,7 @@ class CameraWorker(threading.Thread):
         if local:
             src = ['-rtsp_transport', 'tcp', '-timeout', '15000000', '-i', url]
             audio = (['-af', af] if af else []) + ['-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k']   # browsers cannot play G.711; af = per-camera microphone clean-up
-            tag += ['-bsf:v', local_ts_filter(fps_for((self.cam['id'], 'rec'), url))]
+            tag += ['-bsf:v', local_ts_filter(fps_for((self.cam['id'], 'rec'), url, fps_default))]
         else:
             src = ['-rw_timeout', '15000000', '-i', url]
             audio = ['-c:a', 'copy', '-bsf:a', 'aac_adtstoasc']
@@ -283,7 +285,7 @@ class CameraWorker(threading.Thread):
                     else:
                         self.try_register_start()
                     began = time.time()
-                    self.record_part(res['url'], res.get('af') or '')
+                    self.record_part(res['url'], res.get('af') or '', float(res.get('fps') or 12.0))
                     self.last_seen = time.time()
                     if self.session:
                         self.save_state()
@@ -464,13 +466,13 @@ class LiveHandler(BaseHTTPRequestHandler):
         for s_try in (stream, '0' if stream == '1' else '1'):
             try:
                 src = rpc('/jftech_cctv/rec/local_source', camera_id=cam_id, stream=s_try)
-                rtsp, af = src['rtsp'], (src.get('af') or '')
+                rtsp, af, fps_hint = src['rtsp'], (src.get('af') or ''), float(src.get('fps') or 12.0)
             except Exception as e:
                 log.warning('live %s: %s', cam_id, e)
                 return self.deny(502)
             cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error',
                    '-rtsp_transport', 'tcp', '-timeout', '8000000', '-i', rtsp, '-map', '0:v:0', '-map', '0:a:0?',
-                   '-c:v', 'copy', '-bsf:v', local_ts_filter(fps_for((cam_id, s_try), rtsp)),
+                   '-c:v', 'copy', '-bsf:v', local_ts_filter(fps_for((cam_id, s_try), rtsp, fps_hint)),
                    *(['-af', af] if af else []), '-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k',
                    '-f', 'mpegts', 'pipe:1']   # G.711 -> AAC for browsers; af = per-camera microphone clean-up
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)

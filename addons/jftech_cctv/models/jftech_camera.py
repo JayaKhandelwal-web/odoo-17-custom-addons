@@ -220,6 +220,12 @@ class JftechCamera(models.Model):
         cam.write(vals)
         return res['ip']
 
+    def _default_fps(self):
+        """Frame rate to assume if the recorder cannot measure it: our OpenIPC cameras always send 30; stock Cofe cameras 12.
+        A wrong guess makes video play too slow or too fast next to the audio, so the right guess matters."""
+        self.ensure_one()
+        return 30.0 if self.camera_family == 'openipc' else 12.0
+
     def action_change_wifi(self):
         self.ensure_one()
         return {'type': 'ir.actions.act_window', 'name': _('Change WiFi'), 'res_model': 'jftech.camera.wifi',
