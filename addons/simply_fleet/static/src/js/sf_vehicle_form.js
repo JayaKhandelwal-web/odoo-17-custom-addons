@@ -1916,6 +1916,11 @@ class SfVehicleFormView extends Component {
                 ["document_id", "file_name", "replaced_on", "replaced_by_id"],
                 { limit: 0, order: "id desc" }
             );
+            this._applyDocVersions(vers, docIds);
+        } catch (e) { /* versions are optional */ }
+    }
+    _applyDocVersions(vers, docIds) {
+        try {
             for (const doc of this.state.documents) {
                 if (!docIds.includes(doc.id)) continue;
                 doc.versions = vers
@@ -1956,6 +1961,11 @@ class SfVehicleFormView extends Component {
                 ["document_id", "due_date", "recurring_interval_days", "notify_before_days", "notify_user_ids", "notify_email_note"],
                 { limit: 0, context: { active_test: false } }
             );
+            this._applyDocReminders(rems);
+        } catch (e) { /* no access to renewals: documents still load */ }
+    }
+    _applyDocReminders(rems) {
+        try {
             for (const r of rems) {
                 const doc = this.state.documents.find(d => d.id === r.document_id[0]);
                 if (!doc) continue;
@@ -1989,52 +1999,23 @@ class SfVehicleFormView extends Component {
     }
 
     async _load() {
-        /* Everything the form needs that does not depend on another answer is
-           asked for in ONE go (not one after another), and the heavy document
-           files are NOT downloaded here: only the document that is on screen
-           gets its file straight away, the rest follow in the background. */
-        const VEHICLE_FIELDS = [
-            "name", "license_number", "vehicle_type_id", "brand", "model", "year", "chassis_number",
-            "group_id", "assigned_user_ids", "initial_odometer", "current_odometer",
-            "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def", "fuel_tank_capacity", "fuel_tank_capacity_secondary", "purchase_price", "primary_meter", "active",
-            "state", "image_1920", "asset_condition", "recommend_maintenance_schedule",
-            "spec_width", "spec_height", "spec_length", "spec_weight", "spec_cargo_volume", "spec_max_payload",
-            "front_tire_info", "front_tire_psi", "rear_tire_info", "rear_tire_psi",
-            "fuel_quality", "oil", "oil_capacity", "custom_specs",
-        ];
+        /* ONE request brings everything the form needs (see
+           sf_vehicle_form_bootstrap). The heavy binaries - the vehicle photo and
+           the documents' files - are NOT in it: they are fetched right after the
+           form is on screen, so Edit opens straight away. */
         const resId = this.state.resId;
-        const [canManage, isAdmin, vehicleTypes, groups, users, documentNames, vehicleModels, agents, vehicleRecs, docs, linkedEquipment] = await Promise.all([
-            this.orm.call("res.users", "has_group", ["simply_fleet.group_simply_fleet_manager"]).then(r => !!r, () => false),
-            /* Only the system Admin may create new Vehicle Types and Makes. */
-            this.orm.call("res.users", "has_group", ["base.group_system"]).then(r => !!r, () => false),
-            this.orm.searchRead("simply.fleet.vehicle.type", [], ["id", "name", "code"], { limit: 0 }),
-            this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name", "fleet_manager_ids"], { limit: 0 }),
-            this.orm.searchRead("res.users", [["share", "=", false]], ["id", "name"], { limit: 0 }),
-            this.orm.searchRead("simply.fleet.document.name", [], ["id", "name"], { limit: 0 }),
-            this.orm.searchRead("simply.fleet.vehicle.model", [], ["id", "name", "brand"], { limit: 0 }).catch(() => []),
-            this.orm.searchRead("simply.fleet.document.agent", [], ["id", "name", "phone"], { order: "name", limit: 0 }).catch(() => []),
-            resId ? this.orm.read("simply.fleet.vehicle", [resId], VEHICLE_FIELDS) : Promise.resolve([]),
-            resId ? this.orm.searchRead(
-                "simply.fleet.document",
-                [["vehicle_id", "=", resId]],
-                ["id", "document_name_id", "agent_id", "file_name", "available_to_driver", "custom_details", "write_date"],
-                { limit: 0 }
-            ) : Promise.resolve([]),
-            resId ? this.orm.searchRead(
-                "simply.fleet.equipment",
-                [["linked_vehicle_id", "=", resId]],
-                ["id", "name", "equipment_type_id", "license_number", "image_1920"],
-                { limit: 0 }
-            ) : Promise.resolve([]),
-        ]);
-        this.state.canManage = canManage;
-        this.state.isAdmin = isAdmin;
-        this.state.vehicleTypes = vehicleTypes;
-        this.state.vehicleModels = vehicleModels;
-        this.state.groups = groups;
-        this.state.users = users;
-        this.state.documentNames = documentNames;
-        this.state.agents = agents;
+        const data = await this.orm.call("simply.fleet.vehicle", "sf_vehicle_form_bootstrap", [resId || false]);
+        const vehicleRecs = data.vehicle ? [data.vehicle] : [];
+        const docs = data.documents || [];
+        const linkedEquipment = data.equipment || [];
+        this.state.canManage = !!data.canManage;
+        this.state.isAdmin = !!data.isAdmin;
+        this.state.vehicleTypes = data.vehicleTypes;
+        this.state.vehicleModels = data.vehicleModels || [];
+        this.state.groups = data.groups;
+        this.state.users = data.users;
+        this.state.documentNames = data.documentNames;
+        this.state.agents = data.agents || [];
 
         if (this.state.resId) {
             const [rec] = vehicleRecs;
@@ -2082,13 +2063,7 @@ class SfVehicleFormView extends Component {
             this.state.originalOdometer = rec.current_odometer || 0;
 
             const docIds = docs.map(d => d.id);
-            /* Which extra photos each document has (without the heavy image data). */
-            const extraImageRecs = docIds.length ? await this.orm.searchRead(
-                "simply.fleet.document.image",
-                [["document_id", "in", docIds]],
-                ["id", "document_id", "file_name", "sequence"],
-                { limit: 0, order: "sequence, id" }
-            ) : [];
+            const extraImageRecs = data.extraImages || [];
             this.state.documents = docs.map(d => ({
                 key: "d" + (_docSeq++),
                 id: d.id,
@@ -2119,16 +2094,28 @@ class SfVehicleFormView extends Component {
                     })),
             }));
             if (this.state.documents.length) this.state.selectedDocKey = this.state.documents[0].key;
-            await Promise.all([
-                this._loadDocReminders(docIds),
-                this._loadDocVersions(docIds),
-                this.state.documents.length ? this._ensureDocFiles(this.state.documents[0]) : null,
-            ]);
+            this._applyDocReminders(data.reminders || []);
+            this._applyDocVersions(data.versions || [], docIds);
             this.state.linkedEquipment = linkedEquipment;
         }
 
         this.state.loading = false;
-        this._prefetchDocFiles();
+        /* Now that the form is showing: photos and the documents' files. */
+        this._photoPromise = this._loadPhotos();
+        const first = this.state.documents[0];
+        if (first) this._ensureDocFiles(first).then(() => this._prefetchDocFiles());
+    }
+
+    async _loadPhotos() {
+        if (!this.state.resId) return;
+        try {
+            const p = await this.orm.call("simply.fleet.vehicle", "sf_vehicle_photos", [this.state.resId]);
+            if (!this.state.form.photoChangedByUser) {
+                this.state.form.image_1920 = p.image_1920 || "";
+                this.state.form.photoPreview = p.image_1920 ? ("data:image/png;base64," + p.image_1920) : "";
+            }
+            for (const eq of this.state.linkedEquipment) eq.image_1920 = p.equipment[eq.id] || "";
+        } catch (e) { /* the form works without the photos */ }
     }
 
     /* Download a saved document's file and extra photos (once). */
@@ -2311,6 +2298,7 @@ class SfVehicleFormView extends Component {
         const reader = new FileReader();
         reader.onload = () => {
             const dataUrl = reader.result;
+            this.state.form.photoChangedByUser = true;
             this.state.form.photoPreview = dataUrl;
             this.state.form.image_1920 = dataUrl.split(",")[1];
         };
@@ -3111,6 +3099,9 @@ class SfVehicleFormView extends Component {
     }
 
     async onSave() {
+        /* The photo arrives just after the form opens: never save before it is
+           here, or the stored photo would be overwritten with an empty one. */
+        if (this._photoPromise) await this._photoPromise;
         this.state.attemptedSave = true;
         if (!this.state.form.name || !this.state.form.vehicle_type_id || !this.state.form.brand ||
             !this.state.form.model || !this.state.form.year || !this.state.form.fuel_type) {
