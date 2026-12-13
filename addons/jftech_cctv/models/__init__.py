@@ -7,3 +7,4 @@ from . import jftech_pairing
 from . import jftech_camera_import
 from . import jftech_wifi_wizard
 from . import res_users
+from . import ir_ui_menu

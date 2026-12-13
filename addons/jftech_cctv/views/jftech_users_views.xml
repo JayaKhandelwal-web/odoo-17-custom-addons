@@ -11,6 +11,7 @@
                 <field name="cctv_role" widget="badge"
                        decoration-info="cctv_role == 'viewer'" decoration-warning="cctv_role == 'manager'"
                        decoration-success="cctv_role == 'admin'"/>
+                <field name="cctv_only" widget="boolean_toggle" string="Only CCTV"/>
                 <field name="login_date" string="Last login" readonly="1"/>
             </tree>
         </field>
@@ -39,7 +40,8 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Choose who can use CCTV</p>
             <p><b>Viewer</b>: live view and recordings. <b>Manager</b>: also adds and changes cameras and settings.
-               <b>Administrator</b>: also decides who gets which role. Click the role of a user to change it.</p>
+               <b>Administrator</b>: also decides who gets which role. Click the role of a user to change it.
+               Switch on <b>Only CCTV</b> to hide every other app for that user.</p>
         </field>
     </record>
 
