@@ -135,14 +135,39 @@ def _rotate(im, deg):
             270: cv2.rotate(im, cv2.ROTATE_90_COUNTERCLOCKWISE)}.get(deg, im)
 
 
-def sf_scan_image(im):
-    """One photo -> (clean picture on a white A4 page, 'card'|'page')."""
-    q = _find_quad(im)
-    mode = 'card' if q is not None else 'page'
-    if q is not None:
-        im = _warp(im, q)
+def _white_border_share(im):
+    h, w = im.shape[:2]
+    b = max(2, int(min(h, w) * 0.03))
+    strips = [im[:b], im[-b:], im[:, :b], im[:, -b:]]
+    tot = sum(x.shape[0] * x.shape[1] for x in strips)
+    white = sum(int((x.min(axis=2) > 225).sum()) for x in strips)
+    return white / float(tot)
+
+
+def _trim_to_content(im, pad=0.02):
+    g = im.min(axis=2)
+    ys, xs = np.where(g < 235)
+    if len(ys) == 0:
+        return im
+    h, w = im.shape[:2]
+    py, px = int(h * pad), int(w * pad)
+    return im[max(0, ys.min() - py):min(h, ys.max() + py), max(0, xs.min() - px):min(w, xs.max() + px)]
+
+
+def sf_scan_image(im, rendered=False):
+    """One photo -> (clean picture on a white A4 page, 'card'|'page'|'plain')."""
+    h0, w0 = im.shape[:2]
+    if (rendered or w0 > 1.8 * h0) and _white_border_share(im) >= 0.85:
+        # Already clean and on white (e.g. front and back of an RC side by side): only trim it.
+        mode = 'plain'
+        im = _trim_to_content(im)
     else:
-        im = _deskew(im)
+        q = _find_quad(im)
+        mode = 'card' if q is not None else 'page'
+        if q is not None:
+            im = _warp(im, q)
+        else:
+            im = _deskew(im)
     h, w = im.shape[:2]
     f = min(2400.0 / max(h, w), 3.0)
     if f > 1:
@@ -150,20 +175,21 @@ def sf_scan_image(im):
     if mode == 'page':
         im = _whiten(im)
     im = _sharpen(im)
-    rot = _osd_rotation(im)
-    if rot:
-        im = _rotate(im, rot)
+    if mode in ('page', 'plain'):
+        rot = _osd_rotation(im)
+        if rot:
+            im = _rotate(im, rot)
     cw, ch = A4_PX
-    if im.shape[1] > im.shape[0] and mode == 'page':
+    if im.shape[1] > im.shape[0] and mode in ('page', 'plain'):
         cw, ch = ch, cw  # a landscape page stays landscape
-    margin = 0.05 if mode == 'card' else 0.0
+    margin = 0.05 if mode in ('card', 'plain') else 0.0
     h, w = im.shape[:2]
     f = min(cw * (1 - 2 * margin) / w, ch * (1 - 2 * margin) / h)
     nw, nh = int(w * f), int(h * f)
     r = cv2.resize(im, (nw, nh), interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_LANCZOS4)
     page = np.full((ch, cw, 3), 255, np.uint8)
     x = (cw - nw) // 2
-    y = int(ch * margin) if mode == 'card' else (ch - nh) // 2
+    y = int(ch * margin) if mode in ('card', 'plain') else (ch - nh) // 2
     page[y:y + nh, x:x + nw] = r
     return page, mode
 
@@ -193,21 +219,20 @@ def _decode(raw):
 
 
 def _pdf_photos(raw):
-    """The page photos inside a scanned PDF (None when it has none)."""
+    """Each page of a scanned PDF as a picture, as it looks when opened (None when it has none)."""
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, 'in.pdf')
         open(p, 'wb').write(raw)
-        subprocess.run(['pdfimages', '-png', p, os.path.join(d, 'i')], capture_output=True, timeout=120)
-        files = sorted(f for f in os.listdir(d) if f.startswith('i-'))
+        chk = subprocess.run(['pdfimages', '-list', p], capture_output=True, text=True, timeout=60).stdout.splitlines()[2:]
+        if not chk:
+            return None
+        subprocess.run(['pdftoppm', '-r', '300', '-l', '10', '-png', p, os.path.join(d, 'pg')], capture_output=True, timeout=300)
         ims = []
-        for f in files:
+        for f in sorted(x for x in os.listdir(d) if x.startswith('pg-')):
             im = cv2.imread(os.path.join(d, f))
             if im is not None:
                 ims.append(im)
-    if not ims:
-        return None
-    big = max(i.shape[0] * i.shape[1] for i in ims)
-    return [i for i in ims if i.shape[0] * i.shape[1] >= 0.25 * big]
+    return ims or None
 
 
 def sf_has_text_layer(raw):
@@ -234,7 +259,7 @@ def sf_scan_clean(raw):
         ims = [_decode(raw)]
     pages = []
     for im in ims[:10]:
-        pg, _mode = sf_scan_image(im)
+        pg, _mode = sf_scan_image(im, rendered=raw[:4] == b'%PDF')
         pages.append(pg)
     return sf_images_to_pdf(pages), 'cleaned %d page(s)' % len(pages)
 
