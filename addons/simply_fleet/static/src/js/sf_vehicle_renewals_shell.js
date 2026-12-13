@@ -835,15 +835,16 @@ class SfVehicleRenewalsShellView extends Component {
         this.state.loading = true;
         try {
             const [renewals, vehicles, groups] = await Promise.all([
+                /* Reminders of inactive vehicles are not shown. */
                 this.orm.searchRead(
-                    "simply.fleet.vehicle.renewal", [],
+                    "simply.fleet.vehicle.renewal", [["vehicle_id.active", "=", true]],
                     ["id", "vehicle_id", "task_id", "due_date", "due_odometer", "last_expense_date", "last_expense_odometer",
                      "recurring_interval_days", "recurring_interval_odometer", "is_overdue", "status_days"],
                     { order: "due_date", limit: 0 }
                 ),
                 this.orm.searchRead(
                     "simply.fleet.vehicle", [], ["id", "name", "vehicle_type_id", "state", "group_id", "initial_odometer"],
-                    { order: "name", limit: 0, context: { active_test: false } }
+                    { order: "name", limit: 0 }
                 ),
                 this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
             ]);
