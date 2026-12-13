@@ -2791,7 +2791,12 @@ class SfVehicleFormView extends Component {
             /* One server step: clean the photo into a white A4 PDF, refuse a file that is too small or
                blurry, and refuse a file that is not what its document name says. */
             let res = null;
+            const closeWait = this.notification.add(
+                isPdf ? "Checking the document - please wait..."
+                      : "Cleaning the photo - straightening it and making the background white. This can take up to 20 seconds, please wait...",
+                { type: "info", sticky: true });
             try { res = await this.orm.call("simply.fleet.document", "sf_prepare_document", [base64, file.name, this._docNameId(doc)]); } catch (e) { res = null; }
+            if (typeof closeWait === "function") closeWait();
             if (res && res.error) {
                 this.state.docImporting = false;
                 this.notification.add(res.error, { type: "danger", sticky: true });
