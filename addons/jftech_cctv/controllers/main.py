@@ -305,6 +305,8 @@ class JftechCctvController(http.Controller):
         rec.check_access_rule('read')
         if rec.state != 'done':
             raise NotFound()
+        if rec.sudo()._remote():      # footage lives on the CCTV server: send the browser there with a signed link
+            return request.redirect(rec.sudo()._file_url(), local=False)
         path = rec.sudo()._abs_path()
         if not path or not os.path.isfile(path):
             raise NotFound()

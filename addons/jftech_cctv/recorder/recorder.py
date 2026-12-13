@@ -21,7 +21,7 @@ import subprocess
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, unquote
 from datetime import datetime, timezone
 
 import requests
@@ -309,6 +309,42 @@ class CameraWorker(threading.Thread):
             self.finish_session()
 
 
+
+RECORD_HARD_DAYS = int(os.environ.get('RECORD_HARD_DAYS', '45'))   # safety net: footage older than this is removed even if Odoo never asked
+
+
+def file_sig(op, rel, exp):
+    """Odoo signs file links with the recorder token: op is 'file' (play) or 'del' (delete)."""
+    return hmac.new(TOKEN.encode(), ('%s:%s:%s' % (op, rel, exp)).encode(), hashlib.sha256).hexdigest()
+
+
+def safe_path(rel):
+    """Absolute path of a finished recording inside RECORD_DIR, or None (no escapes, no half-written footage)."""
+    root = os.path.realpath(RECORD_DIR)
+    path = os.path.realpath(os.path.join(root, rel))
+    if not path.startswith(root + os.sep) or '/active/' in path or not path.endswith('.mp4'):
+        return None
+    return path
+
+
+def janitor():
+    """Hourly: remove very old finished footage so the disk can never fill up if Odoo is unreachable for long."""
+    while True:
+        try:
+            limit = time.time() - RECORD_HARD_DAYS * 86400
+            for dirpath, dirs, files in os.walk(RECORD_DIR):
+                if os.sep + 'active' in dirpath + os.sep:
+                    continue
+                for name in files:
+                    full = os.path.join(dirpath, name)
+                    if name.endswith('.mp4') and os.path.getmtime(full) < limit:
+                        os.remove(full)
+                        log.info('janitor: removed %s (older than %s days)', os.path.relpath(full, RECORD_DIR), RECORD_HARD_DAYS)
+        except Exception as e:
+            log.warning('janitor: %s', e)
+        time.sleep(3600)
+
+
 class LiveHandler(BaseHTTPRequestHandler):
     """Live view relay: /live/<camera id>.ts?exp=..&sig=.. -> the camera's RTSP video as MPEG-TS (no re-encoding).
 
@@ -328,10 +364,91 @@ class LiveHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(204)
         self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'GET, DELETE, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Range')
         self.end_headers()
+
+    def file_request(self, url, q, method):
+        """/file/<relative path>?e=<expiry>&sig=<hmac>  GET (play, with Range) or DELETE (Odoo removing old footage)."""
+        rel = unquote(url.path[len('/file/'):])
+        try:
+            exp, sig = int(q['e'][0]), q['sig'][0]
+        except (KeyError, ValueError, IndexError):
+            return self.deny(400)
+        op = 'del' if method == 'DELETE' else 'file'
+        if time.time() > exp or not hmac.compare_digest(file_sig(op, rel, exp), sig):
+            return self.deny(403)
+        path = safe_path(rel)
+        if not path:
+            return self.deny(400)
+        if method == 'DELETE':
+            try:
+                os.remove(path)
+                log.info('file: deleted %s', rel)
+            except FileNotFoundError:
+                pass                               # already gone: that is what Odoo wanted
+            except OSError as e:
+                log.warning('file: could not delete %s: %s', rel, e)
+                return self.deny(500)
+            self.send_response(204)
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            return
+        if not os.path.isfile(path):
+            return self.deny(404)
+        size = os.path.getsize(path)
+        start, end = 0, size - 1
+        rng = self.headers.get('Range', '')
+        status = 200
+        if rng.startswith('bytes='):
+            try:
+                a, _, b = rng[6:].split(',')[0].partition('-')
+                if a == '':                         # "-N" = the last N bytes
+                    start = max(0, size - int(b))
+                else:
+                    start = int(a)
+                    end = min(int(b), size - 1) if b else size - 1
+                if start > end or start >= size:
+                    self.send_response(416)
+                    self.send_header('Content-Range', 'bytes */%d' % size)
+                    self.send_header('Access-Control-Allow-Origin', '*')
+                    self.end_headers()
+                    return
+                status = 206
+            except ValueError:
+                start, end, status = 0, size - 1, 200
+        self.send_response(status)
+        self.send_header('Content-Type', 'video/mp4')
+        self.send_header('Accept-Ranges', 'bytes')
+        self.send_header('Content-Length', str(end - start + 1))
+        if status == 206:
+            self.send_header('Content-Range', 'bytes %d-%d/%d' % (start, end, size))
+        self.send_header('Cache-Control', 'private, max-age=0')
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+        try:
+            with open(path, 'rb') as fh:
+                fh.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = fh.read(min(262144, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def do_DELETE(self):
+        url = urlparse(self.path)
+        if url.path.startswith('/file/'):
+            return self.file_request(url, parse_qs(url.query), 'DELETE')
+        return self.deny(404)
 
     def do_GET(self):
         url = urlparse(self.path)
+        if url.path.startswith('/file/'):
+            return self.file_request(url, parse_qs(url.query), 'GET')
         parts = url.path.strip('/').split('/')
         q = parse_qs(url.query)
         try:
@@ -393,6 +510,7 @@ def main():
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     log.info('live relay listening on port %s', LIVE_PORT)
+    threading.Thread(target=janitor, daemon=True).start()
     workers = {}
     while True:
         try:
