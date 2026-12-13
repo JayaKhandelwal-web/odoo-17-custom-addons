@@ -144,10 +144,12 @@ class Document(models.Model):
        if head and not head.lstrip().startswith(b'%PDF'):
            raise ValidationError(_('Only PDF files can be uploaded as documents.'))
 
-   # A scan or photo narrower than this (pixels, shorter side) cannot show every
-   # number of a card or certificate clearly (an RC photo of 720 px had its engine
-   # number unreadable). PDFs made from text (Vahan print-outs etc.) are exempt.
-   SF_MIN_IMAGE_SIDE = 800
+   # A scan or photo whose LONGER side is below this many pixels is a thumbnail that
+   # cannot show the numbers of a card or certificate. (Crisp but small digital RC
+   # cards, e.g. 781 x 247 px, are fine, so the long side is used, not the short one.)
+   # PDFs made from text (Vahan print-outs etc.) are exempt. Clarity beyond this is
+   # confirmed by the person uploading, using the tick box.
+   SF_MIN_IMAGE_SIDE = 640
 
    @api.model
    def _sf_file_quality_problem(self, data):
@@ -178,18 +180,18 @@ class Document(models.Model):
                    for key in xobjs:
                        obj = xobjs[key].getObject()
                        if obj.get('/Subtype') == '/Image':
-                           sides.append(min(int(obj.get('/Width', 0)), int(obj.get('/Height', 0))))
+                           sides.append(max(int(obj.get('/Width', 0)), int(obj.get('/Height', 0))))
                if text_len >= 80 or not sides:
                    return False  # a text document, or nothing we can measure
                small = max(sides)
            else:
                from PIL import Image
                w, h = Image.open(io.BytesIO(raw)).size
-               small = min(w, h)
+               small = max(w, h)
            if small and small < self.SF_MIN_IMAGE_SIDE:
                return _(
-                   'This file is too small or blurry to read every number in it (the picture is only '
-                   '%(px)s pixels wide). Please scan it flat, or take a closer, sharp, well-lit photo '
+                   'This file is too small to read every number in it (the picture is only '
+                   '%(px)s pixels across). Please scan it flat, or take a closer, sharp, well-lit photo '
                    'so that every number and figure is clearly readable, then upload it again.', px=small)
        except Exception:
            _logger.debug('sf quality check skipped', exc_info=True)
