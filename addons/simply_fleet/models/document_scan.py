@@ -46,11 +46,15 @@ def _find_quad(im):
     cs, _h = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not cs:
         return None
-    c = max(cs, key=cv2.contourArea)
-    a = cv2.contourArea(c) / float(H * W)
+    big = max(cv2.contourArea(c) for c in cs)
+    # Keep every large piece: a picture with the front and the back of a card side by side
+    # is two pieces, and both must stay.
+    keep = [c for c in cs if cv2.contourArea(c) >= 0.15 * big]
+    c = np.concatenate(keep)
+    hull = cv2.convexHull(c)
+    a = cv2.contourArea(hull) / float(H * W)
     if a < 0.12 or a > 0.90:  # nothing to cut away: the document fills the frame
         return None
-    hull = cv2.convexHull(c)
     per = cv2.arcLength(hull, True)
     pts = None
     for eps in (0.02, 0.03, 0.05, 0.08):
@@ -60,7 +64,10 @@ def _find_quad(im):
             break
     if pts is None:
         pts = cv2.boxPoints(cv2.minAreaRect(hull)).astype(np.float32)
-    return _order(pts / sc)
+    pts = pts / sc
+    ctr = pts.mean(axis=0)
+    pts = ctr + (pts - ctr) * 1.05  # a little margin so no edge of the document is cut
+    return _order(pts.astype(np.float32))
 
 
 def _warp(im, q):
