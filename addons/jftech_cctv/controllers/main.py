@@ -133,7 +133,7 @@ class JftechCctvController(http.Controller):
         if paired:
             if not cam:
                 cam = Cam.create(dict(seen, name='New camera %s' % serial, serial_number=serial, connection='local',
-                                      camera_family='openipc', record_enabled=False, enroll_state='pending',
+                                      camera_family='openipc', record_enabled=True, enroll_state='pending',
                                       enroll_pending_pubkey=pubkey))
             else:
                 cam.write(seen)
@@ -150,7 +150,7 @@ class JftechCctvController(http.Controller):
             return self._approved_reply(cam, icp)
         if not cam:
             cam = Cam.create(dict(seen, name='New camera %s' % serial, serial_number=serial, connection='local',
-                                  camera_family='openipc', record_enabled=False, enroll_state='pending',
+                                  camera_family='openipc', record_enabled=True, enroll_state='pending',
                                   enroll_pending_pubkey=pubkey))
             cam.message_post(body='New camera waiting for approval (serial %s).' % serial)
             return self._json(200, {'status': 'pending'})
@@ -158,7 +158,7 @@ class JftechCctvController(http.Controller):
         if cam.enroll_pubkey == pubkey and cam.enroll_state == 'approved':
             pass                                          # a known camera asking again: answer below
         elif cam.enroll_state == 'none' and not cam.enroll_pubkey:
-            cam.write({'enroll_pubkey': pubkey, 'enroll_state': 'approved'})   # added by hand beforehand = pre-registered
+            cam.write({'enroll_pubkey': pubkey, 'enroll_state': 'approved', 'record_enabled': True})   # added by hand beforehand = pre-registered
         elif cam.enroll_state == 'pending':
             # never approved yet: the latest key it presented is the one waiting
             if cam.enroll_pending_pubkey != pubkey:

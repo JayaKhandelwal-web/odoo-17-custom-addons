@@ -238,7 +238,7 @@ class JftechCamera(models.Model):
                     except UserError:
                         pass          # the old key was already gone
                 cam.write({'enroll_pubkey': cam.enroll_pending_pubkey, 'enroll_pending_pubkey': False})
-            cam.write({'enroll_state': 'approved'})
+            cam.write({'enroll_state': 'approved', 'record_enabled': True})   # a newly approved camera records by itself
             cam._enroll_provision()
             cam.message_post(body=_('Camera approved. Tunnel address %s.') % cam.local_ip)
         return True

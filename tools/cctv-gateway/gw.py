@@ -199,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.dumps({'jsonrpc': '2.0', 'method': 'call',
                                   'params': {'token': TOKEN, 'ip': src, 'password': password}}).encode()
             req = urllib.request.Request(ODOO_URL + '/jftech_cctv/rec/camera_secret', data=payload,
-                                         headers={'Content-Type': 'application/json'})
+                                         headers={'Content-Type': 'application/json', 'User-Agent': 'Cofe-CCTV-Gateway/1.0'})
             with urllib.request.urlopen(req, timeout=10) as r:
                 res = json.load(r).get('result') or {}
             if not res.get('ok'):
@@ -220,7 +220,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.dumps({'jsonrpc': '2.0', 'method': 'call',
                                   'params': dict(body, token=TOKEN, ip=src)}).encode()
             req = urllib.request.Request(ODOO_URL + odoo_path, data=payload,
-                                         headers={'Content-Type': 'application/json'})
+                                         headers={'Content-Type': 'application/json', 'User-Agent': 'Cofe-CCTV-Gateway/1.0'})
             with urllib.request.urlopen(req, timeout=10) as r:
                 res = json.load(r).get('result') or {}
             return self.reply(200, res)

@@ -1,0 +1,7 @@
+# Live video for the Odoo pages (signed links). DNS for this name must point straight at this server
+# (NOT through Cloudflare's proxy: video streams are not allowed there).
+{$CCTV_HOST} {
+	reverse_proxy 127.0.0.1:8090 {
+		flush_interval -1
+	}
+}
