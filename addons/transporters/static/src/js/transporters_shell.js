@@ -412,7 +412,16 @@ export class TransportersShell extends Component {
             dropdownLists: { currencies: [], timezones: [] },
             settingsEditId: null,
             displayAdvanced: false,
-            displayPreviewMsg: '',
+            displayPreviewFull: false,
+            pkOpen: null,
+            pcColourList: [
+                { k: 'background', label: 'Background', group: false },
+                { k: 'text', label: 'Text colour', group: false },
+                { k: 'titles', label: 'TITLES', group: true },
+                { k: 'borders', label: 'BORDERS', group: true },
+                { k: 'buttons', label: 'BUTTONS', group: true },
+            ],
+            dispMapSrc:'https://www.openstreetmap.org/export/embed.html?bbox=-0.16,51.48,-0.04,51.53&layer=mapnik',
             dragKey: null,
             settingsSectionError: '',
             stageDraft: null,
@@ -421,6 +430,7 @@ export class TransportersShell extends Component {
             companyProfiles: [],
             followupStages: [],
             abTests: [],
+            abDraft: null,
             settingsUsers: [],
             settingsUsersQuery: '',
             userGroups: [],
@@ -775,7 +785,7 @@ export class TransportersShell extends Component {
         this.state.cancelReasons = await this.orm.searchRead('transporters.cancel.reason', [], ['name', 'sequence', 'counts_as'], order);
         this.state.companyProfiles = await this.orm.searchRead('transporters.company.profile', [], ['name', 'email', 'phone', 'address', 'colour', 'website_domains', 'logo', 'sender_name', 'sender_address', 'custom_css'], { order: 'id' });
         this.state.followupStages = await this.orm.searchRead(FU_MODEL, [], FU_FIELDS, order);
-        this.state.abTests = await this.orm.searchRead('transporters.ab.test', [], ['name', 'description', 'active'], { order: 'id' });
+        this.state.abTests = await this.orm.searchRead('transporters.ab.test', [], ['name', 'description', 'active', 'code', 'tested', 'status', 'start_date', 'end_date', 'arms_json', 'control_index'], { order: 'id' });
         const tGroups = await this.orm.searchRead('res.groups', [['category_id.name', 'ilike', 'Transporters']], ['name'], { order: 'id' });
         const adminRef = await this.orm.searchRead('ir.model.data', [['module', '=', 'base'], ['name', '=', 'group_system']], ['res_id']);
         const adminId = adminRef.length ? adminRef[0].res_id : 0;
@@ -1321,7 +1331,7 @@ export class TransportersShell extends Component {
     async saveStageDraft() {
         const d = this.state.stageDraft;
         if (!d.name || !d.name.trim()) {
-            d.message = 'Stage name is required.';
+            d.message = 'The name field is required.';
             return;
         }
         const vals = {};
@@ -1340,8 +1350,20 @@ export class TransportersShell extends Component {
             }
             this.state.stageDraft = null;
             await this.loadSettingsLists();
+            this.setFlash('settingsBanner', { type: 'ok', text: d.id ? 'Followup Stage updated!' : 'Followup Stage created!' });
         } catch (err) {
             d.message = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    async deleteStage(s) {
+        if (!s || !s.id) return;
+        if (!window.confirm('Delete the followup stage "' + s.name + '"?')) return;
+        try {
+            await this.orm.unlink(FU_MODEL, [s.id]);
+            await this.loadSettingsLists();
+        } catch (err) {
+            this.state.settingsSectionError = 'Could not delete: ' + (err.message || err.data?.message || 'unknown error');
         }
     }
 
@@ -1536,6 +1558,133 @@ export class TransportersShell extends Component {
         }
     }
 
+    newAbArm() {
+        return { code: '', campaign_ids: '', ad_group_ids: '', ad_ids: '', subject: '', html: '' };
+    }
+
+    openAbDraft() {
+        this.state.abDraft = {
+            name: '', code: '', tested: 'copy', status: 'draft', judge_on: 'enquiry_to_booking',
+            email_type: '', change_type: '', start_date: '', end_date: '',
+            websites: '', pages: '', except_pages: '', expectation: '',
+            control_index: 0, message: '',
+            arms: [
+                { ...this.newAbArm(), code: 'a' },
+                { ...this.newAbArm(), code: 'b' },
+                this.newAbArm(),
+                this.newAbArm(),
+            ],
+        };
+    }
+
+    closeAbDraft() {
+        this.state.abDraft = null;
+    }
+
+    async openAbEdit(id) {
+        const [rec] = await this.orm.read('transporters.ab.test', [id], ['name', 'code', 'tested', 'status', 'judge_on', 'email_type', 'change_type', 'start_date', 'end_date', 'websites', 'pages', 'except_pages', 'expectation', 'control_index', 'arms_json']);
+        if (!rec) return;
+        let arms = [];
+        try { arms = JSON.parse(rec.arms_json || '[]'); } catch (e) { arms = []; }
+        arms = arms.map((a) => ({ ...this.newAbArm(), ...a }));
+        while (arms.length < 4) arms.push(this.newAbArm());
+        this.state.abDraft = {
+            id: rec.id, name: rec.name || '', code: rec.code || '',
+            tested: rec.tested || 'copy', status: rec.status || 'draft', judge_on: rec.judge_on || 'enquiry_to_booking',
+            email_type: rec.email_type || '', change_type: rec.change_type || '',
+            start_date: rec.start_date || '', end_date: rec.end_date || '',
+            websites: rec.websites || '', pages: rec.pages || '', except_pages: rec.except_pages || '',
+            expectation: rec.expectation || '', control_index: rec.control_index || 0,
+            arms, message: '',
+        };
+    }
+
+    setAbDraft(field, value) {
+        this.state.abDraft[field] = value;
+        this.state.abDraft.message = '';
+    }
+
+    setAbArm(i, field, value) {
+        this.state.abDraft.arms[i][field] = value;
+        this.state.abDraft.message = '';
+    }
+
+    addAbArm() {
+        this.state.abDraft.arms.push(this.newAbArm());
+    }
+
+    async saveAbDraft() {
+        const d = this.state.abDraft;
+        const name = (d.name || '').trim();
+        const code = (d.code || '').trim();
+        if (!name || name.length > 191) {
+            d.message = 'Give the test a name (up to 191 characters).';
+            return;
+        }
+        if (code && (!/^[a-z0-9-]+$/.test(code) || code.length > 64)) {
+            d.message = 'The test code can only use lower-case letters, numbers and dashes (up to 64).';
+            return;
+        }
+        const arms =d.arms.filter((a) => (a.code || '').trim() || (a.subject || '').trim() || (a.html || '').trim() || (a.campaign_ids || '').trim() || (a.ad_group_ids || '').trim() || (a.ad_ids || '').trim());
+        const vals = {
+            name: name,
+            code: (d.code || '').trim() || false,
+            tested: d.tested || 'copy',
+            status: d.status || 'draft',
+            judge_on: d.judge_on || 'enquiry_to_booking',
+            email_type: d.email_type || false,
+            change_type: d.change_type || false,
+            start_date: d.start_date || false,
+            end_date: d.end_date || false,
+            websites: d.websites || '',
+            pages: d.pages || '',
+            except_pages: d.except_pages || '',
+            expectation: d.expectation || '',
+            control_index: Math.min(Number(d.control_index) || 0, Math.max(arms.length - 1, 0)),
+            arms_json: JSON.stringify(arms),
+            active: true,
+        };
+        try {
+            if (d.id) {
+                await this.orm.write('transporters.ab.test', [d.id], vals);
+                this.state.abDraft = null;
+                await this.loadSettingsLists();
+                this.setFlash('settingsBanner', { type: 'ok', text: 'Test updated.' });
+            } else {
+                vals.active = true;
+                await this.orm.create('transporters.ab.test', [vals]);
+                this.state.abDraft = null;
+                await this.loadSettingsLists();
+                this.setFlash('settingsBanner', { type: 'ok', text: 'Test created.' });
+            }
+        } catch (err) {
+            d.message = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    abTypeLabel(v) {
+        const map = { copy: 'Page copy or design', form: 'Quote form', ad: 'Advert', email: 'Customer email', other: 'Other' };
+        return map[v] || 'Page copy or design';
+    }
+
+    abStatusLabel(v) {
+        const map = { draft: 'Not started', running: 'Running', stopped: 'Stopped' };
+        return map[v] || 'Not started';
+    }
+
+    abDates(t) {
+        if (!t.start_date && !t.end_date) return '—';
+        const start = t.start_date || '…';
+        return t.end_date ? `${start} – ${t.end_date}` : `${start} – running`;
+    }
+
+    abArms(t) {
+        let arms = [];
+        try { arms = JSON.parse(t.arms_json || '[]'); } catch (e) { arms = []; }
+        const control = Number(t.control_index) || 0;
+        return arms.map((a, i) => ({ label: (a.code || '—') + (i === control ? ' (control)' : '') }));
+    }
+
     resetPublicColours() {
         this.setTs('public_colour_background', '#ffffff');
         this.setTs('public_colour_text', '#111827');
@@ -1548,8 +1697,143 @@ export class TransportersShell extends Component {
         this.state.displayAdvanced = !this.state.displayAdvanced;
     }
 
+    async searchDefaultLocation() {
+        const q = (this.state.ts.default_location_searchbox || '').trim();
+        if (!q) return;
+        try {
+            const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q));
+            const hits = await res.json();
+            if (!hits.length) {
+                this.state.ts.message = 'No location found for that search.';
+                return;
+            }
+            const [south, north, west, east] = hits[0].boundingbox.map(Number);
+            const lat = Number(hits[0].lat), lon = Number(hits[0].lon);
+            this.state.dispMapSrc = 'https://www.openstreetmap.org/export/embed.html?bbox=' +
+                [west, south, east, north].join(',') + '&layer=mapnik&marker=' + lat + ',' + lon;
+        } catch (err) {
+            this.state.ts.message = 'Could not search the map right now.';
+        }
+    }
+
+    pkHexToRgb(hex) {
+        const h = hex.replace('#', '');
+        return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+
+    pkRgbToHex(rgb) {
+        return '#' + rgb.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
+    }
+
+    pkRgbToHsv([r, g, b]) {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+        let h = 0;
+        if (d) {
+            if (max === r) h = 60 * (((g - b) / d) % 6);
+            else if (max === g) h = 60 * ((b - r) / d + 2);
+            else h = 60 * ((r - g) / d + 4);
+        }
+        if (h < 0) h += 360;
+        return { h, s: max ? d / max : 0, v: max };
+    }
+
+    pkHsvToRgb({ h, s, v }) {
+        const c = v * s, hp = (h % 360) / 60, x = c * (1 - Math.abs((hp % 2) - 1));
+        let r1 = 0, g1 = 0, b1 = 0;
+        if (hp < 1) [r1, g1, b1] = [c, x, 0];
+        else if (hp < 2) [r1, g1, b1] = [x, c, 0];
+        else if (hp < 3) [r1, g1, b1] = [0, c, x];
+        else if (hp < 4) [r1, g1, b1] = [0, x, c];
+        else if (hp < 5) [r1, g1, b1] = [x, 0, c];
+        else [r1, g1, b1] = [c, 0, x];
+        const m = v - c;
+        return [(r1 + m) * 255, (g1 + m) * 255, (b1 + m) * 255];
+    }
+
+    // Keeps hue while a colour is grey (where hex alone loses it).
+    pkHsv(field) {
+        const hex = (this.state.ts[field] || '#000000').toLowerCase();
+        this._pk = this._pk || {};
+        const cur = this._pk[field];
+        if (cur && this.pkRgbToHex(this.pkHsvToRgb(cur)) === hex) return cur;
+        const hsv = this.pkRgbToHsv(this.pkHexToRgb(hex));
+        this._pk[field] = hsv;
+        return hsv;
+    }
+
+    pkSet(field, hsv) {
+        this._pk = this._pk || {};
+        this._pk[field] = hsv;
+        this.setTs(field, this.pkRgbToHex(this.pkHsvToRgb(hsv)));
+    }
+
+    svDown(field, ev) {
+        ev.preventDefault();
+        const el = ev.currentTarget;
+        const apply = (e) => {
+            const r = el.getBoundingClientRect();
+            const s = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+            const v = Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / r.height));
+            this.pkSet(field, { h: this.pkHsv(field).h, s, v });
+        };
+        const stop = () => {
+            window.removeEventListener('pointermove', apply);
+            window.removeEventListener('pointerup', stop);
+        };
+        window.addEventListener('pointermove', apply);
+        window.addEventListener('pointerup', stop);
+        apply(ev);
+    }
+
+    hueDown(field, ev) {
+        ev.preventDefault();
+        const el = ev.currentTarget;
+        const apply = (e) => {
+            const r = el.getBoundingClientRect();
+            const h = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * 360;
+            const cur = this.pkHsv(field);
+            this.pkSet(field, { h, s: cur.s, v: cur.v });
+        };
+        const stop = () => {
+            window.removeEventListener('pointermove', apply);
+            window.removeEventListener('pointerup', stop);
+        };
+        window.addEventListener('pointermove', apply);
+        window.addEventListener('pointerup', stop);
+        apply(ev);
+    }
+
+    hexChange(field, ev) {
+        const m = /^#?([0-9a-f]{6})$/i.exec(ev.target.value.trim());
+        if (!m) {
+            ev.target.value = this.state.ts[field] || '';
+            return;
+        }
+        const hex = '#' + m[1].toLowerCase();
+        this._pk = this._pk || {};
+        this._pk[field] = this.pkRgbToHsv(this.pkHexToRgb(hex));
+        this.setTs(field, hex);
+    }
+
+    togglePk(field) {
+        this.state.pkOpen = this.state.pkOpen === field ? null : field;
+    }
+
+    dispPreviewSrc() {
+        const ts = this.state.ts;
+        const q = new URLSearchParams({
+            backgroundColour: ts.public_colour_background || '#ffffff',
+            textColour: ts.public_colour_text || '#333333',
+            colourPickers_titles: ts.public_colour_titles || '#ffffff',
+            colourPickers_borders: ts.public_colour_borders || '#2780e3',
+            colourPickers_buttons: ts.public_colour_buttons || '#2780e3',
+        });
+        return '/settings/public-display-colours?' + q.toString();
+    }
+
     showDisplayPreview() {
-        this.state.displayPreviewMsg = 'Preview of the public order page is not available in this app yet. Save your colours and check the public quote form instead.';
+        this.state.displayPreviewFull = !this.state.displayPreviewFull;
     }
 
     async sendTestEmail() {

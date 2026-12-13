@@ -285,3 +285,33 @@ class TransportersAbTest(models.Model):
     name = fields.Char(string='Test name', required=True)
     description = fields.Text(string='Description')
     active = fields.Boolean(default=True)
+    code = fields.Char(string='Test code')
+    tested = fields.Selection([
+        ('copy', 'Page copy or design'), ('form', 'Quote form'), ('ad', 'Advert'),
+        ('email', 'Customer email'), ('other', 'Other'),
+    ], string='What is being tested', default='copy')
+    status = fields.Selection([
+        ('draft', 'Not started'), ('running', 'Running'), ('stopped', 'Stopped'),
+    ], string='Status', default='draft')
+    judge_on = fields.Selection([
+        ('enquiry_to_booking', 'Enquiry to booking rate'),
+        ('enquiries_per_visitor', 'Enquiries per 1,000 visitors'),
+        ('form_completion', 'Form start to submit'),
+        ('revenue_per_visitor', 'Revenue per visitor'),
+        ('bookings', 'Bookings'),
+        ('email_quote_views', 'Quote views from the email'),
+    ], string='Judge it on', default='enquiry_to_booking')
+    email_type = fields.Selection([
+        ('unpriced_quote', 'Unpriced enquiry email'), ('priced_quote', 'Priced quote email'),
+    ], string='Which email')
+    change_type = fields.Selection([
+        ('subject', 'Subject line'), ('template', 'Whole email (template)'),
+    ], string='What the test changes (one thing only)')
+    start_date = fields.Date(string='Start date')
+    end_date = fields.Date(string='End date')
+    websites = fields.Char(string='Websites')
+    pages = fields.Text(string='Pages')
+    except_pages = fields.Text(string='Except these pages')
+    expectation = fields.Char(string='What you expect to happen')
+    control_index = fields.Integer(string='Control arm', default=0)
+    arms_json = fields.Text(string='Arms')
