@@ -239,7 +239,7 @@ body.kredily-force-fullscreen .o_content {
 .knd2-vfy-legend b { font-weight: 700; }
 .vfy-v { color: #16a34a; } .vfy-p { color: #d97706; } .vfy-i { color: #dc2626; }
 .knd2-vfy-msg { font-size: 12px; color: #16a34a; font-weight: 700; margin-left: auto; }
-.knd2-vfy-act { margin-left: auto; border: none; background: linear-gradient(135deg, #6a5cff, #8a4dff); color: #fff; border-radius: 10px; padding: 7px 14px; font-weight: 800; font-size: 12px; cursor: pointer; }
+.knd2-vfy-act { margin-left: auto; border: none; background: linear-gradient(135deg, #5b5bff, #4a4ae8); color: #fff; border-radius: 10px; padding: 7px 14px; font-weight: 800; font-size: 12px; cursor: pointer; }
 .knd2-vfy-act:disabled { opacity: .45; cursor: default; }
 .knd2-vfy-msg + .knd2-vfy-act { margin-left: 8px; }
 .knd2-vfy-scroll { overflow: auto; max-height: calc(70vh / .8); }
@@ -265,20 +265,20 @@ body.kredily-force-fullscreen .o_content {
 
 /* ── Kai assistant drawer + onboarding "Describe my people" (sizes = rendered px / .8) ── */
 .kai-fab { position: fixed; right: calc(22px / .8); bottom: calc(22px / .8); width: calc(46px / .8); height: calc(46px / .8); border-radius: 50%; border: none; cursor: pointer; z-index: 60;
-  background: linear-gradient(135deg, #6a5cff, #8a4dff); color: #fff; font-size: calc(18px / .8); box-shadow: 0 10px 24px rgba(106,92,255,.4); }
+  background: linear-gradient(135deg, #5b5bff, #4a4ae8); color: #fff; font-size: calc(18px / .8); box-shadow: 0 10px 24px rgba(91,91,255,.4); }
 .kai-drawer { position: fixed; right: calc(10px / .8); top: calc(66px / .8); bottom: calc(10px / .8); width: calc(430px / .8); z-index: 55; display: flex; flex-direction: column;
   background: rgba(255,255,255,.72); backdrop-filter: blur(calc(32px / .8)) saturate(2); -webkit-backdrop-filter: blur(calc(32px / .8)) saturate(2);
   border: 1px solid rgba(255,255,255,.8); border-radius: 20px; box-shadow: 0 10px 40px rgba(60,50,120,.18); overflow: hidden; }
 .knd2-home:has(.kai-drawer) .knd2-body { margin-right: calc(446px / .8); }
 .kai-head { display: flex; align-items: center; justify-content: space-between; padding: calc(12px / .8) calc(16px / .8); border-bottom: 1px solid rgba(15,18,30,.06); }
 .kai-title { font-weight: 800; font-size: calc(13px / .8); display: flex; align-items: center; gap: 6px; }
-.kai-spark { color: #6a5cff; }
+.kai-spark { color: #5b5bff; }
 .kai-head-icons { display: flex; gap: 6px; }
 .kai-ic { border: none; background: transparent; cursor: pointer; color: #6b6f85; font-size: calc(14px / .8); width: calc(28px / .8); height: calc(28px / .8); border-radius: 8px; }
 .kai-ic:hover { background: rgba(91,91,255,.1); color: #5b5bff; }
 .kai-body { flex: 1; overflow-y: auto; padding: calc(16px / .8); display: flex; flex-direction: column; gap: calc(10px / .8); }
 .kai-row { display: flex; gap: 10px; align-items: flex-start; }
-.kai-av { width: calc(28px / .8); height: calc(28px / .8); border-radius: 50%; background: linear-gradient(135deg, #6a5cff, #8a4dff); color: #fff; display: flex; align-items: center; justify-content: center; font-size: calc(13px / .8); flex-shrink: 0; }
+.kai-av { width: calc(28px / .8); height: calc(28px / .8); border-radius: 50%; background: linear-gradient(135deg, #5b5bff, #4a4ae8); color: #fff; display: flex; align-items: center; justify-content: center; font-size: calc(13px / .8); flex-shrink: 0; }
 .kai-card { flex: 1; background: rgba(255,255,255,.85); border: 1px solid rgba(15,18,30,.06); border-radius: 14px; padding: calc(12px / .8); }
 .kai-card-title { font-weight: 800; font-size: calc(12px / .8); }
 .kai-card-sub { font-size: calc(10.5px / .8); color: #6b6f85; margin: 3px 0 calc(10px / .8); }
@@ -291,17 +291,17 @@ body.kredily-force-fullscreen .o_content {
 .kai-opt-tx i { font-style: normal; font-size: calc(10px / .8); color: #6b6f85; }
 .kai-chev { color: #8a8f9c; font-size: calc(16px / .8); }
 .kai-msg { max-width: 88%; padding: calc(8px / .8) calc(11px / .8); border-radius: 12px; font-size: calc(11.5px / .8); line-height: 1.45; white-space: pre-wrap; }
-.kai-msg-user { align-self: flex-end; background: linear-gradient(135deg, #6a5cff, #8a4dff); color: #fff; }
+.kai-msg-user { align-self: flex-end; background: linear-gradient(135deg, #5b5bff, #4a4ae8); color: #fff; }
 .kai-msg-assistant { align-self: flex-start; background: rgba(255,255,255,.9); border: 1px solid rgba(15,18,30,.06); color: #0e1116; }
 .kai-foot { display: flex; align-items: center; gap: 8px; padding: calc(10px / .8) calc(12px / .8); border-top: 1px solid rgba(15,18,30,.06); }
 .kai-input { flex: 1; border: 1px solid rgba(15,18,30,.08); background: rgba(255,255,255,.9); border-radius: 12px; padding: calc(8px / .8) calc(12px / .8); font-size: calc(11.5px / .8); outline: none; font-family: inherit; }
-.kai-send { width: calc(32px / .8); height: calc(32px / .8); border: none; border-radius: 10px; background: linear-gradient(135deg, #6a5cff, #8a4dff); color: #fff; cursor: pointer; }
+.kai-send { width: calc(32px / .8); height: calc(32px / .8); border: none; border-radius: 10px; background: linear-gradient(135deg, #5b5bff, #4a4ae8); color: #fff; cursor: pointer; }
 .kai-send:disabled { opacity: .4; cursor: default; }
 
 .onb-desc-sub { font-weight: 400; font-size: 12px; color: var(--ink-subtle); }
 .onb-desc-note { font-size: 12px; color: var(--ink-muted); margin: 4px 0 12px; }
 .onb-desc-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid rgba(15,18,30,.07); border-radius: 12px; background: rgba(255,255,255,.7); margin-bottom: 10px; }
-.onb-desc-search { flex: 1; display: flex; align-items: center; gap: 8px; color: #6a5cff; }
+.onb-desc-search { flex: 1; display: flex; align-items: center; gap: 8px; color: #5b5bff; }
 .onb-desc-search input { flex: 1; border: none; background: transparent; outline: none; font-size: 12px; font-family: inherit; }
 .onb-desc-btn { border: 1px solid rgba(15,18,30,.1); background: #fff; border-radius: 10px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
 .onb-desc-scroll { overflow-x: auto; }
@@ -362,7 +362,7 @@ body.kredily-force-fullscreen .o_content {
 .kai-tg span { display: flex; flex-direction: column; }
 .kai-tg b { font-size: calc(11px / .8); }
 .kai-tg i { font-style: normal; font-size: calc(9.5px / .8); color: #6b6f85; }
-.kai-tg input { width: calc(30px / .8); height: calc(16px / .8); accent-color: #6a5cff; flex-shrink: 0; }
+.kai-tg input { width: calc(30px / .8); height: calc(16px / .8); accent-color: #5b5bff; flex-shrink: 0; }
 .kai-pop-ai { font-size: calc(9.5px / .8); color: #6b6f85; margin: 8px 0 10px; }
 .knd2-home:has(.kai-float) .knd2-body, .knd2-home:has(.kai-float.kai-wide) .knd2-body { margin-right: 0 !important; }
 .kai-drawer.kai-float { box-shadow: 0 20px 60px rgba(60,50,120,.3); }
@@ -387,7 +387,7 @@ body.kredily-force-fullscreen .o_content {
 
 /* Stationery (My Profile): selected ID card template */
 .knd2-stationery-card.active {
-    border-color: #6d3fe0 !important;
+    border-color: #5b5bff !important;
     box-shadow: 0 0 0 2px rgba(109, 63, 224, 0.15);
 }
 
@@ -407,7 +407,7 @@ body.kredily-force-fullscreen .o_content {
     margin: 0 12px 12px;
     padding: 12px 14px;
     border-radius: 12px;
-    background: linear-gradient(135deg, #6d3fe0, #9b5cf6);
+    background: linear-gradient(135deg, #5b5bff, #9b5cf6);
     color: #fff;
     cursor: pointer;
 }
@@ -485,7 +485,7 @@ body:has(.kp-pdf-overlay) .knd2-topbar { visibility: hidden !important; }
 
 /* Stationery card headers with Share / Save (PNG download) */
 .kp-stn-phead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.kp-stn-save { border: 0; background: linear-gradient(135deg, #5b5bff, #7c6cff); color: #fff; border-radius: 20px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(91,91,255,.25); }
+.kp-stn-save { border: 0; background: linear-gradient(135deg, #5b5bff, #5b5bff); color: #fff; border-radius: 20px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(91,91,255,.25); }
 .kp-stn-save:hover { filter: brightness(1.05); }
 
 /* Card text and logo sizes matched to Kredily's measured card (1280px-scale equivalents) */
@@ -505,7 +505,7 @@ body:has(.kp-pdf-overlay) .knd2-topbar { visibility: hidden !important; }
 .kp-stn-id-info .kp-stn-id-row span { color: var(--info-fg); opacity: .7; }
 .kp-stn-id-info .kp-stn-id-row b { color: var(--info-fg); }
 .kp-stn-id-name { color: var(--name-fg); }
-.kp-tpl-glass_hero { --band: linear-gradient(135deg, #7c6cff, #3b82f6); }
+.kp-tpl-glass_hero { --band: linear-gradient(135deg, #5b5bff, #3b82f6); }
 .kp-tpl-minimal_pro { --band: #5b5bff; }
 .kp-tpl-split_pro { --band: #0f766e; }
 .kp-tpl-modern_edge { --band: linear-gradient(90deg, #f97316, #ec4899); }
@@ -605,7 +605,7 @@ body:has(.kp-pdf-overlay) .knd2-topbar { visibility: hidden !important; }
 .kdl-btn-primary {
     display: inline-flex; align-items: center; gap: 7.5px; height: 32.5px; box-sizing: border-box;
     border: none; border-radius: 25px; padding: 6.25px 13.75px; font-size: 16px; font-weight: 600; color: #fff; cursor: pointer;
-    background: linear-gradient(135deg, #5b5bff, #8a4dff);
+    background: linear-gradient(135deg, #5b5bff, #4a4ae8);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 4px 12px rgba(91,91,255,.3);
 }
 .kdl-btn-ghost {
@@ -717,12 +717,12 @@ body:has(.kp-pdf-overlay) .knd2-topbar { visibility: hidden !important; }
 .kdl-btn-sm { height: 30px; font-size: 13px; padding: 4px 12px; }
 .kdl-btn-primary[disabled] { opacity: .55; cursor: default; box-shadow: none; }
 .kdl-progress { width: 100%; height: 7px; border-radius: 10px; background: rgba(15,18,30,.08); overflow: hidden; }
-.kdl-progress-bar { height: 100%; border-radius: 10px; background: linear-gradient(90deg, #5b5bff, #8a4dff); }
+.kdl-progress-bar { height: 100%; border-radius: 10px; background: linear-gradient(90deg, #5b5bff, #4a4ae8); }
 .kdl-progress-lg { height: 10px; margin-top: 12px; }
 .kdl-me-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .kdl-avatar {
     width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    font-size: 22px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #5b5bff, #8a4dff);
+    font-size: 22px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #5b5bff, #4a4ae8);
 }
 .kdl-me-id { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .kdl-me-name { font-size: 18px; font-weight: 800; color: #0e1116; }
@@ -762,7 +762,7 @@ body:has(.kp-pdf-overlay) .knd2-topbar { visibility: hidden !important; }
 .kdl-cal-dow { font-size: 12px; font-weight: 700; color: rgba(14,17,22,.5); padding: 4px 0; }
 .kdl-cal-day { font-size: 13px; color: #0e1116; padding: 7px 0; border-radius: 10px; }
 .kdl-cal-day.blank { visibility: hidden; }
-.kdl-cal-day.today { background: linear-gradient(135deg, #5b5bff, #8a4dff); color: #fff; font-weight: 800; }
+.kdl-cal-day.today { background: linear-gradient(135deg, #5b5bff, #4a4ae8); color: #fff; font-weight: 800; }
 .kdl-cal-legend { font-size: 12px; color: rgba(14,17,22,.6); }
 .kdl-me-hero { min-height: 120px; }
 .kdl-me-grid { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
@@ -784,7 +784,7 @@ body:has(.kp-pdf-overlay) .knd2-topbar { visibility: hidden !important; }
 
 /* ID Studio: custom fields added with "+ Add field" */
 .ids-cf-input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #d9dce3; border-radius: 8px; font-size: 12px; background: #fff; color: inherit; }
-.ids-cf-input:focus { outline: none; border-color: var(--accent, #7015f9); }
+.ids-cf-input:focus { outline: none; border-color: var(--accent, #5b5bff); }
 .ids-cf-del { border: none; background: transparent; color: #9ca3af; cursor: pointer; font-size: 12px; padding: 0 4px; }
 .ids-cf-del:hover { color: #ef4444; }
 

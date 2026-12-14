@@ -510,7 +510,7 @@
     </div>
 
     <!-- Home Dashboard Module (new, redesigned) -->
-    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'insurance_v2' || state.activeApp === 'performance_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio' || state.activeApp === 'hiring_v2' || state.activeApp === 'learn_v2') &amp;&amp; state.uiVersion === 'new'">
+    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-att-data-app="state.activeApp" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'insurance_v2' || state.activeApp === 'performance_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio' || state.activeApp === 'hiring_v2' || state.activeApp === 'learn_v2') &amp;&amp; state.uiVersion === 'new'">
 
       <!-- People 2.0: employee quick-view drawer -->
       <t t-if="state.personPanel">
@@ -2365,7 +2365,7 @@
               <div class="knd2-mp-ring-wrap">
                 <svg viewBox="0 0 80 80" width="80" height="80" class="knd2-mp-ring">
                   <circle cx="40" cy="40" r="34" fill="none" stroke="#eef0f6" stroke-width="8"/>
-                  <circle cx="40" cy="40" r="34" fill="none" stroke="#6d3fe0" stroke-width="8" stroke-linecap="round"
+                  <circle cx="40" cy="40" r="34" fill="none" stroke="#5b5bff" stroke-width="8" stroke-linecap="round"
                           t-att-stroke-dasharray="2 * 3.14159 * 34"
                           t-att-stroke-dashoffset="2 * 3.14159 * 34 * (1 - companyProfileCompletePercent / 100)"
                           transform="rotate(-90 40 40)"/>
@@ -2442,7 +2442,7 @@
                     <div class="knd2-mp-ring-wrap">
                       <svg viewBox="0 0 70 70" width="70" height="70" class="knd2-mp-ring">
                         <circle cx="35" cy="35" r="29" fill="none" stroke="#eef0f6" stroke-width="7"/>
-                        <circle cx="35" cy="35" r="29" fill="none" stroke="#6d3fe0" stroke-width="7" stroke-linecap="round"
+                        <circle cx="35" cy="35" r="29" fill="none" stroke="#5b5bff" stroke-width="7" stroke-linecap="round"
                                 t-att-stroke-dasharray="2 * 3.14159 * 29"
                                 t-att-stroke-dashoffset="2 * 3.14159 * 29 * (1 - companyProfileCompletePercent / 100)"
                                 transform="rotate(-90 35 35)"/>
@@ -3627,7 +3627,7 @@
             <div class="knd2-mp-ring-wrap">
               <svg viewBox="0 0 80 80" width="80" height="80" class="knd2-mp-ring">
                 <circle cx="40" cy="40" r="34" fill="none" stroke="#eef0f6" stroke-width="8"/>
-                <circle cx="40" cy="40" r="34" fill="none" stroke="#6d3fe0" stroke-width="8" stroke-linecap="round"
+                <circle cx="40" cy="40" r="34" fill="none" stroke="#5b5bff" stroke-width="8" stroke-linecap="round"
                         t-att-stroke-dasharray="2 * 3.14159 * 34"
                         t-att-stroke-dashoffset="2 * 3.14159 * 34 * (1 - myProfileV2CompletePercent / 100)"
                         transform="rotate(-90 40 40)"/>
@@ -3971,7 +3971,7 @@
                 <div class="knd2-mp-ring-wrap">
                   <svg viewBox="0 0 90 90" width="90" height="90" class="knd2-mp-ring">
                     <circle cx="45" cy="45" r="38" fill="none" stroke="#eef0f6" stroke-width="8"/>
-                    <circle cx="45" cy="45" r="38" fill="none" stroke="#6d3fe0" stroke-width="8" stroke-linecap="round"
+                    <circle cx="45" cy="45" r="38" fill="none" stroke="#5b5bff" stroke-width="8" stroke-linecap="round"
                             t-att-stroke-dasharray="2 * 3.14159 * 38"
                             t-att-stroke-dashoffset="2 * 3.14159 * 38 * (1 - myProfileV2TenurePercent / 100)"
                             transform="rotate(-90 45 45)"/>
@@ -4306,7 +4306,7 @@
                 <div class="knd2-mp-lb-sub">These leave rules are assigned to you directly. Here's what each one gives you.</div>
                 <div class="knd2-cpv2-label" style="margin-top:18px;">YOU'RE ENTITLED TO <t t-esc="state.myLeaveBalance.length"/> LEAVE RULES &#8212; SCROLL BELOW FOR DETAILS</div>
                 <div class="knd2-mp-lr-pills">
-                  <span class="knd2-mp-tag" t-foreach="state.myLeaveBalance" t-as="lb" t-key="lb.id" t-attf-style="color:{{ ['#16a34a','#6d3fe0','#e08a00','#0891b2'][lb_index % 4] }};">
+                  <span class="knd2-mp-tag" t-foreach="state.myLeaveBalance" t-as="lb" t-key="lb.id" t-attf-style="color:{{ ['#16a34a','#5b5bff','#e08a00','#0891b2'][lb_index % 4] }};">
                     <t t-esc="['&#9889;','&#8722;','&#127793;','&#127796;'][lb_index % 4]"/> <t t-esc="lb.name"/>
                   </span>
                 </div>
@@ -4459,7 +4459,7 @@
                 </div>
                 <div class="knd2-cpv2-card">
                   <div class="knd2-cpv2-label">APPROVED</div>
-                  <div class="knd2-mp-exp-num" style="color:#6d3fe0;" t-esc="eh.approved_count || 0"/>
+                  <div class="knd2-mp-exp-num" style="color:#5b5bff;" t-esc="eh.approved_count || 0"/>
                   <div class="knd2-mp-lb-sub">&#8377;<t t-esc="formatNumber(eh.approved_amount || 0)"/> to be paid</div>
                 </div>
                 <div class="knd2-cpv2-card">
@@ -6076,9 +6076,9 @@
             </div>
             <div class="knd2-cpv2-card knd2-att-cc-stat">
               <div class="knd2-cpv2-label">ON LEAVE <span class="knd2-att-cc-stat-ico purple">&#127974;</span></div>
-              <div class="knd2-mp-exp-num" style="color:#6d3fe0;" t-esc="cc.on_leave_count ?? 0"/>
+              <div class="knd2-mp-exp-num" style="color:#5b5bff;" t-esc="cc.on_leave_count ?? 0"/>
               <div class="knd2-mp-lb-sub">Today</div>
-              <svg class="knd2-att-cc-spark" viewBox="0 0 100 22" preserveAspectRatio="none"><path d="M0,12 L14,14 L28,10 L42,14 L56,12 L70,10 L84,12 L100,10" fill="none" stroke="#8a4dff" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <svg class="knd2-att-cc-spark" viewBox="0 0 100 22" preserveAspectRatio="none"><path d="M0,12 L14,14 L28,10 L42,14 L56,12 L70,10 L84,12 L100,10" fill="none" stroke="#4a4ae8" stroke-width="1.8" stroke-linecap="round"/></svg>
             </div>
             <div class="knd2-cpv2-card knd2-att-cc-stat">
               <div class="knd2-cpv2-label">ABSENT <span class="knd2-att-cc-stat-ico amber">&#128683;</span></div>
@@ -6717,7 +6717,7 @@
               <div>
                 <div class="knd2-cpv2-section-title" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                   <i class="fa fa-drafting-compass"/> Attendance Rules
-                  <span style="color:var(--ink-subtle);">&#183;</span> Plan: <span style="color:#6d3fe0; font-weight:800;">Professional</span>
+                  <span style="color:var(--ink-subtle);">&#183;</span> Plan: <span style="color:#5b5bff; font-weight:800;">Professional</span>
                   <span style="color:var(--ink-subtle);">&#183;</span> <span style="color:var(--ink-muted);">Unlimited rules</span>
                 </div>
                 <div class="knd2-att-sub" style="margin-top:4px;">Each rule combines shift timings + verification + behavior. Assign it to one or many employees.</div>
@@ -8069,7 +8069,6 @@
               <div class="knd2-ppl-subtitle">Org-wide leave intelligence, policy &amp; balance management</div>
             </div>
             <div class="knd2-ppl-header-actions">
-              <button type="button" class="knd2-ppl-btn-outline" t-on-click="openLeaveRulesManager">&#9998; Edit Leave Rules</button>
               <button type="button" class="knd2-lv-btn-dark">&#8681; Export</button>
             </div>
           </div>
@@ -10988,7 +10987,7 @@
                   <div t-foreach="ins.trend" t-as="t" t-key="t.label" style="display:flex;align-items:center;gap:10px;margin:8px 0;">
                     <span style="width:80px;font-size:12px;" t-esc="t.label"/>
                     <div style="flex:1;background:var(--surface-2,#f1f3f6);border-radius:6px;height:16px;">
-                      <div t-att-style="'height:16px;border-radius:6px;background:var(--accent,#2563eb);width:' + insBarPct(t.net) + '%'"/>
+                      <div t-att-style="'height:16px;border-radius:6px;background:var(--accent,#5b5bff);width:' + insBarPct(t.net) + '%'"/>
                     </div>
                     <span style="width:110px;text-align:right;font-size:12px;" t-esc="fmtInr(t.net)"/>
                   </div>
@@ -22273,7 +22272,7 @@
       <div class="knd2-cpv2-card">
         <div class="knd2-cpv2-section-title-row"><span>&#128200; My 30-Day Trend</span></div>
         <svg viewBox="0 0 300 100" class="knd2-att-trend-svg" t-if="ai.trend and ai.trend.length">
-          <polyline t-att-points="attTrendSvgPoints" fill="none" stroke="#6d3fe0" stroke-width="2"/>
+          <polyline t-att-points="attTrendSvgPoints" fill="none" stroke="#5b5bff" stroke-width="2"/>
         </svg>
         <div class="knd2-ppl-empty-line" style="text-align:center;padding:24px;" t-else="">No attendance data yet.</div>
         <div class="knd2-att-trend-axis" t-if="ai.trend and ai.trend.length">

@@ -1018,9 +1018,17 @@ class KredilyController(http.Controller):
              "regime. It needs your company's TAN and each employee's PAN." + note,
              [{'label': 'Open compliance', 'go': 'compliance'}]),
             (r"how (do|can|to) .*(add|create|onboard).*(employee|people|staff)",
-             "To add people: open Onboarding > AI Setup, then upload a sheet (.xlsx or .csv), use + Add Individually, or "
-             "type here, for example \"Add Sasi Kumar, sasi@acme.com\" and press Save Changes.",
-             [{'label': 'Open AI Setup', 'go': 'journey'}]),
+             "To add one person: go to People and click + Add Person. Enter First Name, Last Name, and an Email or "
+             "Phone (one of the two is required). Click Next for optional details such as department, designation, "
+             "manager and work location, then click Save.\n"
+             "To add many: on People, click the upload icon (Import employees, CSV), or open Onboarding > AI Setup and "
+             "upload an .xlsx or .csv file. The sheet needs a Name column, or First Name and Last Name. Email and "
+             "Phone are optional. The import tells you how many were added and skipped. Anyone with the same name, "
+             "phone or email as an existing employee is skipped.\n"
+             "To add in chat: type, for example, \"Add Sasi Kumar, sasi@acme.com\". I will list them, then press Save "
+             "Changes to save them.\n"
+             "I will always show a card and wait for your confirmation before I change anything.",
+             [{'label': 'Open People', 'go': 'people'}]),
             (r"how (do|can|to) .*run (the )?payroll",
              "Open Payroll, pick the cycle, then follow the steps: Pre-check, Inputs, Calculate, Approve and Disburse.",
              [{'label': 'Open payroll', 'go': 'payroll'}]),
@@ -1278,6 +1286,248 @@ class KredilyController(http.Controller):
         except (TypeError, ValueError):
             return {'reply': 'Something in that request was not valid. Please ask again.'}
         return {'reply': 'I could not tell what to confirm.'}
+
+    # ── Kai live agent: Claude answers from the company's data and proposes actions ──
+    _KAI_AGENT_MAX_STEPS = 5
+    _KAI_SCREENS = ['people', 'attendance', 'leave', 'payroll', 'compliance', 'journey', 'profile']
+
+    def _kai_is_admin(self):
+        user = request.env.user
+        return user.has_group('base.group_system') or user.has_group('hr.group_hr_manager')
+
+    def _kai_agent_system(self):
+        env = request.env
+        today = fields.Date.context_today(env.user).strftime('%d %b %Y')
+        role = 'an HR admin' if self._kai_is_admin() else 'an employee'
+        return (
+            "You are KAI, the assistant inside Kredily, the HR and payroll app of %s. You are talking to %s, "
+            "who is %s. Today is %s.\n"
+            "Rules:\n"
+            "- Answer only from the results of your tools. Never invent names, numbers or dates. If a tool "
+            "returns an error or no data, say so plainly.\n"
+            "- You cannot change anything yourself. To apply leave, send an attendance regularisation, or change "
+            "the user's mobile or address, call the matching propose_ tool. The app then shows the user a card "
+            "to confirm. Tell the user what you proposed and that they must confirm it.\n"
+            "- Dates you pass to tools are DD-MM-YYYY. Money is in rupees (₹) with Indian comma grouping.\n"
+            "- Keep answers short and plain. Use short lists only when there are several items. No markdown tables.\n"
+            "- Company-wide data is for HR admins only; if the tool says so, tell the user."
+        ) % (env.company.name or 'your company', env.user.name or 'the user', role, today)
+
+    def _kai_agent_tools(self):
+        """Returns (tool schemas, handlers, collected_actions). Handlers run as the logged-in user."""
+        env = request.env
+        me = env.user.employee_id
+        collected = []
+
+        def admin_only(fn):
+            def wrapped(args):
+                if not self._kai_is_admin():
+                    return {'error': 'Only HR admins can see company-wide data.'}
+                return fn(args)
+            return wrapped
+
+        def headcount(args):
+            return {'active_employees': env['hr.employee'].search_count([('active', '=', True)])}
+
+        def attendance_today(args):
+            s = self.dashboard_attendance_snapshot()
+            names = lambda lst: [x['name'] for x in lst[:10]]
+            return {'total_employees': s['total_employees'], 'absent_count': s['absent_count'],
+                    'absent': names(s['absent_list']), 'late_count': s['late_count'], 'late': names(s['late_list']),
+                    'on_leave_count': s['on_leave_count'], 'on_leave': names(s['on_leave_list'])}
+
+        def pending_leave(args):
+            return {'pending_leave_requests': env['kredily.leave.application'].search_count([('status', '=', 'pending')])}
+
+        def payroll_summary(args):
+            cyc = self._last_cycle()
+            data = env['kredily.payroll'].get_dashboard_data(refresh=False)
+            return {
+                'last_completed_cycle': cyc and {'label': cyc['label'], 'net_pay': cyc['net']},
+                'current_cycle': {'label': data.get('period_label'), 'net_pay': int(data.get('net_pay') or 0),
+                                  'entries_pending': data.get('pending_count') or 0},
+            }
+
+        def compliance_status(args):
+            c = self._compliance_data()
+            return {'score_percent': c['score'],
+                    'areas_needing_attention': [{'area': a['area'], 'status': a['status'], 'summary': a['summary']}
+                                                for a in c['areas'] if a['status'] not in ('compliant', 'not_assessed')]}
+
+        def setup_status(args):
+            return {'tasks': [{'task': t[0], 'done': t[1], 'detail': t[2]} for t in self._setup_tasks()]}
+
+        def find_employee(args):
+            name = (args.get('name') or '').strip()
+            if not name:
+                return {'error': 'Give a name to search for.'}
+            found = env['hr.employee'].search([('name', 'ilike', name)], limit=5)
+            return {'matches': [{'name': e.name, 'department': e.department_id.name or '',
+                                 'job_title': e.job_title or ''} for e in found]}
+
+        def my_leave_balance(args):
+            if not me:
+                return {'error': 'No employee record is linked to your user.'}
+            return {'text': self._kai_leave_balance_answer(me)['reply']}
+
+        def my_latest_payslip(args):
+            if not me:
+                return {'error': 'No employee record is linked to your user.'}
+            return {'text': self._kai_payslip_answer(me)['reply']}
+
+        def my_attendance_this_month(args):
+            return {'text': self._kai_attendance_history_answer()['reply']}
+
+        def run_proposal(fn, build):
+            def handler(args):
+                if not me:
+                    return {'error': 'No employee record is linked to your user, so I cannot make this change.'}
+                res = fn(build(args), me)
+                collected.extend(res.get('actions') or [])
+                return {'result_for_user': res.get('reply')}
+            return handler
+
+        def open_screen(args):
+            screen = args.get('screen')
+            if screen not in self._KAI_SCREENS:
+                return {'error': 'Unknown screen.'}
+            collected.append({'label': 'Open ' + screen, 'go': screen})
+            return {'result': 'Button added for the %s screen.' % screen}
+
+        handlers = {
+            'get_headcount': headcount,
+            'get_attendance_today': admin_only(attendance_today),
+            'get_pending_leave_requests': admin_only(pending_leave),
+            'get_payroll_summary': admin_only(payroll_summary),
+            'get_compliance_status': admin_only(compliance_status),
+            'get_setup_status': admin_only(setup_status),
+            'find_employee': find_employee,
+            'get_my_leave_balance': my_leave_balance,
+            'get_my_latest_payslip': my_latest_payslip,
+            'get_my_attendance_this_month': my_attendance_this_month,
+            'propose_leave': run_proposal(
+                self._kai_leave_proposal,
+                lambda a: 'apply %s leave from %s to %s' % (a.get('leave_type', ''), a.get('start_date', ''),
+                                                             a.get('end_date', ''))),
+            'propose_attendance_regularisation': run_proposal(
+                self._kai_regularise_proposal,
+                lambda a: 'regularise attendance for %s in %s out %s' % (
+                    a.get('date', ''), a.get('in_time', ''), a.get('out_time', ''))),
+            'propose_mobile_change': run_proposal(
+                self._kai_profile_proposal, lambda a: 'change my mobile to %s' % a.get('mobile', '')),
+            'propose_address_change': run_proposal(
+                self._kai_profile_proposal, lambda a: 'update my address to %s' % a.get('address', '')),
+            'open_screen': open_screen,
+        }
+
+        def obj(props, required=()):
+            return {'type': 'object', 'properties': {k: {'type': 'string', 'description': d} for k, d in props.items()},
+                    'required': list(required)}
+
+        schemas = [
+            {'name': 'get_headcount', 'description': 'Number of active employees in the company.',
+             'input_schema': obj({})},
+            {'name': 'get_attendance_today', 'description': 'Today: absent, late and on-leave employees (HR admins).',
+             'input_schema': obj({})},
+            {'name': 'get_pending_leave_requests', 'description': 'Leave requests waiting for approval (HR admins).',
+             'input_schema': obj({})},
+            {'name': 'get_payroll_summary', 'description': 'Last completed payroll cycle and the current cycle (HR admins).',
+             'input_schema': obj({})},
+            {'name': 'get_compliance_status', 'description': 'Compliance score and areas needing attention (HR admins).',
+             'input_schema': obj({})},
+            {'name': 'get_setup_status', 'description': 'Company setup tasks: which are done and what is left (HR admins).',
+             'input_schema': obj({})},
+            {'name': 'find_employee', 'description': 'Find employees by name (name, department, job title).',
+             'input_schema': obj({'name': 'Full or partial name'}, ['name'])},
+            {'name': 'get_my_leave_balance', 'description': 'The logged-in user\'s leave balances.',
+             'input_schema': obj({})},
+            {'name': 'get_my_latest_payslip', 'description': 'The logged-in user\'s latest released payslip summary.',
+             'input_schema': obj({})},
+            {'name': 'get_my_attendance_this_month', 'description': 'The logged-in user\'s attendance this month.',
+             'input_schema': obj({})},
+            {'name': 'propose_leave', 'description': 'Propose applying leave for the logged-in user. The user must confirm.',
+             'input_schema': obj({'leave_type': 'Leave type name exactly as assigned to the user',
+                                  'start_date': 'DD-MM-YYYY', 'end_date': 'DD-MM-YYYY'},
+                                 ['leave_type', 'start_date', 'end_date'])},
+            {'name': 'propose_attendance_regularisation',
+             'description': 'Propose an attendance regularisation for the logged-in user. The user must confirm.',
+             'input_schema': obj({'date': 'DD-MM-YYYY', 'in_time': 'HH:MM 24-hour, optional',
+                                  'out_time': 'HH:MM 24-hour, optional'}, ['date'])},
+            {'name': 'propose_mobile_change', 'description': 'Propose changing the logged-in user\'s mobile number.',
+             'input_schema': obj({'mobile': '10-digit mobile number'}, ['mobile'])},
+            {'name': 'propose_address_change',
+             'description': 'Propose changing the logged-in user\'s permanent address. Must include the 6-digit pincode.',
+             'input_schema': obj({'address': 'Street, city, state and pincode, comma separated'}, ['address'])},
+            {'name': 'open_screen', 'description': 'Add a button that opens a screen in Kredily.',
+             'input_schema': obj({'screen': 'One of: ' + ', '.join(self._KAI_SCREENS)}, ['screen'])},
+        ]
+        return schemas, handlers, collected
+
+    def _kai_run_tool(self, handlers, name, args):
+        handler = handlers.get(name)
+        if not handler:
+            return {'error': 'Unknown tool.'}
+        try:
+            return handler(args or {})
+        except Exception as exc:
+            _logger.exception('KAI tool %s failed', name)
+            return {'error': 'That lookup failed: %s' % exc}
+
+    @staticmethod
+    def _kai_clean_history(history):
+        """Keep the last turns as plain text, alternating user/assistant, starting with the user."""
+        cleaned = []
+        for item in (history or [])[-12:]:
+            if not isinstance(item, dict):
+                continue
+            role, text = item.get('role'), (item.get('text') or '').strip()
+            if role not in ('user', 'assistant') or not text:
+                continue
+            text = text[:2000]
+            if cleaned and cleaned[-1]['role'] == role:
+                cleaned[-1]['content'] += '\n' + text
+            else:
+                cleaned.append({'role': role, 'content': text})
+        while cleaned and cleaned[0]['role'] != 'user':
+            cleaned.pop(0)
+        return cleaned
+
+    @http.route('/kredily/kai/agent', type='json', auth='user')
+    def kai_agent(self, message='', history=None):
+        message = (message or '').strip()
+        if not message:
+            return {'reply': 'Ask me something, or use Quick Setup to add your people.', 'actions': []}
+        claude = request.env['kredily.claude']
+        if not claude._config()['key']:
+            # No API key on this database: keep answering from the rule-based replies.
+            return self.kai_chat(message=message)
+        messages = self._kai_clean_history(history)
+        if messages and messages[-1]['role'] == 'user':
+            messages[-1]['content'] += '\n' + message
+        else:
+            messages.append({'role': 'user', 'content': message})
+        schemas, handlers, collected = self._kai_agent_tools()
+        system = self._kai_agent_system()
+        reply_text = None
+        for _ in range(self._KAI_AGENT_MAX_STEPS):
+            data, err = claude.chat(system, messages, schemas)
+            if err or not data:
+                return self.kai_chat(message=message)
+            blocks = data.get('content') or []
+            messages.append({'role': 'assistant', 'content': blocks})
+            if data.get('stop_reason') != 'tool_use':
+                reply_text = ''.join(b.get('text', '') for b in blocks if b.get('type') == 'text').strip()
+                break
+            results = []
+            for block in blocks:
+                if block.get('type') == 'tool_use':
+                    out = self._kai_run_tool(handlers, block.get('name'), block.get('input'))
+                    results.append({'type': 'tool_result', 'tool_use_id': block.get('id'),
+                                    'content': json.dumps(out, default=str)[:4000]})
+            messages.append({'role': 'user', 'content': results})
+        if not reply_text:
+            reply_text = 'I could not finish that. Please try a shorter question.'
+        return {'reply': reply_text, 'actions': collected}
 
     @http.route('/kredily/kai/chat', type='json', auth='user')
     def kai_chat(self, message=''):

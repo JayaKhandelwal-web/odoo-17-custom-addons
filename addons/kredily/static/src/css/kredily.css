@@ -23407,8 +23407,15 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-home[data-theme="dark"] .knd2-cp2-tabs .knd2-ppl-tab.active { background: #1d1e3c; color: #fff; box-shadow: none; }
 .knd2-home[data-theme="dark"] .knd2-cp2-tabs .knd2-ppl-tab:hover:not(.active) { background: rgba(255,255,255,.06); }
 
-.knd2-home[data-theme="dark"] .knd2-cp2-hero,
+/* Other modules' cards in dark use the same glass as the rest of the app. Company Profile keeps its navy (next rule). */
 .knd2-home[data-theme="dark"] .knd2-cpv2-card {
+    background: linear-gradient(rgba(32,34,50,.9), rgba(20,21,31,.82));
+    border-color: rgba(255,255,255,.08);
+    box-shadow: rgba(0,0,0,.35) 0 10px 24px -8px, rgba(0,0,0,.45) 0 22px 48px -18px;
+}
+
+.knd2-home[data-theme="dark"] .knd2-cp2-hero,
+.knd2-home[data-theme="dark"][data-app^="company"] .knd2-cpv2-card {
     background: linear-gradient(180deg, #0f1027 0%, #090a1a 100%);
     border: 1px solid rgba(170,170,255,.32);
     border-radius: 24px;
@@ -23453,7 +23460,7 @@ td.ktbl-empty { padding: 32px 0 !important; }
 
 /* Dark mode: Company Profile - white shine on the top edge (gradient border: bright at the top, fading down) */
 .knd2-home[data-theme="dark"] .knd2-cp2-hero,
-.knd2-home[data-theme="dark"] .knd2-cpv2-card,
+.knd2-home[data-theme="dark"][data-app^="company"] .knd2-cpv2-card,
 .knd2-home[data-theme="dark"] .knd2-cp2-tabs,
 .knd2-home[data-theme="dark"] .knd2-cp2-stat {
     border: 1.5px solid transparent;
@@ -23633,18 +23640,9 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-mp-tabs.p2-subtabs { background: linear-gradient(rgba(128,132,156,.26), rgba(128,132,156,.18)) !important; border: 1px solid rgba(255,255,255,.4) !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-mp-tabs .p2-stab { color: #2a2e40; }
 .knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-mp-tabs .p2-stab.active { background: #fff; color: #1a1d29; }
-/* My Profile (Dusk) colours sampled from the real Kredily screenshot:
-   page #AEA4A5, header/tabs #B1ABB0, cards #E8E6E7 */
-.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) { background: linear-gradient(180deg, #a9a1a2, #a49b9c) !important; }
-.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) .knd2-body { background-image: none !important; }
+/* My Profile (Dusk) uses the same page background as the other modules (no profile-only override). */
 .knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-mp-header,
 .knd2-home:not([data-theme="dark"])[data-scene="dusk"] .knd2-mp-tabs.p2-subtabs { background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.35) !important; }
-.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) .knd2-cpv2-card { background: linear-gradient(rgba(255,255,255,.7), rgba(255,255,255,.62)) !important; }
-/* My Profile (Dusk) sidebar and top bar, sampled from the real Kredily screenshot */
-.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) .knd2-nav { background: linear-gradient(180deg, #ebe9e7 0%, #e8e6e7 50%, #dfddd9 100%) !important; }
-.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) .knd2-nav-item.knd2-nav-active { background: #ddd8e8 !important; }
-.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) .knd2-topbar { background: linear-gradient(90deg, #f9f7f5 0%, #e8e6e4 100%) !important; }
-.knd2-home[data-theme="light"][data-scene="dusk"]:has(.knd2-mp-header) .knd2-tb-search { background: #eceeee !important; }
 /* Profile tabs stay on one row, scrolling sideways if they run out of width */
 .knd2-mp-tabs { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
 .knd2-mp-tabs .p2-stab { padding: 8px 10px !important; font-size: 13px !important; }
@@ -23653,7 +23651,7 @@ td.ktbl-empty { padding: 32px 0 !important; }
 
 /* Company Profile hero (light): clearly visible soft border */
 .knd2-home:not([data-theme="dark"]) .knd2-cp2-hero { border: 1.5px solid #d3cbf1; }
-.knd2-home:not([data-theme="dark"]) .knd2-cp2-hero { border: 1px solid #ded8f4; }
+.knd2-home:not([data-theme="dark"]) .knd2-cp2-hero { border: 1px solid #eef0f6; }
 
 /* Payslips bar: white FY dropdown and glowing Download All (matches reference) */
 .knd2-home:not([data-theme="dark"]) .p2-ps-fy { background: #fff; box-shadow: rgba(15,18,30,.05) 0 2px 6px; }
