@@ -1,149 +1,159 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
-## Project Overview
-
-This is an **Odoo 17 custom addons** repository. The primary module under active development is **`simply_fleet`** — a vehicle fleet management system. The live Odoo instance runs via Docker on **localhost:8069** from the project root (`C:\Users\windows\Desktop\Antigravity\` on Windows).
-
-**Team:**
-- Team Leader: annapurna0026-dev
-- Developers: naman7077-dev, RajaKumar829891, Rituraj200221
-
-**GitHub repo:** `naman7077-dev/odoo-17-custom-addons`
+Rules for Claude in this repo. Read these first, every chat.
 
 ---
 
-## Docker / Runtime Commands
+## 1. HOW TO WORK
 
-```bash
-# Start Odoo
+1. Work only on the module or screen I name. Do not start the next one. Stop and wait.
+2. If my request is unclear, ask one short question before building. Do not guess.
+3. Before any change, commit what exists so I can undo with one command.
+4. Do every item I list. At the end, give a numbered list: done / not done for each item.
+5. Never say "done" until verified. If you could not verify, say so.
+6. Do not touch modules I did not name. simply_fleet and transporters are separate.
+7. Reuse existing patterns from earlier modules (bottom sheet, search box, banner, dropdown, header, icons). Search the code and copy them. Do not invent new ones.
+8. Reply short. Explain only if I ask.
+
+---
+
+## 2. ENVIRONMENT
+
+- Repo root: `C:\Users\windows\Desktop\Claude`. Edit only under `addons/`.
+- Docker project root is this repo root (NOT Antigravity). Containers: `claude-web-1`, `claude-db-1`.
+- Odoo: http://localhost:8069, database `odoo17`. If another database opens, stop and tell me.
+- If docker is not found, use `C:\Program Files\Docker\Docker\resources\bin\docker.exe`.
+- Keep 10 GB free on C:. Ask before any big download or install.
+
+---
+
+## 3. DEPLOY after every change
+
+- **JS/CSS only:**
+  ```
+  docker compose exec db psql -U odoo -d odoo17 -c "delete from ir_attachment where url like '/web/assets/%';"
+  docker compose restart web
+  ```
+- **Python or XML change:**
+  ```
+  docker compose exec web odoo -c /etc/odoo/odoo.conf -d odoo17 -u <module> --stop-after-init
+  ```
+  then run the cache clear and restart above.
+- A plain restart is not enough: Odoo caches old CSS/JS. Tell me to check in Incognito.
+
+---
+
+## 4. VERIFY before "done"
+
+- Confirm the new code is really served. Check the log for errors. Check every item I listed, one by one.
+- After editing an OWL XML template inside a `.js` file, validate it with a real XML parser (Python `xml.etree.ElementTree.fromstring`). Counting tags is not enough.
+- Do not click around in Chrome to test unless I ask. I review in my own browser.
+
+---
+
+## 5. DESIGN RULES (always apply)
+
+- Mobile changes must never change the desktop view. New mobile elements are hidden by default and shown only in mobile (`.sf-mob-only` for Simply Fleet).
+- Every bottom sheet is draggable, opens in the middle, can drag to full, and has no blank white area below the list.
+- Every search box shows a cross when typing. The cross only clears text, never closes the sheet.
+- Placeholder floats to the box border when typing. No second label inside the box.
+- Dropdowns look like the Transaction Type dropdown in Fill-ups.
+- Errors: red, below the box.
+- Messages (saved / deleted / error): full-width black banner at the bottom.
+- Number fields: no up/down arrows. Units (km, ltr, INR) appear only after typing, with no background.
+- Time picker: use the clock style already built.
+- Delete icon: white icon, same as other modules.
+- Simply Fleet ticks are `#14325c`. Transporters ticks and accents are orange.
+- Transporters: no gap above the header or below the footer. Header and footer are fixed. Lines are `#d1d5db`. Icons come with text.
+- Vehicle icon, All assets / All groups bar, menu icon and filter icon are the same in every module.
+- Hamburger must not overlap the back arrow.
+- Mobile visual or structural tweaks: apply to all simply_fleet mobile pages, not only the one I named.
+
+---
+
+## 6. COPYING A REAL APP OR WEBSITE
+
+- Use the real app's own resources (colours, sizes, layouts, text), not only screenshots.
+- Click every element yourself and write down what happens, then build it.
+- Compare layout, colours, sizes, icons, hover, click, dropdowns, errors, empty and saved states.
+- One screen at a time. At the end, list what is still different. Do not say "same" unless compared.
+
+---
+
+## 7. GIT
+
+- Commit before and after each change. Short message: module + what changed.
+- **simply_fleet:** push to my branch. Do not merge into `base` unless I say so.
+- **transporters:** when I say "push", push the transporters branch AND merge only the `addons/transporters` module into `base`. Never include simply_fleet files.
+- After pushing, run `git log -1` and tell me the branch and commit.
+- Other people also edit this repo. Run `git status` before trusting an old assumption.
+- Team: Team Leader annapurna0026-dev. Developers naman7077-dev, RajaKumar829891, Rituraj200221. GitHub repo `naman7077-dev/odoo-17-custom-addons`.
+
+---
+
+## 8. DAILY SUMMARY
+
+- When I ask for a "work update": about 10 short bullets, format `Module - what changed`. No explanation.
+
+---
+
+## 9. DO NOT
+
+- Do not store real passwords or keys.
+- Do not install big tools without asking and stating the size.
+- Do not run jobs that may fill the disk.
+
+---
+
+## 10. PROJECT REFERENCE (kept from the old CLAUDE.md)
+
+### Docker commands
+```
 docker compose up -d
-
-# Restart Odoo web container (after model/view changes)
 docker compose restart web
-
-# View live logs
 docker compose logs -f web
-
-# Stop everything
 docker compose down
 ```
+The `addons/` folder is mounted into the container at `/mnt/extra-addons`.
 
-The `addons/` folder is bind-mounted into the container at `/mnt/extra-addons`. After any Python model change, the container must be restarted and the module updated in Odoo (`-u simply_fleet`).
-
-To update a module from the command line:
-```bash
-docker compose exec web odoo -c /etc/odoo/odoo.conf -u simply_fleet --stop-after-init
-```
-
----
-
-## Git / Branch Workflow
-
-The default working branch is `claude/awesome-bartik-2ea7dc`. Feature branches follow the pattern `feature/<description>`.
-
-The **`base`** branch is the main integration branch — `auto-deploy.sh` watches it and auto-restarts Docker on new commits. The GitHub Actions workflow (`.github/workflows/auto-merge.yml`) auto-merges non-claude branches into `claude/awesome-bartik-2ea7dc`.
-
-```bash
-# Daily sync
-git pull origin base
-
-# Push a feature branch
-git checkout -b feature/<name>
-git push -u origin feature/<name>
-```
-
----
-
-## simply_fleet Module Architecture
+### simply_fleet architecture
 
 **Location:** `addons/simply_fleet/`
 
-### Core Models (`models/`)
-
 | File | Model(s) | Purpose |
 |------|----------|---------|
-| `vehicle.py` | `simply.fleet.vehicle`, `VehicleType`, `VehicleGroup` | Central model — vehicle info, fuel type, dual_fuel toggle, helper/driver assignment, odometer |
-| `fuel_log.py` | `simply.fleet.fuel.log` | Fuel fill records; dual-fuel-aware (reads `is_dual_fuel_vehicle` from vehicle) |
-| `document.py` | `simply.fleet.document`, `DocumentName`, `IssuingAuthority`, `DocumentReminder` | Vehicle documents with expiry tracking and automated reminders |
-| `vehicle_service.py` | `simply.fleet.vehicle.service`, `VehicleServiceLine` | Service/maintenance records with task lines, parts/labour costs, photo attachments |
-| `service_task.py` | `simply.fleet.service.task` | Catalogue of service task types |
+| `vehicle.py` | `simply.fleet.vehicle`, `VehicleType`, `VehicleGroup` | Vehicle info, fuel type, dual_fuel toggle, helper/driver, odometer |
+| `fuel_log.py` | `simply.fleet.fuel.log` | Fuel fill records; dual-fuel aware |
+| `document.py` | `simply.fleet.document`, `DocumentName`, `IssuingAuthority`, `DocumentReminder` | Vehicle documents, expiry, reminders |
+| `vehicle_service.py` | `simply.fleet.vehicle.service`, `VehicleServiceLine` | Service records, task lines, parts/labour, photos |
+| `service_task.py` | `simply.fleet.service.task` | Service task catalogue |
 | `service_template.py` | `simply.fleet.service.template` | Template bundles of service tasks |
-| `service_station.py` | `simply.fleet.service.station` | Service station/garage master data |
-| `inspection.py` | `simply.fleet.vehicle.inspection`, inspection lines/schedule/template | Vehicle inspection workflow (draft → in_progress → completed/failed) |
-| `work_order.py` | Work order model | Inspection-based work orders with parts management |
-| `battery.py` / `tyre.py` | Battery and tyre tracking | Component lifecycle tracking |
-| `hr_extend.py` | Extends `hr.employee` | Adds `is_fleet_manager` flag |
-| `fleet_manager_assignment.py` | Fleet manager ↔ vehicle group assignment | |
-| `ir_attachment_compress.py` | Overrides `ir.attachment` | Auto-compresses image uploads |
-| `odometer_photo_viewer.py` | `simply.fleet.odometer.photo.viewer` | Stores odometer photos linked to fuel logs |
-| `task_photo_wizard.py` | `simply.fleet.task.photo.wizard` | Wizard to upload photos to service line tasks |
+| `service_station.py` | `simply.fleet.service.station` | Service station master data |
+| `inspection.py` | inspection models | Inspection workflow (draft → in_progress → completed/failed) |
+| `work_order.py` | Work order model | Inspection-based work orders with parts |
+| `battery.py` / `tyre.py` | Battery and tyre tracking | Component lifecycle |
+| `hr_extend.py` | Extends `hr.employee` | `is_fleet_manager` flag |
+| `fleet_manager_assignment.py` | Fleet manager ↔ vehicle group | |
+| `ir_attachment_compress.py` | Overrides `ir.attachment` | Compresses images >200 KB |
+| `odometer_photo_viewer.py` | `simply.fleet.odometer.photo.viewer` | Odometer photos linked to fuel logs |
+| `task_photo_wizard.py` | `simply.fleet.task.photo.wizard` | Photo upload for service line tasks |
 | `barcode_wizard.py` | Barcode scan wizard | |
 
-### Security Model
+**Security:** groups in `security/simply_fleet_security.xml` (User: read-only; Manager: full CRUD). Access rules in `security/ir.model.access.csv`. After adding a new model you MUST add an access row there and restart.
 
-Two groups defined in `security/simply_fleet_security.xml`:
-- **User** (`group_simply_fleet_user`): read-only on vehicles, read-only on fuel logs
-- **Manager** (`group_simply_fleet_manager`): full CRUD on vehicles, fuel logs, documents, etc.
+**Views:** `simply_fleet_views.xml`, `vehicle_mobile_views.xml`, `fuel_log_mobile_views.xml`, `simply_fleet_menus.xml`, `vehicle_service_views.xml`, `odometer_photo_viewer_views.xml`, `task_photo_wizard_views.xml`.
 
-Access rules are in `security/ir.model.access.csv`.
+**Static assets (`static/src/`):** `css/mobile_styles.css`, `css/service_styles.css`, `css/vehicle_kanban.css`, `css/inspection_kanban.css`, `js/vehicle_form_ui.js` (floating Discard button, vanilla JS, loaded in `web.assets_backend`), `js/barcode_handler.js`, `js/odometer_upload.js`, `js/mobile_view.js`.
 
-### Views (`views/`)
+**Key patterns:**
+- Dual fuel: `vehicle.dual_fuel` controls `fuel_type_secondary`. Fuel log shows a banner when the vehicle is dual-fuel.
+- Fleet manager check: `fuel_log.is_fleet_manager` is for view `invisible=` logic only. Never rely on it for security. Use record rules and groups.
+- Mobile views: Odoo 17 does not switch views by device. Separate mobile view records are registered in the manifest; `mobile_view.js` switches them.
+- `hooks.py` seeds document names and issuing authorities, and creates default transaction types.
 
-- `simply_fleet_views.xml` — main vehicle form/tree/kanban + fuel log form (includes dual-fuel alert banner)
-- `vehicle_mobile_views.xml` — mobile kanban for vehicles
-- `fuel_log_mobile_views.xml` — mobile kanban for fuel logs
-- `simply_fleet_menus.xml` — all menus and window actions (also contains inspection views)
-- `vehicle_service_views.xml` — service log form/tree
-- `odometer_photo_viewer_views.xml` / `task_photo_wizard_views.xml` — photo upload wizards
-
-### Static Assets (`static/src/`)
-
-| File | Purpose |
-|------|---------|
-| `css/mobile_styles.css` | Mobile kanban styles for Documents, Vehicles, Fuel Logs |
-| `css/service_styles.css` | Service module styles |
-| `css/vehicle_kanban.css` | Vehicle kanban card styles |
-| `css/inspection_kanban.css` | Inspection kanban card styles |
-| `js/vehicle_form_ui.js` | Injects a floating "Discard" proxy button in all form views (global) |
-| `js/barcode_handler.js` | Barcode scanning integration |
-| `js/odometer_upload.js` | Odometer photo upload JS |
-| `js/mobile_view.js` | Mobile view switching logic |
-
-`vehicle_form_ui.js` uses vanilla JS (no OWL) — it observes DOM mutations to inject a fixed-position Discard button. Loaded via `web.assets_backend`.
-
-### Key Design Patterns
-
-**Dual Fuel:** `vehicle.dual_fuel` (Boolean toggle) controls visibility of `fuel_type_secondary`. The fuel log model has `is_dual_fuel_vehicle` (computed from vehicle) and shows an info banner when the vehicle is dual-fuel, allowing per-fill fuel type selection.
-
-**Fleet Manager check:** `fuel_log.is_fleet_manager` is a computed invisible field used inside view `invisible=` expressions for readonly logic. Never rely on Python-side `is_fleet_manager` for security — use record rules and groups.
-
-**Mobile views:** Odoo 17 does not natively switch views by device. Mobile kanban views are separate view records registered in the manifest. View switching between mobile/desktop is handled by `mobile_view.js`.
-
-**Post-init hook:** `hooks.py` seeds `simply.fleet.document.name` and `simply.fleet.issuing.authority` from existing document data, and creates default transaction types.
-
-**Image compression:** `ir_attachment_compress.py` overrides `ir.attachment.create()` to compress images >200 KB automatically.
-
----
-
-## Other Active Addons
-
-- **`dark_mode_knk`** — Dark mode theme. Its `control_buttons.css` was customised to restyle Save/Discard buttons globally.
-- **`zk_iclock_attendance`** — ZKTeco biometric attendance integration.
-- **`fleet_booking`** — Vehicle booking/reservation module.
-- **`simply_fleet_dashboard`** / **`simply_fleet_performance_addon`** — Reporting/analytics addons for simply_fleet.
-
----
-
-## Applying Module Changes in Odoo
-
-After editing Python models or XML views:
-1. `docker compose restart web` — for view-only XML changes
-2. Use Odoo's **Settings → Activate Developer Mode → Update Apps** for model changes, or run:
-   ```bash
-   docker compose exec web odoo -c /etc/odoo/odoo.conf -u simply_fleet --stop-after-init
-   ```
-3. Clear browser cache if JS/CSS assets are not updating.
-
-After adding a new model, you **must** add an access rule row in `security/ir.model.access.csv` and restart.
+### Other active addons
+- `dark_mode_knk` (dark theme; `control_buttons.css` restyles Save/Discard)
+- `zk_iclock_attendance` (ZKTeco attendance)
+- `fleet_booking` (vehicle booking)
+- `simply_fleet_dashboard` / `simply_fleet_performance_addon` (reporting)
+- `transporters` (see the Transporters rules in section 5 and section 7)
