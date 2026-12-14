@@ -7,6 +7,7 @@ import logging
 import socket
 import time
 from datetime import timedelta
+from markupsafe import Markup
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -102,6 +103,11 @@ class JftechCamera(models.Model):
     online_status = fields.Selection([('unknown', 'Unknown'), ('online', 'Online'), ('offline', 'Offline')],
                                      string='Cloud status', default='unknown', readonly=True, copy=False)
     last_online = fields.Datetime(readonly=True, copy=False)
+    offline_alert = fields.Boolean(string='Alert when offline', default=True,
+                                   help='Tell the CCTV managers (Odoo inbox and email) when this camera has been offline for several '
+                                        'minutes, and again when it is back. Switch off for a camera that is often switched off on purpose.')
+    offline_alert_since = fields.Datetime(copy=False, readonly=True, help='When the outage that was alerted started (last time the camera was seen).')
+    offline_alerted_at = fields.Datetime(copy=False, readonly=True, help='When the last offline alert was sent.')
     wan_ip = fields.Char(string='Public IP', readonly=True, copy=False)
     cloud_missing = fields.Boolean(string='Not in JFTECH account', readonly=True, copy=False, tracking=True,
                                    help='The camera is no longer in your JFTECH developer account (removed, or taken by another account).')
@@ -220,11 +226,12 @@ class JftechCamera(models.Model):
         cam.write(vals)
         return res['ip']
 
-    def _default_fps(self):
-        """Frame rate to assume if the recorder cannot measure it: our OpenIPC cameras always send 30; stock Cofe cameras 12.
+    def _default_fps(self, stream=None):
+        """Frame rate to assume if the recorder cannot measure it: it must match what the camera is set to send. Our
+        OpenIPC cameras are set to 15 fps on both the main and the small live stream; stock Cofe cameras send 12.
         A wrong guess makes video play too slow or too fast next to the audio, so the right guess matters."""
         self.ensure_one()
-        return 30.0 if self.camera_family == 'openipc' else 12.0
+        return 15.0 if self.camera_family == 'openipc' else 12.0
 
     def action_change_wifi(self):
         self.ensure_one()
@@ -465,6 +472,50 @@ class JftechCamera(models.Model):
         for user in group.users:
             self.env['bus.bus']._sendone(user.partner_id, 'simple_notification',
                                          {'title': 'CCTV', 'message': message, 'type': kind, 'sticky': False})
+
+    # -- Offline alerts ------------------------------------------------------------------
+    def _alert_partners(self):
+        group = self.env.ref('jftech_cctv.group_jftech_cctv_manager')
+        return group.sudo().users.filtered(lambda u: u.active and not u.share).mapped('partner_id')
+
+    def _send_alert(self, subject, body):
+        """A message in the camera's history that also reaches every CCTV manager's Odoo inbox (and email, where the
+        user's notification setting says so)."""
+        self.ensure_one()
+        self.message_post(subject=subject, body=body, partner_ids=self._alert_partners().ids,
+                          message_type='comment', subtype_xmlid='mail.mt_comment')
+
+    @api.model
+    def cron_offline_alerts(self):
+        """Every couple of minutes: a camera that has been offline for jftech_cctv.offline_alert_minutes (default 5) gets an
+        alert, repeated every jftech_cctv.offline_alert_repeat_minutes (default 60) while it stays offline, and a
+        "back online" message with the length of the outage when it returns."""
+        icp = self.env['ir.config_parameter'].sudo()
+        try:
+            wait = int(icp.get_param('jftech_cctv.offline_alert_minutes') or 5)
+            repeat = int(icp.get_param('jftech_cctv.offline_alert_repeat_minutes') or 60)
+        except ValueError:
+            wait, repeat = 5, 60
+        now = fields.Datetime.now()
+        cams = self.sudo().search([('connection', '=', 'local'), ('enroll_state', '=', 'approved'), ('offline_alert', '=', True)])
+        for cam in cams:
+            if cam.online_status == 'offline' and cam.last_online:
+                down = now - cam.last_online
+                if down >= timedelta(minutes=wait) and (not cam.offline_alerted_at or now - cam.offline_alerted_at >= timedelta(minutes=repeat)):
+                    mins = int(down.total_seconds() // 60)
+                    cam._send_alert(_('%s is offline') % cam.name, Markup(_(
+                        '<p><b>%(name)s</b> has been offline for %(mins)s minutes (last seen %(seen)s UTC).</p>'
+                        '<p>Check that the camera has power and that its WiFi or hotspot is working. '
+                        'It records and shows live video again by itself as soon as it is back.</p>')) % {
+                        'name': cam.name, 'mins': mins, 'seen': fields.Datetime.to_string(cam.last_online)})
+                    cam.write({'offline_alerted_at': now, 'offline_alert_since': cam.offline_alert_since or cam.last_online})
+            elif cam.online_status == 'online' and cam.offline_alerted_at:
+                since = cam.offline_alert_since or cam.offline_alerted_at
+                mins = int((now - since).total_seconds() // 60)
+                cam._send_alert(_('%s is back online') % cam.name, Markup(_(
+                    '<p><b>%(name)s</b> is back online after about %(mins)s minutes.</p>')) % {'name': cam.name, 'mins': mins})
+                cam.write({'offline_alerted_at': False, 'offline_alert_since': False})
+        return True
 
     # -- Standard video settings -------------------------------------------------
     def apply_video_settings(self):

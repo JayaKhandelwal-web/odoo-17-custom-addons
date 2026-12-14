@@ -66,6 +66,7 @@
                             <field name="stream"/>
                             <field name="protocol"/>
                             <field name="record_enabled"/>
+                            <field name="offline_alert" invisible="connection != 'local'"/>
                         </group>
                         <group string="Device Login" groups="jftech_cctv.group_jftech_cctv_manager">
                             <field name="device_username"/>
