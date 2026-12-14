@@ -8075,7 +8075,8 @@ QR-AAA-112,Bob Jones,3C</div>
                                 </t></t>
                                 <t t-elif="state.settingsSection === 'View Users'">
                                     <t t-if="state.userDraft">
-                                        <h2 class="tp_set_title tp_set_user_title"><t t-if="state.userDraft.id">Edit User</t><t t-else="">Add a new User</t></h2>
+                                        <div t-if="state.userErrors.length" class="tp_set_uerr_list"><t t-foreach="state.userErrors" t-as="err" t-key="err_index"><div class="tp_set_uerr"><span><t t-esc="err"/></span><button type="button" class="tp_set_uerr_x" t-on-click="() => this.dismissUserError(err_index)">&#215;</button></div></t></div>
+                                        <h2 class="tp_set_title tp_set_user_title"><svg class="tp_set_users_icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#f0962d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg><t t-if="state.userDraft.id">Edit User</t><t t-else="">Add a new User</t></h2>
                                         <section class="tp_set_card tp_set_user_form">
                                             <label class="tp_set_label">First name</label>
                                             <input type="text" class="tp_set_input" t-att-value="state.userDraft.first" t-on-input="(ev) => this.setUserDraft('first', ev.target.value)"/>
@@ -8109,6 +8110,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                         </div>
                                         <p t-if="state.settingsSectionError" class="tp_set_msg"><t t-esc="state.settingsSectionError"/></p>
                                         <section class="tp_set_card tp_set_users_card">
+                                            <div class="tp_set_dt_wrap">
                                             <div class="tp_set_dt_top">
                                                 <label class="tp_set_dt_show">Show
                                                     <select class="tp_set_dt_select" t-on-change="(ev) => this.setUsersPageSize(ev.target.value)">
@@ -8144,6 +8146,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                             <td>
                                                                 <span t-if="u.isAdmin" class="tp_set_lbl tp_set_lbl_success">Grant Access: Full access</span>
                                                                 <span t-else="" class="tp_set_lbl tp_set_lbl_success">Grant Access: <t t-esc="u.groupCount"/> groups</span>
+                                                                <span class="tp_set_lbl tp_set_lbl_danger">Deny Access: <t t-esc="u.isAdmin ? 0 : Math.max(0, state.userGroups.length - u.groupCount)"/></span>
                                                             </td>
                                                             <td class="tp_set_muted"><t t-esc="formatLastLogin(u.login_date)"/></td>
                                                             <td class="tp_set_dt_actions">
@@ -8154,6 +8157,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                         </tr>
                                                     </t>
                                                 </tbody>
+                                            <tfoot><tr><th>Name</th><th>Email</th><th>Group</th><th>Permissions</th><th>Last Login</th><th></th></tr></tfoot>
                                             </table>
                                             <div class="tp_set_dt_foot">
                                                 <span><t t-esc="usersInfo"/></span>
@@ -8162,6 +8166,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                     <t t-foreach="usersPageNumbers" t-as="pn" t-key="pn"><button type="button" t-attf-class="tp_set_dt_btn {{ pn === state.usersPage ? 'tp_set_dt_on' : '' }}" t-on-click="() => this.setUsersPage(pn)"><t t-esc="pn + 1"/></button></t>
                                                     <button type="button" class="tp_set_dt_btn" t-att-disabled="state.usersPage >= usersPageCount - 1" t-on-click="() => this.setUsersPage(state.usersPage + 1)">Next</button>
                                                 </span>
+                                            </div>
                                             </div>
                                         </section>
                                     </t>

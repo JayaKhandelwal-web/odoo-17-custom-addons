@@ -7301,3 +7301,82 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_set_main .tp_ab_actions { text-align:right; white-space:nowrap; }
 .tp_set_main .tp_ab_edit { background:#fefefc; border:1px solid #d1d5db; border-radius:6px; font-size:12px; color:#374151; padding:3px 8px; margin-right:10px; }
 .tp_set_main .tp_ab_del { background:transparent; border:0; color:#2563eb; font-size:14px; padding:0; }
+
+/* View Users: match live /user page (measured at 1366px) */
+.tp_set_main .tp_set_users_head { padding: 0 16px; margin: 0 0 12px; height: 34px; }
+.tp_set_main .tp_set_users_head .tp_set_add_user { height: 34px; padding: 6px 12px; font-size: 14px; font-weight: 500; border-radius: 8px; white-space: nowrap; }
+.tp_set_main .tp_set_users_card { width: 1063px; max-width: 1063px; box-sizing: border-box; padding: 18px; border: 1px solid #d1d5db; border-radius: 10px; background: #fefefc; overflow: visible; margin: 0; }
+.tp_set_main .tp_set_dt_wrap { border: 1px solid #d1d5db; border-radius: 10px; overflow: hidden; background: #fefefc; }
+.tp_set_main .tp_set_users_card .tp_set_dt_top { background: #fafaf7; height: 65px; box-sizing: border-box; padding: 0 20px; margin: 0; align-items: center; font-size: 12px; color: #6b7280; }
+.tp_set_main .tp_set_users_card .tp_set_dt_select { width: 80px; height: 32px; border-radius: 8px; border: 1px solid #d1d5db; background: #fefefc; font-size: 12px; color: #495057; padding: 0 6px; }
+.tp_set_main .tp_set_users_card .tp_set_dt_input { width: 220px; height: 32px; border-radius: 8px; border: 1px solid #d1d5db; background: #fefefc; font-size: 12px; color: #111827; padding: 0 10px; }
+.tp_set_main .tp_set_users_table { table-layout: fixed; width: 100%; border-collapse: collapse; }
+.tp_set_main .tp_set_users_table th { height: 41px; padding: 0 18px; background: #fafaf7; font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: .44px; vertical-align: middle; border-bottom: 0; }
+.tp_set_main .tp_set_users_table td { padding: 12px 18px; vertical-align: middle; font-size: 13px; color: #374151; border-top: 1px solid #e5e7eb; }
+.tp_set_main .tp_set_users_table th:nth-child(1), .tp_set_main .tp_set_users_table td:nth-child(1) { width: 106px; }
+.tp_set_main .tp_set_users_table th:nth-child(2), .tp_set_main .tp_set_users_table td:nth-child(2) { width: 297px; }
+.tp_set_main .tp_set_users_table th:nth-child(3), .tp_set_main .tp_set_users_table td:nth-child(3) { width: 173px; }
+.tp_set_main .tp_set_users_table th:nth-child(4), .tp_set_main .tp_set_users_table td:nth-child(4) { width: 218px; }
+.tp_set_main .tp_set_users_table th:nth-child(5), .tp_set_main .tp_set_users_table td:nth-child(5) { width: 137px; }
+.tp_set_main .tp_set_users_table th:nth-child(6), .tp_set_main .tp_set_users_table td:nth-child(6) { width: 92px; }
+.tp_set_main .tp_set_users_table .tp_set_user_link { color: #d97f1a; font-size: 13px; font-weight: 400; text-decoration: none; }
+.tp_set_main .tp_set_users_table .tp_set_dt_actions { width: 92px; padding: 12px 0 12px 23px; text-align: left; }
+.tp_set_main .tp_set_users_table .tp_set_dt_actions .tp_set_icon_btn { margin: 0; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 0; }
+.tp_set_main .tp_set_lbl_danger { background: #d9534f; }
+.tp_set_main .tp_set_users_card .tp_set_dt_foot { background: #fafaf7; height: 65px; box-sizing: border-box; padding: 0 20px 0 1px; margin: 0; border-top: 0; align-items: center; font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: .44px; }
+.tp_set_main .tp_set_users_card .tp_set_dt_pages { gap: 8px; }
+.tp_set_main .tp_set_users_card .tp_set_dt_btn { height: 32px; min-width: 32px; padding: 0 10px; margin: 0; font-size: 12px; font-weight: 500; color: #666; background: #fafaf7; border: 1px solid #d1d5db; border-radius: 8px; }
+.tp_set_main .tp_set_users_card .tp_set_dt_btn:first-child { width: 72px; }
+.tp_set_main .tp_set_users_card .tp_set_dt_btn:last-child { width: 49px; }
+.tp_set_main .tp_set_users_card .tp_set_dt_btn.tp_set_dt_on { background: #f0962d; border-color: #f0962d; color: #333; }
+
+/* View Users: second pass to match live pixel positions */
+.tp_set_main .tp_set_users_head { margin: -9px 0 18px; }
+.tp_set_main .tp_set_users_head .tp_set_add_user { padding: 6px 16px; margin-top: -4px; }
+.tp_set_main .tp_set_users_card .tp_set_dt_btn:not(:first-child):not(:last-child) { width: 32px; min-width: 32px; padding: 0; }
+.tp_set_main .tp_set_users_table td { border-top: 0; }
+
+/* View Users: header row same width as the card so the button aligns right */
+.tp_set_main .tp_set_users_head { width: 1063px; box-sizing: border-box; }
+
+/* View Users: grid lines and bottom header row, as on live */
+.tp_set_main .tp_set_users_table th { border-bottom: 1px solid #e5e7eb; }
+.tp_set_main .tp_set_users_table td { border-bottom: 1px solid #e5e7eb; }
+.tp_set_main .tp_set_users_table tfoot th { background: #fafaf7; font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: .44px; height: 40px; padding: 0 18px; border-top: 1px solid #e5e7eb; border-bottom: 0; text-align: left; }
+.tp_set_main .tp_set_users_table tfoot th + th { border-left: 1px solid #e5e7eb; }
+
+/* Add new User form: match live (card 332px, grey footer strip, orange Save, blue Cancel) */
+.tp_set_main .tp_set_user_form { max-width: 332px; width: 332px; box-sizing: border-box; padding: 16px 0 0; overflow: hidden; }
+.tp_set_main .tp_set_user_form > .tp_set_label,
+.tp_set_main .tp_set_user_form > .tp_set_input,
+.tp_set_main .tp_set_user_form > select.tp_set_input,
+.tp_set_main .tp_set_user_form > p { margin-left: 16px; margin-right: 16px; }
+.tp_set_main .tp_set_user_form > .tp_set_label { display: block; font-size: 14px; font-weight: 700; color: #374151; margin-top: 17px; margin-bottom: 5px; }
+.tp_set_main .tp_set_user_form > .tp_set_label:first-of-type { margin-top: 0; }
+.tp_set_main .tp_set_user_form > .tp_set_input { width: calc(100% - 32px); height: 34px; box-sizing: border-box; font-size: 14px; border: 1px solid #d1d5db; border-radius: 8px; padding: 6px 12px; }
+.tp_set_main .tp_set_user_form > .tp_set_msg { margin-top: 12px; }
+.tp_set_main .tp_set_user_form > .tp_set_actions { display: flex; align-items: center; gap: 27px; margin: 24px 0 0; padding: 14px 16px; background: #f5f5f4; border-top: 1px solid #e5e7eb; }
+.tp_set_main .tp_set_user_form > .tp_set_actions .tp_set_save { height: 34px; min-width: 59px; padding: 6px 14px; font-size: 14px; font-weight: 500; border-radius: 8px; }
+.tp_set_main .tp_set_user_form > .tp_set_actions .tp_set_link_btn { font-size: 14px; color: #2563eb; padding: 0; background: transparent; border: 0; }
+
+/* Add new User: red validation banners, one per failed check (as on live) */
+.tp_set_main .tp_set_uerr_list { display: flex; flex-direction: column; gap: 10px; margin: 0 0 16px; max-width: 1063px; }
+.tp_set_main .tp_set_uerr { display: flex; align-items: center; justify-content: space-between; background: #fee2e2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 16px; color: #991b1b; font-size: 13px; font-weight: 600; }
+.tp_set_main .tp_set_uerr_x { background: transparent; border: 0; color: #dc2626; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 0 0 12px; }
+
+/* View Users: lines above and below the header row; bottom header row as a full grid */
+.tp_set_main .tp_set_users_table thead th { border-top: 1px solid #d1d5db; border-bottom: 1px solid #d1d5db; }
+.tp_set_main .tp_set_users_table tfoot th { border-top: 1px solid #d1d5db; border-bottom: 1px solid #d1d5db; border-left: 1px solid #d1d5db; border-right: 0; }
+.tp_set_main .tp_set_users_table tfoot th:last-child { border-right: 1px solid #d1d5db; }
+.tp_set_main .tp_set_users_table tfoot th + th { border-left: 1px solid #d1d5db; }
+
+/* Add new User footer: Save and Cancel on one centred row, strip about 55px tall (as live) */
+.tp_set_main .tp_set_user_form > .tp_set_actions { align-items: center; padding: 10px 16px; height: 55px; box-sizing: border-box; }
+.tp_set_main .tp_set_user_form > .tp_set_actions .tp_set_save { display: inline-flex; align-items: center; justify-content: center; }
+.tp_set_main .tp_set_user_form > .tp_set_actions .tp_set_link_btn { display: inline-flex; align-items: center; height: 34px; }
+
+/* View Users: a little more space above the List of Users row (card position unchanged) */
+.tp_set_main .tp_set_users_head { margin: -3px 0 15px; }
+
+/* View Users: keep the card at its live position (114px) while the header row sits 6px lower */
+.tp_set_main .tp_set_users_head { margin: -3px 0 12px; }

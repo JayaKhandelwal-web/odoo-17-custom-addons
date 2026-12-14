@@ -433,6 +433,7 @@ export class TransportersShell extends Component {
             abDraft: null,
             settingsUsers: [],
             settingsUsersQuery: '',
+            userErrors: [],
             userGroups: [],
             internalGroupId: 0,
             usersPage: 0,
@@ -589,6 +590,21 @@ export class TransportersShell extends Component {
         });
 
         onWillStart(async () => {
+            const nav = this.readNav();
+            if (nav && nav.page && nav.page !== 'dashboard') {
+                // Refresh: reopen the page that was open instead of the dashboard.
+                if (nav.page === 'settings' && nav.section) {
+                    this.state.settingsSection = nav.section;
+                    this.state.settingsActiveKey = nav.key || this.state.settingsActiveKey;
+                    if (nav.group) this.state.settingsOpenGroups = { ...this.state.settingsOpenGroups, [nav.group]: true };
+                }
+                await this.fetchDashboard();
+                await this.fetchDashboardTable();
+                this.state.activePage = 'dashboard';
+                await this.setPage(nav.page);
+                this.state.isLoading = false;
+                return;
+            }
             await this.fetchDashboard();
             await this.fetchDashboardTable();
             this.state.isLoading = false;
@@ -745,6 +761,7 @@ export class TransportersShell extends Component {
         this.state.custHover = null;
         this.state.custWeekHover = null;
         this.state.activePage = key;
+        this.saveNav();
         if (key === 'settings') {
             await this.loadCompanySettings();
             return;
@@ -912,6 +929,7 @@ export class TransportersShell extends Component {
     openNewUser() {
         this.state.userDraft = { id: null, first: '', last: '', email: '', password: '', password2: '', group: 0 };
         this.state.userMsg = '';
+        this.state.userErrors = [];
     }
 
     editUser(u) {
@@ -936,23 +954,36 @@ export class TransportersShell extends Component {
     closeUserDraft() {
         this.state.userDraft = null;
         this.state.userMsg = '';
+        this.state.userErrors = [];
+    }
+
+    dismissUserError(index) {
+        this.state.userErrors = this.state.userErrors.filter((_, i) => i !== index);
     }
 
     async saveUserDraft() {
         const d = this.state.userDraft;
         const email = (d.email || '').trim();
+        const errors = [];
         if (!email) {
-            this.state.userMsg = 'Email address is required.';
-            return;
+            errors.push('The email field is required.');
+        } else if ((this.state.settingsUsers || []).some((u) => u.id !== d.id && (u.login || '').toLowerCase() === email.toLowerCase())) {
+            errors.push('The email has already been taken.');
         }
         if (!d.id && !d.password) {
-            this.state.userMsg = 'Password is required.';
-            return;
+            errors.push('The password field is required.');
+        } else if (d.password && d.password.length < 12) {
+            errors.push('The password must be at least 12 characters.');
         }
         if (d.password && d.password !== d.password2) {
-            this.state.userMsg = 'Passwords do not match.';
+            errors.push('The password confirmation does not match.');
+        }
+        if (errors.length) {
+            this.state.userErrors = errors;
+            this.state.userMsg = '';
             return;
         }
+        this.state.userErrors = [];
         const name = `${d.first} ${d.last}`.trim() || email;
         const groupOps = this.state.userGroups.map((g) => (g.id === Number(d.group) ? [4, g.id] : [3, g.id]));
         if (this.state.internalGroupId) groupOps.push([4, this.state.internalGroupId]);
@@ -969,7 +1000,12 @@ export class TransportersShell extends Component {
             this.state.userMsg = '';
             await this.loadSettingsLists();
         } catch (err) {
-            this.state.userMsg = 'Could not save the user: ' + (err.message || err.data?.message || 'unknown error');
+            const detail = err.data?.message || err.message || '';
+            if (/already exists|unique|taken/i.test(detail)) {
+                this.state.userErrors = ['The email has already been taken.'];
+            } else {
+                this.state.userMsg = 'Could not save the user: ' + (detail || 'unknown error');
+            }
         }
     }
 
@@ -1236,6 +1272,28 @@ export class TransportersShell extends Component {
         this.state.settingsEditId = null;
         this.state.settingsSectionError = '';
         this.state.stageDraft = null;
+        this.saveNav();
+    }
+
+    // Remember the open page and settings section for this browser tab, so a refresh reopens it.
+    saveNav() {
+        try {
+            const key = this.state.settingsActiveKey || '';
+            sessionStorage.setItem('tp_shell_nav', JSON.stringify({
+                page: this.state.activePage,
+                section: this.state.settingsSection,
+                key,
+                group: key.split('>')[0] || '',
+            }));
+        } catch (e) { /* storage unavailable: nothing to remember */ }
+    }
+
+    readNav() {
+        try {
+            return JSON.parse(sessionStorage.getItem('tp_shell_nav') || 'null');
+        } catch (e) {
+            return null;
+        }
     }
 
     dragSettingsStart(model, id, ev) {
