@@ -8076,8 +8076,8 @@ QR-AAA-112,Bob Jones,3C</div>
                                 <t t-elif="state.settingsSection === 'View Users'">
                                     <t t-if="state.userDraft">
                                         <div t-if="state.userErrors.length" class="tp_set_uerr_list"><t t-foreach="state.userErrors" t-as="err" t-key="err_index"><div class="tp_set_uerr"><span><t t-esc="err"/></span><button type="button" class="tp_set_uerr_x" t-on-click="() => this.dismissUserError(err_index)">&#215;</button></div></t></div>
-                                        <h2 class="tp_set_title tp_set_user_title"><svg class="tp_set_users_icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#f0962d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg><t t-if="state.userDraft.id">Edit User</t><t t-else="">Add a new User</t></h2>
-                                        <section class="tp_set_card tp_set_user_form">
+                                        <h2 t-if="!state.userDraft.id" class="tp_set_title tp_set_user_title"><svg class="tp_set_users_icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#f0962d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg><t t-if="state.userDraft.id">Edit User</t><t t-else="">Add a new User</t></h2>
+                                        <section t-if="!state.userDraft.id" class="tp_set_card tp_set_user_form">
                                             <label class="tp_set_label">First name</label>
                                             <input type="text" class="tp_set_input" t-att-value="state.userDraft.first" t-on-input="(ev) => this.setUserDraft('first', ev.target.value)"/>
                                             <label class="tp_set_label">Last name</label>
@@ -8099,6 +8099,85 @@ QR-AAA-112,Bob Jones,3C</div>
                                                 <button type="button" class="tp_set_link_btn" t-on-click="() => this.closeUserDraft()">Cancel</button>
                                             </div>
                                         </section>
+                                        <div t-if="state.userDraft.id" class="tp_eu">
+                                            <div class="tp_eu_head">
+                                                <div>
+                                                    <h2 class="tp_eu_name"><t t-esc="((state.userDraft.first || '') + ' ' + (state.userDraft.last || '')).trim()"/></h2>
+                                                    <p class="tp_eu_sub">Edit user profile, notifications, and daily email digest</p>
+                                                </div>
+                                                <div class="tp_eu_btns">
+                                                    <button type="button" class="tp_eu_cancel" t-on-click="() => this.closeUserDraft()">Cancel</button>
+                                                    <button type="button" class="tp_eu_save" t-on-click="() => this.saveUserDraft()">Save changes</button>
+                                                </div>
+                                            </div>
+                                            <p t-if="state.userMsg" class="tp_set_msg"><t t-esc="state.userMsg"/></p>
+                                            <div class="tp_eu_grid">
+                                                <section class="tp_eu_panel tp_eu_profile">
+                                                    <div class="tp_eu_h" style="top:20px">Profile</div>
+                                                    <label class="tp_eu_l" style="top:62px">First name</label>
+                                                    <input type="text" class="tp_eu_in" style="top:88px;width:267px" t-att-value="state.userDraft.first" t-on-input="(ev) => this.setUserDraft('first', ev.target.value)"/>
+                                                    <label class="tp_eu_l" style="top:137px">Last name</label>
+                                                    <input type="text" class="tp_eu_in" style="top:163px;width:267px" t-att-value="state.userDraft.last" t-on-input="(ev) => this.setUserDraft('last', ev.target.value)"/>
+                                                    <label class="tp_eu_l" style="top:212px">Email address</label>
+                                                    <span class="tp_eu_mailicon" style="top:238px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
+                                                    <input type="email" class="tp_eu_in tp_eu_mail" style="top:238px" t-att-value="state.userDraft.email" t-on-input="(ev) => this.setUserDraft('email', ev.target.value)"/>
+                                                    <button type="button" class="tp_eu_chpwd" style="top:238px" t-on-click="() => this.setUserDraft('showPwd', !state.userDraft.showPwd)">Change password</button>
+                                                    <div t-if="state.userDraft.showPwd" class="tp_eu_pw">
+                                                        <label class="tp_eu_l2">New password</label>
+                                                        <input type="password" class="tp_eu_in tp_eu_in2" t-att-value="state.userDraft.password" t-on-input="(ev) => this.setUserDraft('password', ev.target.value)"/>
+                                                        <label class="tp_eu_l2">Retype new password</label>
+                                                        <input type="password" class="tp_eu_in tp_eu_in2" t-att-value="state.userDraft.password2" t-on-input="(ev) => this.setUserDraft('password2', ev.target.value)"/>
+                                                    </div>
+                                                    <label class="tp_eu_cb" style="top:287px"><input type="checkbox" t-att-checked="state.userDraft.salesperson" t-on-change="(ev) => this.setUserDraft('salesperson', ev.target.checked)"/> Salesperson</label>
+                                                    <div class="tp_eu_hp">Phone Number</div>
+                                                    <div class="tp_eu_phone">
+                                                        <t t-foreach="this.userPhoneRows" t-as="row" t-key="row.k">
+                                                            <label class="tp_eu_rad"><input type="radio" name="tp_eu_phone" t-att-value="row.k" t-att-checked="state.userDraft.phone === row.k" t-on-change="() => this.setUserDraft('phone', row.k)"/><span><t t-esc="row.label"/></span></label>
+                                                        </t>
+                                                    </div>
+                                                    <label class="tp_eu_l" style="top:327px">Email Signature</label>
+                                                    <div class="tp_eu_ed">
+                                                        <div class="tp_eu_tb"><span>P</span><span>H1</span><span>H2</span><span>H3</span></div>
+                                                        <textarea class="tp_eu_ta" placeholder="Type / for variables · Ctrl+Enter to send" t-att-value="state.userDraft.signature" t-on-input="(ev) => this.setUserDraft('signature', ev.target.value)"></textarea>
+                                                        <div class="tp_eu_edf"><t t-esc="this.userSignatureWords"/> words</div>
+                                                    </div>
+                                                </section>
+                                                <section class="tp_eu_panel tp_eu_notif">
+                                                    <div class="tp_eu_h" style="top:20px">Notifications</div>
+                                                    <div class="tp_eu_nlist">
+                                                        <t t-foreach="this.userNotifRows" t-as="row" t-key="row.k">
+                                                            <div class="tp_eu_nrow" t-att-class="row.k.indexOf('quote_received_from_supplier') === 0 ? 'tp_eu_nrow tp_eu_nrow2' : 'tp_eu_nrow'">
+                                                                <div class="tp_eu_nlabel"><t t-esc="row.label"/></div>
+                                                                <div class="tp_eu_radios">
+                                                                    <label class="tp_eu_rad tp_eu_r_all"><input type="radio" t-att-name="'tp_eu_n_' + row.k" value="all" t-att-checked="state.userDraft.notif[row.k] === 'all'" t-on-change="() => this.setUserPref('notif', row.k, 'all')"/><span>All</span></label>
+                                                                    <label class="tp_eu_rad tp_eu_r_mine"><input type="radio" t-att-name="'tp_eu_n_' + row.k" value="mine" t-att-checked="state.userDraft.notif[row.k] === 'mine'" t-on-change="() => this.setUserPref('notif', row.k, 'mine')"/><span>My Quote</span></label>
+                                                                    <label class="tp_eu_rad tp_eu_r_off"><input type="radio" t-att-name="'tp_eu_n_' + row.k" value="off" t-att-checked="state.userDraft.notif[row.k] === 'off'" t-on-change="() => this.setUserPref('notif', row.k, 'off')"/><span>Off</span></label>
+                                                                </div>
+                                                            </div>
+                                                        </t>
+                                                    </div>
+                                                </section>
+                                                <section class="tp_eu_panel tp_eu_daily">
+                                                    <div class="tp_eu_h" style="top:20px">Daily email</div>
+                                                    <div class="tp_eu_timew">
+                                                        <input type="time" class="tp_eu_time" t-att-value="state.userDraft.daily.time" t-on-change="(ev) => this.setUserPref('daily', 'time', ev.target.value)"/>
+                                                        <span class="tp_eu_timeic"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                                                    </div>
+                                                    <label class="tp_eu_l" style="top:76px">Days</label>
+                                                    <div class="tp_eu_days">
+                                                        <t t-foreach="this.userDayRows" t-as="row" t-key="row.k">
+                                                            <label class="tp_eu_cb2"><input type="checkbox" t-att-checked="state.userDraft.daily.days.includes(row.k)" t-on-change="() => this.toggleUserDay(row.k)"/> <span><t t-esc="row.label"/></span></label>
+                                                        </t>
+                                                    </div>
+                                                    <label class="tp_eu_l" style="top:250px">Choose things to see</label>
+                                                    <div class="tp_eu_items">
+                                                        <t t-foreach="this.userDailyRows" t-as="row" t-key="row.k">
+                                                            <label class="tp_eu_cb2 tp_eu_item"><input type="checkbox" t-att-checked="state.userDraft.daily.items[row.k]" t-on-change="() => this.toggleDailyItem(row.k)"/> <span><t t-esc="row.label"/></span></label>
+                                                        </t>
+                                                    </div>
+                                                </section>
+                                            </div>
+                                        </div>
                                     </t>
                                     <t t-else="">
                                         <div class="tp_set_head_row tp_set_users_head">

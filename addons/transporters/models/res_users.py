@@ -1,6 +1,6 @@
 import logging
 
-from odoo import api, models, SUPERUSER_ID
+from odoo import api, fields, models, SUPERUSER_ID
 from odoo.exceptions import AccessDenied
 from odoo.http import request
 
@@ -9,6 +9,9 @@ _logger = logging.getLogger(__name__)
 
 class ResUsers(models.Model):
     _inherit = 'res.users'
+
+    # JSON blob for the Edit user page extras (signature, phone link, notifications, daily email, salesperson).
+    transporters_prefs = fields.Text(string='Transporters Preferences')
 
     @classmethod
     def _login(cls, db, login, password, user_agent_env):

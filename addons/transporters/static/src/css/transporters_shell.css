@@ -7380,3 +7380,55 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 
 /* View Users: keep the card at its live position (114px) while the header row sits 6px lower */
 .tp_set_main .tp_set_users_head { margin: -3px 0 12px; }
+
+/* Edit user page: matches the live /user/<id>/edit layout (Profile, Notifications, Daily email panels) */
+.tp_set_main .tp_eu { width: 1063px; padding-top: 17px; box-sizing: border-box; }
+.tp_set_main .tp_eu_head { display: flex; justify-content: space-between; align-items: flex-start; height: 34px; }
+.tp_set_main .tp_eu_name { margin: 0; font-size: 22px; font-weight: 700; line-height: 26px; color: #111827; }
+.tp_set_main .tp_eu_sub { margin: 5px 0 0; font-size: 13px; line-height: 20px; color: #6b7280; }
+.tp_set_main .tp_eu_btns { display: flex; gap: 8px; }
+.tp_set_main .tp_eu_cancel, .tp_set_main .tp_eu_save { height: 34px; border-radius: 8px; font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; box-sizing: border-box; }
+.tp_set_main .tp_eu_cancel { width: 72px; background: #fefefc; border: 1px solid #d1d5db; color: #374151; }
+.tp_set_main .tp_eu_save { width: 120px; background: #f0962d; border: 1px solid #f0962d; color: #fff; }
+.tp_set_main .tp_eu_grid { display: grid; grid-template-columns: 517px 243px 243px; column-gap: 30px; align-items: start; margin-top: 36px; }
+.tp_set_main .tp_eu_panel { position: relative; box-sizing: border-box; background: #fefefc; border: 1px solid #d1d5db; border-radius: 10px; }
+.tp_set_main .tp_eu_profile { height: 759px; }
+.tp_set_main .tp_eu_notif { height: 699px; }
+.tp_set_main .tp_eu_daily { height: 643px; }
+.tp_set_main .tp_eu_h { position: absolute; left: 18px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; line-height: 20px; }
+.tp_set_main .tp_eu_l { position: absolute; left: 18px; font-size: 14px; font-weight: 700; color: #374151; line-height: 21px; margin: 0; }
+.tp_set_main .tp_eu_in { position: absolute; left: 18px; height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #fefefc; color: #111827; font-size: 14px; font-family: inherit; }
+.tp_set_main .tp_eu_in:focus { outline: none; border-color: #f0962d; }
+.tp_set_main .tp_eu_mail { left: 56px; width: 130px; border-radius: 0 8px 8px 0; }
+.tp_set_main .tp_eu_mailicon { position: absolute; left: 18px; width: 38px; height: 34px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #d1d5db; border-right: 0; border-radius: 8px 0 0 8px; background: #fefefc; }
+.tp_set_main .tp_eu_chpwd { position: absolute; left: 201px; width: 114px; height: 26px; border: 1px solid #f0962d; border-radius: 8px; background: #f0962d; color: #fff; font-size: 12px; font-weight: 500; font-family: inherit; cursor: pointer; padding: 0; }
+.tp_set_main .tp_eu_pw { position: absolute; left: 298px; top: 236px; width: 199px; }
+.tp_set_main .tp_eu_pw .tp_eu_l2 { display: block; font-size: 13px; font-weight: 700; color: #374151; line-height: 18px; margin: 0; }
+.tp_set_main .tp_eu_in2 { position: static; width: 199px; height: 30px; margin: 2px 0 8px; display: block; }
+.tp_set_main .tp_eu_cb { position: absolute; left: 18px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: #374151; line-height: 21px; }
+.tp_set_main .tp_eu_cb input, .tp_set_main .tp_eu_cb2 input, .tp_set_main .tp_eu_rad input { margin: 0; width: 16px; height: 16px; accent-color: #f0962d; }
+.tp_set_main .tp_eu_hp { position: absolute; left: 298px; top: 63px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; line-height: 20px; }
+.tp_set_main .tp_eu_phone { position: absolute; left: 298px; top: 113px; display: flex; flex-direction: column; gap: 10px; }
+.tp_set_main .tp_eu_rad { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: #374151; cursor: pointer; margin-left: 32px; }
+.tp_set_main .tp_eu_phone .tp_eu_rad { margin-left: 32px; }
+.tp_set_main .tp_eu_ed { position: absolute; left: 18px; top: 353px; width: 479px; height: 387px; box-sizing: border-box; border: 1px solid #d1d5db; border-radius: 10px; background: #fefefc; overflow: hidden; display: flex; flex-direction: column; }
+.tp_set_main .tp_eu_tb { height: 96px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; box-sizing: border-box; font-size: 13px; font-weight: 600; color: #374151; }
+.tp_set_main .tp_eu_ta { flex: 1; border: 0; outline: none; resize: none; padding: 14px; font-size: 14px; font-family: inherit; color: #111827; background: transparent; box-sizing: border-box; }
+.tp_set_main .tp_eu_ta::placeholder { color: #9ca3af; }
+.tp_set_main .tp_eu_edf { height: 30px; box-sizing: border-box; border-top: 1px solid #d1d5db; background: #f3f4f6; color: #6b7280; font-size: 11px; line-height: 29px; padding: 0 12px; }
+.tp_set_main .tp_eu_nlist { position: absolute; left: 18px; top: 62px; width: 205px; }
+.tp_set_main .tp_eu_nrow { margin-bottom: 21px; }
+.tp_set_main .tp_eu_nlabel { font-size: 14px; font-weight: 700; color: #374151; line-height: 21px; margin-bottom: 6px; }
+.tp_set_main .tp_eu_nrow2 .tp_eu_nlabel { line-height: 21px; height: 42px; }
+.tp_set_main .tp_eu_radios { position: relative; height: 16px; font-size: 13px; }
+.tp_set_main .tp_eu_radios .tp_eu_rad { position: absolute; top: 0; margin: 0; gap: 6px; font-size: 13px; font-weight: 500; }
+.tp_set_main .tp_eu_r_all { left: 0; }
+.tp_set_main .tp_eu_r_mine { left: 53px; }
+.tp_set_main .tp_eu_r_off { left: 154px; }
+.tp_set_main .tp_eu_timew { position: absolute; left: 105px; top: 10px; width: 137px; height: 34px; display: flex; }
+.tp_set_main .tp_eu_time { width: 113px; height: 34px; box-sizing: border-box; padding: 0 10px; border: 1px solid #d1d5db; border-right: 0; border-radius: 8px 0 0 8px; background: #fefefc; font-size: 14px; font-weight: 700; color: #111827; font-family: inherit; }
+.tp_set_main .tp_eu_timeic { width: 24px; height: 34px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #d1d5db; border-left: 0; border-radius: 0 8px 8px 0; background: #fefefc; }
+.tp_set_main .tp_eu_days { position: absolute; left: 18px; top: 102px; width: 230px; display: grid; grid-template-columns: 78px 78px 74px; row-gap: 14px; }
+.tp_set_main .tp_eu_cb2 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: #374151; line-height: 21px; }
+.tp_set_main .tp_eu_items { position: absolute; left: 18px; top: 269px; width: 170px; display: flex; flex-direction: column; }
+.tp_set_main .tp_eu_item { padding: 5px 0; line-height: 21px; }

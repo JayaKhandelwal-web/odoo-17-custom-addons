@@ -808,7 +808,7 @@ export class TransportersShell extends Component {
         const adminId = adminRef.length ? adminRef[0].res_id : 0;
         const internalRef = await this.orm.searchRead('ir.model.data', [['module', '=', 'base'], ['name', '=', 'group_user']], ['res_id']);
         this.state.internalGroupId = internalRef.length ? internalRef[0].res_id : 0;
-        const users = await this.orm.searchRead('res.users', [['share', '=', false]], ['name', 'login', 'login_date', 'create_date', 'groups_id'], { order: 'name' });
+        const users = await this.orm.searchRead('res.users', [['share', '=', false]], ['name', 'login', 'login_date', 'create_date', 'groups_id', 'transporters_prefs'], { order: 'name' });
         this.state.userGroups = tGroups;
         this.state.settingsUsers = users.map((u) => ({
             id: u.id,
@@ -817,6 +817,7 @@ export class TransportersShell extends Component {
             login_date: u.login_date,
             create_date: u.create_date,
             groupIds: u.groups_id,
+            prefs: u.transporters_prefs || '',
             tGroups: tGroups.filter((g) => u.groups_id.includes(g.id)).map((g) => g.name),
             isAdmin: u.groups_id.includes(adminId),
             groupCount: u.groups_id.length,
@@ -935,6 +936,7 @@ export class TransportersShell extends Component {
     editUser(u) {
         const parts = (u.name || '').trim().split(/\s+/);
         const group = this.state.userGroups.find((g) => u.groupIds.includes(g.id));
+        const p = this.parseUserPrefs(u.prefs);
         this.state.userDraft = {
             id: u.id,
             first: parts[0] || '',
@@ -943,12 +945,109 @@ export class TransportersShell extends Component {
             password: '',
             password2: '',
             group: group ? group.id : 0,
+            showPwd: false,
+            salesperson: p.salesperson,
+            phone: p.phone,
+            signature: p.signature,
+            notif: p.notif,
+            daily: p.daily,
         };
+        this.state.userErrors = [];
         this.state.userMsg = '';
+    }
+
+    parseUserPrefs(raw) {
+        const notifKeys = ['new_quote_from_website', 'booking_confirmed', 'payment_received', 'custom_payment_declared',
+            'quote_received_from_supplier_quote', 'quote_received_from_supplier_confirmed', 'supplier_accept_job',
+            'supplier_rejected_job', 'customer_made_a_change'];
+        const dailyItems = ['all_new_quotes', 'my_new_quotes', 'quotes_stats', 'staff_logins', 'today_jobs', 'tomorrow_jobs',
+            'sales_stats', 'outstanding_payments', 'my_followups', 'unallocated_jobs', 'cancellations'];
+        let p = {};
+        try { p = raw ? JSON.parse(raw) : {}; } catch (e) { p = {}; }
+        const notif = {};
+        notifKeys.forEach((k) => { notif[k] = (p.notif && p.notif[k]) || 'off'; });
+        const items = {};
+        dailyItems.forEach((k) => { items[k] = !!(p.daily && p.daily.items && p.daily.items[k]); });
+        return {
+            salesperson: !!p.salesperson,
+            phone: p.phone || 'telephone',
+            signature: p.signature || '',
+            notif,
+            daily: {
+                time: (p.daily && p.daily.time) || '',
+                days: (p.daily && p.daily.days) || [],
+                enabled: !!(p.daily && p.daily.enabled),
+                items,
+            },
+        };
+    }
+
+    get userNotifRows() {
+        return [
+            ['new_quote_from_website', 'New quote from website'],
+            ['booking_confirmed', 'Booking confirmed'],
+            ['payment_received', 'Payment received'],
+            ['custom_payment_declared', 'Custom payment declared'],
+            ['quote_received_from_supplier_quote', 'Quote received from supplier (Quote)'],
+            ['quote_received_from_supplier_confirmed', 'Quote received from supplier (Confirmed)'],
+            ['supplier_accept_job', 'Supplier accepted job'],
+            ['supplier_rejected_job', 'Supplier rejected job'],
+            ['customer_made_a_change', 'Customer made a change'],
+        ].map(([k, label]) => ({ k, label }));
+    }
+
+    get userDayRows() {
+        return ['Everyday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d) => ({ k: d.toLowerCase(), label: d }));
+    }
+
+    get userDailyRows() {
+        return [
+            ['all_new_quotes', 'All new quotes'],
+            ['my_new_quotes', 'My new quotes'],
+            ['quotes_stats', 'Quotes stats'],
+            ['staff_logins', 'Staff logins'],
+            ['today_jobs', 'Today jobs'],
+            ['tomorrow_jobs', 'Tomorrow jobs'],
+            ['sales_stats', 'Sales stats'],
+            ['outstanding_payments', 'Outstanding payments'],
+            ['my_followups', 'My followups'],
+            ['unallocated_jobs', 'Jobs with no driver allocated'],
+            ['cancellations', 'Cancellations'],
+        ].map(([k, label]) => ({ k, label }));
+    }
+
+    get userPhoneRows() {
+        return [['telephone', 'Telephone'], ['skype', 'Skype'], ['call_to', 'Call to'], ['inbuilt', 'Inbuilt']].map(([k, label]) => ({ k, label }));
+    }
+
+    get userSignatureWords() {
+        const t = (this.state.userDraft && this.state.userDraft.signature || '').trim();
+        return t ? t.split(/\s+/).length : 0;
     }
 
     setUserDraft(field, value) {
         this.state.userDraft = { ...this.state.userDraft, [field]: value };
+    }
+
+    setUserPref(group, key, value) {
+        const d = this.state.userDraft;
+        if (group) {
+            this.state.userDraft = { ...d, [group]: { ...d[group], [key]: value } };
+        } else {
+            this.state.userDraft = { ...d, [key]: value };
+        }
+    }
+
+    toggleDailyItem(key) {
+        const d = this.state.userDraft;
+        const items = { ...d.daily.items, [key]: !d.daily.items[key] };
+        this.state.userDraft = { ...d, daily: { ...d.daily, items } };
+    }
+
+    toggleUserDay(day) {
+        const d = this.state.userDraft;
+        const days = d.daily.days.includes(day) ? d.daily.days.filter((x) => x !== day) : [...d.daily.days, day];
+        this.state.userDraft = { ...d, daily: { ...d.daily, days } };
     }
 
     closeUserDraft() {
@@ -965,12 +1064,13 @@ export class TransportersShell extends Component {
         const d = this.state.userDraft;
         const email = (d.email || '').trim();
         const errors = [];
+        const changingPwd = !d.id || d.showPwd;
         if (!email) {
             errors.push('The email field is required.');
         } else if ((this.state.settingsUsers || []).some((u) => u.id !== d.id && (u.login || '').toLowerCase() === email.toLowerCase())) {
             errors.push('The email has already been taken.');
         }
-        if (!d.id && !d.password) {
+        if (changingPwd && !d.password) {
             errors.push('The password field is required.');
         } else if (d.password && d.password.length < 12) {
             errors.push('The password must be at least 12 characters.');
@@ -987,13 +1087,20 @@ export class TransportersShell extends Component {
         const name = `${d.first} ${d.last}`.trim() || email;
         const groupOps = this.state.userGroups.map((g) => (g.id === Number(d.group) ? [4, g.id] : [3, g.id]));
         if (this.state.internalGroupId) groupOps.push([4, this.state.internalGroupId]);
+        const prefs = JSON.stringify({
+            salesperson: !!d.salesperson,
+            phone: d.phone,
+            signature: d.signature,
+            notif: d.notif,
+            daily: d.daily,
+        });
         try {
             if (d.id) {
-                const vals = { name, login: email, email, groups_id: groupOps };
+                const vals = { name, login: email, email, groups_id: groupOps, transporters_prefs: prefs };
                 if (d.password) vals.password = d.password;
                 await this.orm.write('res.users', [d.id], vals);
             } else {
-                const vals = { name, login: email, email, password: d.password, groups_id: groupOps.filter((op) => op[0] === 4) };
+                const vals = { name, login: email, email, password: d.password, groups_id: groupOps.filter((op) => op[0] === 4), transporters_prefs: prefs };
                 await this.orm.create('res.users', [vals]);
             }
             this.state.userDraft = null;
