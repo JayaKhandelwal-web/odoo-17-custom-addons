@@ -7041,6 +7041,7 @@ textarea.tp_set_input { min-height:80px; resize:vertical; }
 /* Settings save banner (green on success, red on error), as on the live page */
 .tp_set_banner { display:flex; align-items:center; justify-content:space-between; gap:12px; background:#dcfce7; border:1px solid #bbf7d0; color:#14532d; border-radius:6px; padding:12px 16px; margin:0 0 18px; font-size:13px; font-weight:600; }
 .tp_set_banner_err { background:#fee2e2; border-color:#fecaca; color:#991b1b; }
+.tp_sec_panel h2 { text-transform: uppercase; }
 .tp_set_banner_x { background:none; border:0; color:inherit; font-size:18px; line-height:1; cursor:pointer; padding:0 4px; }
 
 /* Cancelled Reasons empty state, as on the live page */

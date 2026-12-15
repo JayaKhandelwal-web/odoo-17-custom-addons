@@ -8385,7 +8385,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 </t>
                                 <t t-elif="state.settingsSection === 'Security'">
                                     <h3 class="tp_sec_heading">Users — Security</h3>
-                                    <p class="tp_sec_sub">Each user's account details and the account security policy.</p>
+                                    <p class="tp_sec_sub">Cards are sorted by risk score (highest first) so the people who need attention float to the top.</p>
                                     <div class="tp_sec_page">
                                         <div class="tp_sec_cards">
                                             <t t-if="!state.settingsUsers.length"><div class="tp_sec_card"><span class="tp_sec_muted">No users found.</span></div></t>
@@ -8404,11 +8404,14 @@ QR-AAA-112,Bob Jones,3C</div>
                                                     </div>
                                                     <div class="tp_sec_stats">
                                                         <div><strong><t t-esc="u.logins"/></strong> logins/60d</div>
+                                                        <div><strong>—</strong> devices/30d</div>
+                                                        <div><strong><t t-esc="u.failed7"/></strong> failed/7d</div>
                                                     </div>
                                                     <div class="tp_sec_meta">
                                                         <div class="tp_sec_row"><span>Last login</span><span><t t-esc="formatLastLogin(u.login_date)"/></span></div>
+                                                        <div class="tp_sec_row"><span>Last IP</span><span>—</span></div>
+                                                        <div class="tp_sec_row"><span>UA</span><span>—</span></div>
                                                         <div class="tp_sec_row"><span>Signed up</span><span><t t-esc="secDate(u.create_date)"/></span></div>
-                                                        <div class="tp_sec_row"><span>Groups</span><span><t t-esc="u.groupCount"/></span></div>
                                                     </div>
                                                     <div class="tp_sec_actions">
                                                         <button type="button" class="tp_sec_btn" t-on-click="() => this.openUserEditFromSecurity(u)">Edit</button>
@@ -8433,7 +8436,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                             </div>
                                             <div class="tp_sec_panel">
                                                 <h2>Recent failed logins (<t t-esc="state.securityFailed.length"/>)</h2>
-                                                <p t-if="!state.securityFailed.length" class="tp_sec_muted">No failed logins recorded.</p>
+                                                <p t-if="!state.securityFailed.length" class="tp_sec_muted">None recorded yet.</p>
                                                 <div class="tp_sec_failed_list">
                                                     <t t-foreach="state.securityFailed" t-as="f" t-key="f.id">
                                                         <div class="tp_sec_failed_item">

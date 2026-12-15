@@ -955,7 +955,10 @@ export class TransportersShell extends Component {
                 flags.push({ cls: 'high', label: 'No 2FA enrolled' });
                 risk += 40;
             }
-            return { ...u, has2fa, flags, risk, logins: (stats && stats.logins[u.id]) || 0 };
+            const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+            const failed7 = (this.state.securityFailed || []).filter((f) => f.login === u.login
+                && new Date(String(f.create_date).replace(' ', 'T') + 'Z').getTime() >= weekAgo).length;
+            return { ...u, has2fa, flags, risk, failed7, logins: (stats && stats.logins[u.id]) || 0 };
         });
         return cards.sort((a, b) => b.risk - a.risk || a.name.localeCompare(b.name));
     }
