@@ -6923,6 +6923,8 @@ textarea.tp_set_input { min-height:80px; resize:vertical; }
 .tp_2fa_mail { font-family: monospace; font-size: 12px; background: #f3f4f6; padding: 1px 6px; border-radius: 4px; }
 .tp_2fa_back { display: inline-block; margin-top: 16px; color: #ea7a14; font-size: 13px; text-decoration: none; }
 .tp_sec_btn:disabled { opacity: .5; cursor: not-allowed; }
+.tp_cc_inner { border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; }
+.tp_cc_sort_on { color: #f0962d; }
 .tp_sec_failed_list { display: flex; flex-direction: column; max-height: 480px; overflow-y: auto; }
 .tp_sec_failed_item { font-size: 11px; line-height: 1.4; padding: 6px 0; border-bottom: 1px solid #e5e7eb; }
 .tp_sec_failed_item:last-child { border-bottom: 0; }
