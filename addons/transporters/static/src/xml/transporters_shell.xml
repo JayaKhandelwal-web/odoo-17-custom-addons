@@ -8486,7 +8486,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                     <t t-else="">
                                         <div class="tp_set_head_row tp_set_users_head">
                                             <h2 class="tp_set_title"><span class="tp_set_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="5" cy="10" rx="2.2" ry="2.8" fill="#f0962d"/><ellipse cx="9" cy="5.2" rx="2.2" ry="2.8" fill="#f0962d"/><ellipse cx="15" cy="5.2" rx="2.2" ry="2.8" fill="#f0962d"/><ellipse cx="19" cy="10" rx="2.2" ry="2.8" fill="#f0962d"/><path d="M12 11c-3.2 0-6.5 4.4-6.5 7.4 0 2 1.7 3.1 3.4 3.1 1.2 0 2-.6 3.1-.6s1.9.6 3.1.6c1.7 0 3.4-1.1 3.4-3.1 0-3-3.3-7.4-6.5-7.4z" fill="#f0962d"/></svg></span>Customer Categories</h2>
-                                            <button type="button" class="tp_set_save tp_set_add_user" t-on-click="() => this.openNewCustCat()">Add Customer Category</button>
+                                            <button type="button" class="tp_set_save tp_set_add_user tp_cc_add" t-on-click="() => this.openNewCustCat()">Add Customer Category</button>
                                         </div>
                                         <p t-if="state.settingsSectionError" class="tp_set_msg"><t t-esc="state.settingsSectionError"/></p>
                                         <section class="tp_set_card tp_set_users_card">
@@ -8501,7 +8501,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                     </select> entries
                                                 </label>
                                                 <label class="tp_set_dt_search">Search:
-                                                    <input type="text" class="tp_set_dt_input" placeholder="Search" t-att-value="state.custCatQuery" t-on-input="(ev) => this.setCustCatQuery(ev.target.value)"/>
+                                                    <input type="text" class="tp_set_dt_input" t-att-value="state.custCatQuery" t-on-input="(ev) => this.setCustCatQuery(ev.target.value)"/>
                                                 </label>
                                             </div>
                                             <table class="tp_set_table tp_set_users_table tp_cc_table">

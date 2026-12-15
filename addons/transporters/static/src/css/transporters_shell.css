@@ -7567,3 +7567,14 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_set_main .tp_cc_table th:nth-child(3), .tp_set_main .tp_cc_table td:nth-child(3) { width: 12%; }
 .tp_set_main .tp_cc_table thead th.tp_set_sortable { position: relative; padding-right: 30px; }
 .tp_set_main .tp_cc_table thead th .tp_set_sort_ind { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); margin: 0; }
+
+/* Customer Categories: match live page details (empty row centred, header spacing, borders, Add button padding). */
+.tp_set_main .tp_cc_table .tp_set_dt_empty { text-align: center; border-bottom: 0; }
+.tp_set_main .tp_cc_table thead th { letter-spacing: .66px; height: 41px; padding: 12px 28px 12px 18px; border-top: 0; }
+.tp_set_main .tp_cc_table thead th:last-child { padding: 12px 18px; }
+.tp_set_main .tp_cc_table tfoot th { letter-spacing: .66px; height: 41px; padding: 12px 18px; border-bottom: 0; }
+.tp_set_main .tp_cc_table tfoot th:first-child { border-left: 0; }
+.tp_set_main .tp_cc_table thead th .tp_set_sort_ind { right: 12px; }
+.tp_set_main .tp_cc_add { padding: 6px 12px; }
+.tp_set_main .tp_cc_table thead th.tp_set_sortable { padding-right: 28px; }
+.tp_set_main button.tp_set_save.tp_set_add_user.tp_cc_add { padding: 6px 12px; }
