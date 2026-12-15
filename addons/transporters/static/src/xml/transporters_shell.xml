@@ -8505,12 +8505,12 @@ QR-AAA-112,Bob Jones,3C</div>
                                             </div>
                                             <table class="tp_set_table tp_set_users_table">
                                                 <thead><tr>
-                                                    <th class="tp_set_sortable" t-on-click="() => this.sortCustCats('name')">Category Name <span class="tp_set_sort_ind"><t t-esc="state.custCatSort.key === 'name' ? (state.custCatSort.dir > 0 ? '▲' : '▼') : '⇅'"/></span></th>
-                                                    <th class="tp_set_sortable" t-on-click="() => this.sortCustCats('create_date')">Created At <span class="tp_set_sort_ind"><t t-esc="state.custCatSort.key === 'create_date' ? (state.custCatSort.dir > 0 ? '▲' : '▼') : '⇅'"/></span></th>
+                                                    <th class="tp_set_sortable" t-on-click="() => this.sortCustCats('name')">Category Name</th>
+                                                    <th class="tp_set_sortable" t-on-click="() => this.sortCustCats('create_date')">Created At</th>
                                                     <th></th>
                                                 </tr></thead>
                                                 <tbody>
-                                                    <t t-if="!custCatRows.length"><tr><td colspan="3" class="tp_set_muted tp_set_dt_empty">No customer categories found.</td></tr></t>
+                                                    <t t-if="!custCatRows.length"><tr><td colspan="3" class="tp_set_muted tp_set_dt_empty">No data available in table</td></tr></t>
                                                     <t t-foreach="custCatRows" t-as="c" t-key="c.id">
                                                         <tr>
                                                             <td><a href="#" class="tp_set_user_link" t-on-click.prevent="() => this.editCustCat(c)"><t t-esc="c.name"/></a></td>
