@@ -1103,9 +1103,18 @@ export class TransportersShell extends Component {
                 const vals = { name, login: email, email, password: d.password, groups_id: groupOps.filter((op) => op[0] === 4), transporters_prefs: prefs };
                 await this.orm.create('res.users', [vals]);
             }
-            this.state.userDraft = null;
             this.state.userMsg = '';
-            await this.loadSettingsLists();
+            if (d.id) {
+                // Edit: stay on the edit page and show the green "Updated!" banner.
+                d.password = '';
+                d.password2 = '';
+                d.showPwd = false;
+                await this.loadSettingsLists();
+                this.setFlash('settingsBanner', { type: 'ok', text: 'Updated!' });
+            } else {
+                this.state.userDraft = null;
+                await this.loadSettingsLists();
+            }
         } catch (err) {
             const detail = err.data?.message || err.message || '';
             if (/already exists|unique|taken/i.test(detail)) {
