@@ -539,7 +539,7 @@ export class TransportersShell extends Component {
             custCatPage: 0,
             custCatSort: { key: 'name', dir: 1 },
             custCatDraft: null,
-            custCatMsg: '',
+            custCatMsg: '', custCatFieldErr: '',
             driverCats: [],
             driverCatQuery: '',
             driverCatSize: 10,
@@ -1504,18 +1504,20 @@ export class TransportersShell extends Component {
         this.state.custCatSort = cur.key === key ? { key, dir: -cur.dir } : { key, dir: 1 };
     }
 
-    openNewCustCat() { this.state.custCatDraft = { id: 0, name: '' }; this.state.custCatMsg = ''; }
+    openNewCustCat() { this.state.custCatDraft = { id: 0, name: '' }; this.state.custCatMsg = ''; this.state.custCatFieldErr = ''; }
 
-    editCustCat(c) { this.state.custCatDraft = { id: c.id, name: c.name }; this.state.custCatMsg = ''; }
+    editCustCat(c) { this.state.custCatDraft = { id: c.id, name: c.name }; this.state.custCatMsg = ''; this.state.custCatFieldErr = ''; }
 
-    closeCustCatDraft() { this.state.custCatDraft = null; this.state.custCatMsg = ''; }
+    closeCustCatDraft() { this.state.custCatDraft = null; this.state.custCatMsg = ''; this.state.custCatFieldErr = ''; }
+
+    closeCustCatMsg() { this.state.custCatMsg = ''; }
 
     setCustCatName(v) { this.state.custCatDraft = { ...this.state.custCatDraft, name: v }; }
 
     async saveCustCatDraft() {
         const d = this.state.custCatDraft;
         const name = (d.name || '').trim();
-        if (!name) { this.state.custCatMsg = 'Enter a category name.'; return; }
+        if (!name) { this.state.custCatMsg = 'The cat name field is required.'; this.state.custCatFieldErr = 'The cat name field is required.'; return; }
         try {
             if (d.id) await this.orm.write('res.partner.category', [d.id], { name });
             else await this.orm.create('res.partner.category', [{ name }]);
@@ -1523,7 +1525,7 @@ export class TransportersShell extends Component {
             this.state.custCatMsg = '';
             await this.loadSettingsLists();
         } catch (err) {
-            this.state.custCatMsg = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+            this.state.custCatFieldErr = ''; this.state.custCatMsg = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
         }
     }
 

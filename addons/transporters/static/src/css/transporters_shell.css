@@ -7595,3 +7595,12 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_set_main .tp_cc_form_row .tp_set_user_form > .tp_set_actions .tp_set_save { margin: 0 0 0 5px; padding: 6px 12px; min-width: 0; }
 .tp_set_main .tp_cc_form_row .tp_set_user_form > .tp_set_actions .tp_set_link_btn { padding: 0 12px; color: #337ab7; font-weight: 500; }
 .tp_cc_help_h { padding-bottom: 12px; margin-bottom: 14px; }
+
+/* Customer Categories add form: error banner + field error, same as live. */
+.tp_cc_alert { position: relative; background: #fee2e2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 14px; margin: 0 0 16px; color: #991b1b; font-size: 13px; }
+.tp_cc_alert strong { font-weight: 700; color: #991b1b; }
+.tp_cc_alert_x { position: absolute; right: 12px; top: 8px; background: none; border: 0; padding: 0; font-size: 18px; line-height: 1; color: #991b1b; opacity: .5; cursor: pointer; }
+.tp_cc_alert_x:hover { opacity: .8; }
+.tp_set_main .tp_cc_form_row .tp_set_user_form.tp_cc_invalid > .tp_set_label { color: #a94442; }
+.tp_set_main .tp_cc_form_row .tp_set_user_form.tp_cc_invalid > .tp_set_input { border-color: #a94442; }
+.tp_set_main .tp_cc_form_row .tp_set_user_form > .tp_cc_field_err { margin: 5px 15px 10px; font-size: 14px; line-height: 21px; color: #a94442; }
