@@ -1449,6 +1449,15 @@ export class TransportersShell extends Component {
         this.editUser(u);
     }
 
+    // Enrol 2FA (Security card). Opens the "2FA setup" page for that user.
+    openTwoFa(u) {
+        this.state.twoFaUser = u;
+    }
+
+    closeTwoFa() {
+        this.state.twoFaUser = null;
+    }
+
     // Customer Categories: the core partner tags (res.partner.category) that customers are filtered by.
     get custCatFiltered() {
         const q = (this.state.custCatQuery || '').trim().toLowerCase();
@@ -1678,6 +1687,7 @@ export class TransportersShell extends Component {
     }
 
     setSettingsSection(item, group) {
+        this.state.twoFaUser = null;
         this.state.settingsSection = item;
         this.state.settingsActiveKey = `${group}>${item}`;
         this.state.settingsEditId = null;

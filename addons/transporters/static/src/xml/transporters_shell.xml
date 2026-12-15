@@ -8383,6 +8383,25 @@ QR-AAA-112,Bob Jones,3C</div>
                                     </section>
                                     </t>
                                 </t>
+                                <t t-elif="state.settingsSection === 'Security' and state.twoFaUser">
+                                    <h3 class="tp_sec_heading"><span class="tp_set_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" fill="#f0962d"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#f0962d" stroke-width="2.4"/></svg></span>2FA setup — <t t-esc="state.twoFaUser.login"/></h3>
+                                    <div class="tp_2fa_box">
+                                        <p class="tp_2fa_intro">Choose a second factor. Authenticator app (TOTP) is recommended — it works offline and doesn't depend on email delivery.</p>
+                                        <div class="tp_2fa_cards">
+                                            <div class="tp_2fa_card">
+                                                <div class="tp_2fa_t">Authenticator app</div>
+                                                <p class="tp_2fa_d">Use Google Authenticator, 1Password, Authy, or any TOTP-compatible app.</p>
+                                                <button type="button" class="tp_sec_btn" disabled="disabled" title="Authenticator set-up is not connected yet">Set up authenticator</button>
+                                            </div>
+                                            <div class="tp_2fa_card">
+                                                <div class="tp_2fa_t">Email codes</div>
+                                                <p class="tp_2fa_d">A 6-digit code will be emailed to <code class="tp_2fa_mail"><t t-esc="state.twoFaUser.login"/></code> each time you sign in.</p>
+                                                <button type="button" class="tp_sec_btn" disabled="disabled" title="Email 2FA is not connected yet">Enable email 2FA</button>
+                                            </div>
+                                        </div>
+                                        <a href="#" class="tp_2fa_back" t-on-click.prevent="() => this.closeTwoFa()">← Back to Security</a>
+                                    </div>
+                                </t>
                                 <t t-elif="state.settingsSection === 'Security'">
                                     <h3 class="tp_sec_heading"><span class="tp_set_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 3.5V11c0 5.2-3.8 9.6-9 11-5.2-1.4-9-5.8-9-11V5.5z" fill="#f0962d"/><path d="M12 6.2v11.4c3.1-1.1 5.3-3.8 5.3-7.2V7.9z" fill="#fff" opacity="0.35"/></svg></span>Users — Security</h3>
                                     <p class="tp_sec_sub">Cards are sorted by risk score (highest first) so the people who need attention float to the top.</p>
@@ -8414,7 +8433,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                         <div class="tp_sec_row"><span>Signed up</span><span><t t-esc="secDate(u.create_date)"/></span></div>
                                                     </div>
                                                     <div class="tp_sec_actions">
-                                                        <button type="button" class="tp_sec_btn tp_sec_btn_dark" disabled="disabled" title="2FA enrolment is not set up yet">Enrol 2FA</button>
+                                                        <button type="button" class="tp_sec_btn tp_sec_btn_dark" t-on-click="() => this.openTwoFa(u)">Enrol 2FA</button>
                                                         <button type="button" class="tp_sec_btn" t-on-click="() => this.openUserEditFromSecurity(u)">Edit</button>
                                                     </div>
                                                 </div>
