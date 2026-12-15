@@ -7518,3 +7518,32 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 /* Assign Users to Role: Assignment button is wider than the Role Management Submit */
 .tp_set_main .tp_rl_assign { width: 106px; }
 .tp_set_main .tp_rl_assign_tbl td:nth-child(2) { font-size: 13px; }
+
+/* Edit role permissions page (orange edit button on View Roles), measured from the live Finance page */
+.tp_set_main .tp_rp { width: 1062px; box-sizing: border-box; padding-top: 14px; }
+.tp_set_main .tp_rp_head { display: flex; justify-content: space-between; align-items: flex-start; }
+.tp_set_main .tp_rp_title { margin: 0; height: 26px; line-height: 26px; }
+.tp_set_main .tp_rp_title .tp_eu_name { font-size: 22px; font-weight: 700; color: #111827; }
+.tp_set_main .tp_rp_sub { margin: 8px 0 0; font-size: 13px; line-height: 20px; color: #6b7280; }
+.tp_set_main .tp_rp_back { background: none; border: 0; color: #337ab7; font-size: 14px; font-family: inherit; cursor: pointer; padding: 0; margin-top: 2px; }
+.tp_set_main .tp_rp_box { margin-top: 20px; width: 1062px; }
+.tp_set_main .tp_rp_box .tp_rl_label { padding: 0; }
+.tp_set_main .tp_rp_name { margin-top: 6px; width: 420px; height: 33px; box-sizing: border-box; border: 1px solid #d1d5db; border-radius: 6px; padding: 0 12px; font-size: 14px; color: #111827; background: #fefefc; font-family: inherit; }
+.tp_set_main .tp_rp_super { margin-top: 16px; height: 63px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; background: #f6f6f4; border: 1px solid #d1d5db; border-radius: 8px; }
+.tp_set_main .tp_rp_superl { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #111827; }
+.tp_set_main .tp_rp_superl b { font-weight: 700; }
+.tp_set_main .tp_rp_filter { width: 278px; height: 34px; box-sizing: border-box; border: 1px solid #d1d5db; border-radius: 6px; padding: 0 12px; font-size: 14px; background: #fefefc; font-family: inherit; }
+.tp_set_main .tp_rp_grid { margin-top: 20px; display: grid; grid-template-columns: 506px 506px; column-gap: 18px; row-gap: 18px; align-items: stretch; }
+.tp_set_main .tp_rp_card { background: #fefefc; border: 1px solid #d1d5db; border-radius: 10px; overflow: hidden; margin: 0; }
+.tp_set_main .tp_rp_shead { display: flex; align-items: center; gap: 12px; height: 45px; padding: 0 16px; background: #f6f6f4; border-bottom: 1px solid #d1d5db; cursor: pointer; }
+.tp_set_main .tp_rp_sname { flex: 1; font-size: 15px; font-weight: 600; color: #111827; }
+.tp_set_main .tp_rp_count { font-size: 13px; color: #6b7280; }
+.tp_set_main .tp_rp_row { display: flex; align-items: flex-start; gap: 18px; padding: 14px 16px; border-bottom: 1px solid #e5e7eb; cursor: pointer; }
+.tp_set_main .tp_rp_row:last-child { border-bottom: 0; }
+.tp_set_main .tp_rp_row .tp_rl_chk, .tp_set_main .tp_rp_shead .tp_rl_chk { margin-top: 2px; }
+.tp_set_main .tp_rp_body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tp_set_main .tp_rp_lbl { font-size: 14px; font-weight: 600; color: #111827; line-height: 19px; }
+.tp_set_main .tp_rp_desc { font-size: 12px; color: #4b5563; line-height: 17px; }
+.tp_set_main .tp_rp_code { align-self: flex-start; font-size: 11px; color: #374151; background: #f3f4f6; border-radius: 3px; padding: 1px 6px; font-family: Consolas, monospace; }
+.tp_set_main .tp_rp .tp_rl_foot { padding: 24px 0 0; }
+.tp_set_main .tp_rp_save { width: 120px; }

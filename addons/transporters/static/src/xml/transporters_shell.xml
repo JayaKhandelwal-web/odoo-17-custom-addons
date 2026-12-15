@@ -8293,7 +8293,41 @@ QR-AAA-112,Bob Jones,3C</div>
                                     </t>
                                 </t>
                                 <t t-elif="state.settingsSection === 'View Roles'">
-                                    <t t-if="state.assignDraft">
+                                    <t t-if="state.roleEdit">
+                                        <div class="tp_rp">
+                                            <div class="tp_rp_head">
+                                                <div>
+                                                    <h2 class="tp_rp_title"><span class="tp_eu_name"><t t-esc="state.roleEdit.roleName"/></span></h2>
+                                                    <p class="tp_rp_sub">Edit role permissions — toggle the actions this role is allowed to perform.</p>
+                                                </div>
+                                                <button type="button" class="tp_rp_back" t-on-click="() => this.closeRoleEdit()">← All roles</button>
+                                            </div>
+                                            <p t-if="state.userMsg" class="tp_set_msg"><t t-esc="state.userMsg"/></p>
+                                            <div class="tp_rp_box">
+                                                <div class="tp_rl_label">Role name</div>
+                                                <input type="text" class="tp_rp_name" readonly="readonly" t-att-value="state.roleEdit.roleName"/>
+                                            </div>
+                                            <div class="tp_rp_super">
+                                                <label class="tp_rp_superl"><input type="checkbox" class="tp_rl_chk" t-att-checked="state.roleEdit.superAdmin" t-on-change="(ev) => this.setRoleSuperAdmin(ev.target.checked)"/><b>Super-administrator</b> — grants every action across every scope.</label>
+                                                <input type="text" class="tp_rp_filter" placeholder="Filter scopes &amp; actions…" t-att-value="state.roleEdit.query" t-on-input="(ev) => this.setRoleQuery(ev.target.value)"/>
+                                            </div>
+                                            <div class="tp_rp_grid">
+                                                <t t-foreach="this.roleScopesView" t-as="s" t-key="s.name">
+                                                    <section class="tp_rp_card">
+                                                        <label class="tp_rp_shead"><input type="checkbox" class="tp_rl_chk" t-att-checked="s.allOn" t-on-change="(ev) => this.setRoleScope(s.name, ev.target.checked)"/><span class="tp_rp_sname"><t t-esc="s.name"/></span><span class="tp_rp_count"><t t-esc="s.count"/> / <t t-esc="s.total"/></span></label>
+                                                        <t t-foreach="s.actions" t-as="a" t-key="a.k">
+                                                            <label class="tp_rp_row"><input type="checkbox" class="tp_rl_chk" t-att-checked="a.checked" t-on-change="(ev) => this.setRoleAction(a.k, ev.target.checked)"/><span class="tp_rp_body"><span class="tp_rp_lbl"><t t-esc="a.l"/></span><span class="tp_rp_desc"><t t-esc="a.d"/></span><code class="tp_rp_code"><t t-esc="a.k"/></code></span></label>
+                                                        </t>
+                                                    </section>
+                                                </t>
+                                            </div>
+                                            <div class="tp_rl_foot">
+                                                <button type="button" class="tp_rl_submit tp_rp_save" t-on-click="() => this.saveRoleEdit()">Save changes</button>
+                                                <button type="button" class="tp_rl_cancel" t-on-click="() => this.closeRoleEdit()">Cancel</button>
+                                            </div>
+                                        </div>
+                                    </t>
+                                    <t t-elif="state.assignDraft">
                                         <div class="tp_rl">
                                             <h2 class="tp_rl_title"><svg class="tp_set_users_icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#f0962d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M19 8v6M16 11h6"/></svg><span class="tp_eu_name"><t t-esc="state.assignDraft.roleName"/></span><span class="tp_rl_sub">Assign Users to Role</span></h2>
                                             <div class="tp_rl_card">
@@ -8341,7 +8375,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                     <tr>
                                                         <td><span class="tp_rv_name"><t t-esc="r.name"/></span><span t-if="r.system" class="tp_rv_sys">SYSTEM</span></td>
                                                         <td><span t-attf-class="tp_rv_tag {{ r.full ? 'tp_rv_tag_full' : 'tp_rv_tag_perm' }}"><t t-esc="r.perms"/></span></td>
-                                                        <td class="tp_rv_acts"><button type="button" class="tp_rv_ico tp_rv_ico_g" title="Assign users" t-on-click="() => this.openRoleAssign(r)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M19 8v6M16 11h6"/></svg></button><button type="button" class="tp_rv_ico tp_rv_ico_o" title="Edit" disabled="disabled"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button type="button" class="tp_rv_ico tp_rv_ico_r" title="Delete" disabled="disabled"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></td>
+                                                        <td class="tp_rv_acts"><button type="button" class="tp_rv_ico tp_rv_ico_g" title="Assign users" t-on-click="() => this.openRoleAssign(r)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M19 8v6M16 11h6"/></svg></button><button type="button" class="tp_rv_ico tp_rv_ico_o" title="Edit" t-on-click="() => this.openRoleEdit(r)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button type="button" class="tp_rv_ico tp_rv_ico_r" title="Delete" disabled="disabled"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></td>
                                                     </tr>
                                                 </t>
                                             </tbody>

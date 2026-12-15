@@ -168,6 +168,90 @@ const SETTINGS_ROLES = [
     { name: 'Administrator', system: false, perms: 'Full access', full: true, created: 'Tue, 01 Dec 2026 10:11' },
 ];
 
+// Permission scopes and actions shown on the Edit role permissions page (same as the live site).
+const ROLE_SCOPES = [
+    { name: 'Dashboard', actions: [
+        { k: 'dashboard.view', l: 'View dashboard', d: 'See the operator dashboard with stats and recent activity.' },
+    ] },
+    { name: 'Orders', actions: [
+        { k: 'orders.view', l: 'View all orders', d: 'See every order in the system (orders list, individual orders, notes, attachments).' },
+        { k: 'orders.view_assigned', l: 'View assigned orders', d: 'See only the orders where this user is the assigned staff. Implied by "View all orders".' },
+        { k: 'orders.create', l: 'Create orders', d: 'Create new orders, add transport rows, set up repeats.' },
+        { k: 'orders.update', l: 'Update orders', d: 'Edit orders, change status, modify rows, manage tags.' },
+        { k: 'orders.delete', l: 'Delete orders', d: 'Remove orders, rows and attachments.' },
+        { k: 'orders.export', l: 'Export orders', d: 'Download orders as CSV / PDF.' },
+        { k: 'orders.send', l: 'Send order communications', d: 'Send quotes, confirmations and other emails to customers.' },
+    ] },
+    { name: 'Customers', actions: [
+        { k: 'customers.view', l: 'View all customers', d: 'See every customer in the system (customer list, individual customers, contacts and addresses).' },
+        { k: 'customers.view_assigned', l: 'View assigned customers', d: 'See only the customers where this user is the assigned staff. Implied by "View all customers".' },
+        { k: 'customers.create', l: 'Create customers', d: 'Add new customers, contacts and addresses.' },
+        { k: 'customers.update', l: 'Update customers', d: 'Edit customer records, contacts, addresses, credit limits.' },
+        { k: 'customers.delete', l: 'Delete customers', d: 'Remove customers, contacts, addresses and categories.' },
+        { k: 'customers.export', l: 'Export customers', d: 'Download customers as CSV.' },
+        { k: 'customers.send', l: 'Send customer emails', d: 'Send statements and other emails to customers.' },
+    ] },
+    { name: 'Drivers & Suppliers', actions: [
+        { k: 'drivers.view', l: 'View drivers and suppliers', d: 'See suppliers, drivers, job sheets, allocations.' },
+        { k: 'drivers.create', l: 'Create drivers and suppliers', d: 'Add suppliers, drivers, contacts and addresses.' },
+        { k: 'drivers.update', l: 'Update drivers and suppliers', d: 'Edit suppliers, drivers, allocations, driver details.' },
+        { k: 'drivers.delete', l: 'Delete drivers and suppliers', d: 'Remove suppliers, drivers, contacts, addresses, allocations.' },
+        { k: 'drivers.export', l: 'Export drivers and suppliers', d: 'Download supplier and driver data.' },
+        { k: 'drivers.assign', l: 'Assign drivers', d: 'Allocate drivers to orders, manage assignments.' },
+        { k: 'drivers.send', l: 'Send driver communications', d: 'Send job sheets, emails and SMS to drivers.' },
+        { k: 'drivers.invoice', l: 'Manage supplier invoices', d: 'Create supplier invoices, mark paid, cancel.' },
+    ] },
+    { name: 'Finance', actions: [
+        { k: 'finance.view', l: 'View finance', d: 'See invoices, payments, aged debtors, uninvoiced orders.' },
+        { k: 'finance.create', l: 'Create invoices and payments', d: 'Create invoices, record payments.' },
+        { k: 'finance.update', l: 'Update finance records', d: 'Edit invoices, payments, allocations.' },
+        { k: 'finance.delete', l: 'Delete finance records', d: 'Void invoices and payments.' },
+        { k: 'finance.export', l: 'Export finance', d: 'Download finance reports as CSV.' },
+        { k: 'finance.send', l: 'Send finance communications', d: 'Send invoices and payment requests.' },
+        { k: 'finance.manage', l: 'Manage finance settings', d: 'Bank accounts, payment methods, tax rates, payment gateways.' },
+    ] },
+    { name: 'Transport', actions: [
+        { k: 'transport.view', l: 'View transport configuration', d: 'See vehicle types, cargo, routes, locations.' },
+        { k: 'transport.manage', l: 'Manage transport configuration', d: 'Add or edit vehicles, cargo, routes, locations.' },
+    ] },
+    { name: 'Products', actions: [
+        { k: 'products.view', l: 'View products', d: 'See products and product categories.' },
+        { k: 'products.manage', l: 'Manage products', d: 'Create, edit and delete products and account codes.' },
+    ] },
+    { name: 'Reports', actions: [
+        { k: 'reports.view', l: 'View reports', d: 'See all reports, dashboards and analytics.' },
+        { k: 'reports.export', l: 'Export reports', d: 'Schedule and download report exports.' },
+    ] },
+    { name: 'Events & Activity', actions: [
+        { k: 'events.view', l: 'View events and activity', d: 'Calendar, notifications, alerts, feedback, sent emails.' },
+        { k: 'events.create', l: 'Create events', d: 'Add calendar events, notes and reminders.' },
+        { k: 'events.update', l: 'Update events and feedback', d: 'Edit events, mark feedback resolved.' },
+        { k: 'events.delete', l: 'Delete events', d: 'Remove calendar events and notifications.' },
+    ] },
+    { name: 'Integrations', actions: [
+        { k: 'integrations.view', l: 'View integrations', d: 'See connected integrations and sync status.' },
+        { k: 'integrations.manage', l: 'Manage integrations', d: 'Configure integrations, advertising, affiliates, scheduled emails.' },
+    ] },
+    { name: 'Settings', actions: [
+        { k: 'settings.view', l: 'View settings', d: 'See system settings.' },
+        { k: 'settings.manage', l: 'Manage settings', d: 'Change company settings, templates, public display colours.' },
+    ] },
+    { name: 'Hire A Bus Network', actions: [
+        { k: 'network.view', l: 'View network', d: 'See Hire A Bus job requests and won bookings.' },
+        { k: 'network.manage', l: 'Manage network', d: 'Connect the Hire A Bus account, send quotes, and turn won bookings into orders.' },
+    ] },
+    { name: 'Gmail Inbox', actions: [
+        { k: 'gmail.view_all_assignments', l: 'Filter by any assignee', d: 'Filter shared inbox lists and boards by the person a conversation is assigned to, not only "Mine".' },
+    ] },
+    { name: 'Users & Permissions', actions: [
+        { k: 'users.view', l: 'View users and roles', d: 'See user list and role definitions.' },
+        { k: 'users.create', l: 'Invite users', d: 'Add new users and roles.' },
+        { k: 'users.update', l: 'Update users', d: 'Edit user profiles, change details.' },
+        { k: 'users.delete', l: 'Delete users', d: 'Remove users and roles.' },
+        { k: 'users.manage', l: 'Manage roles and permissions', d: 'Edit roles and assign permissions to roles. THIS IS THE OWNER PERMISSION — anyone with this can grant themselves anything.' },
+    ] },
+];
+
 const SETTINGS_GROUPS = [
     { name: 'General', icon: 'settings', items: [
         'Company Details', 'Units and measurements', 'Cancelled Reasons', 'Company Profiles',
@@ -439,6 +523,7 @@ export class TransportersShell extends Component {
             adminGroupId: 0,
             roleDraft: null,
             assignDraft: null,
+            roleEdit: null,
             usersPage: 0,
             usersPageSize: 10,
             usersSort: { key: 'name', dir: 1 },
@@ -1077,6 +1162,72 @@ export class TransportersShell extends Component {
         this.state.roleDraft = { id: u.id, name: u.name, login: u.login, checks };
         this.state.userMsg = '';
         this.state.userErrors = [];
+    }
+
+    // Edit role permissions (orange button on View Roles). Saved per role in transporters.role.permission.
+    // Super-administrator grants every action; otherwise only ticked actions are stored.
+    get roleScopesView() {
+        const e = this.state.roleEdit;
+        const q = (e.query || '').trim().toLowerCase();
+        const on = (k) => !!e.superAdmin || !!e.actions[k];
+        return ROLE_SCOPES.map((s) => {
+            const all = s.actions.map((a) => ({ ...a, checked: on(a.k) }));
+            const shown = all.filter((a) => !q || `${a.l} ${a.d} ${a.k} ${s.name}`.toLowerCase().includes(q));
+            return { name: s.name, total: all.length, count: all.filter((a) => a.checked).length, allOn: all.every((a) => a.checked), actions: shown };
+        }).filter((s) => s.actions.length);
+    }
+
+    async openRoleEdit(r) {
+        let rec = null;
+        try {
+            [rec] = await this.orm.searchRead('transporters.role.permission', [['role_name', '=', r.name]], ['perms']);
+        } catch (err) {
+            rec = null;
+        }
+        let data = {};
+        try { data = rec ? JSON.parse(rec.perms || '{}') : {}; } catch (err) { data = {}; }
+        this.state.roleEdit = { id: rec ? rec.id : 0, roleName: r.name, superAdmin: !!data.superAdmin, actions: data.actions || {}, query: '' };
+        this.state.userMsg = '';
+    }
+
+    closeRoleEdit() {
+        this.state.roleEdit = null;
+        this.state.userMsg = '';
+    }
+
+    setRoleQuery(v) {
+        this.state.roleEdit.query = v;
+    }
+
+    setRoleSuperAdmin(checked) {
+        this.state.roleEdit.superAdmin = !!checked;
+    }
+
+    setRoleAction(k, checked) {
+        this.state.roleEdit.actions[k] = !!checked;
+    }
+
+    setRoleScope(name, checked) {
+        const scope = ROLE_SCOPES.find((s) => s.name === name);
+        if (!scope) return;
+        scope.actions.forEach((a) => { this.state.roleEdit.actions[a.k] = !!checked; });
+    }
+
+    async saveRoleEdit() {
+        const e = this.state.roleEdit;
+        const perms = JSON.stringify({ superAdmin: !!e.superAdmin, actions: e.actions });
+        try {
+            if (e.id) {
+                await this.orm.write('transporters.role.permission', [e.id], { perms });
+            } else {
+                await this.orm.create('transporters.role.permission', [{ role_name: e.roleName, perms }]);
+            }
+            this.state.roleEdit = null;
+            this.state.userMsg = '';
+            this.setFlash('settingsBanner', { type: 'ok', text: 'Updated!' });
+        } catch (err) {
+            this.state.userMsg = 'Could not save permissions: ' + (err.data?.message || err.message || 'unknown error');
+        }
     }
 
     // Assign Users to Role (green button on View Roles). Only Manager and Administrator map to
