@@ -20,7 +20,7 @@ class TransportersSettings(models.Model):
     sender_address = fields.Char(string='Sender email address')
 
     # Units and measurements
-    currency_code = fields.Char(string='Primary currency', default='USD')
+    currency_code = fields.Char(string='Primary currency', default='INR')
     timezone = fields.Char(string='Timezone', default='Asia/Kolkata')
     unit_of_distance = fields.Selection([
         ('km', 'Kilometre'), ('mile', 'Mile'), ('nmi', 'Nautical mile'),
@@ -187,6 +187,11 @@ class TransportersCancelReason(models.Model):
 
     name = fields.Char(string='Reason', required=True)
     sequence = fields.Integer(default=10)
+    counts_as = fields.Selection([
+        ('missing_info', 'Missing key information'),
+        ('region', 'Vehicle not offered in that region'),
+        ('spam_test', 'Spam or test'),
+    ], string='Counts as')
 
 
 class TransportersCompanyProfile(models.Model):
@@ -198,6 +203,12 @@ class TransportersCompanyProfile(models.Model):
     email = fields.Char(string='Email')
     phone = fields.Char(string='Telephone')
     address = fields.Text(string='Address')
+    website_domains = fields.Text(string='Website Domains')
+    logo = fields.Binary(string='Profile Logo', attachment=True)
+    sender_name = fields.Char(string='Email Sender Name')
+    sender_address = fields.Char(string='Email Sender Address')
+    custom_css = fields.Text(string='Custom CSS')
+    colour = fields.Char(string='Colour', default='#f08a24')
 
 
 class TransportersFollowupStage(models.Model):
@@ -274,3 +285,33 @@ class TransportersAbTest(models.Model):
     name = fields.Char(string='Test name', required=True)
     description = fields.Text(string='Description')
     active = fields.Boolean(default=True)
+    code = fields.Char(string='Test code')
+    tested = fields.Selection([
+        ('copy', 'Page copy or design'), ('form', 'Quote form'), ('ad', 'Advert'),
+        ('email', 'Customer email'), ('other', 'Other'),
+    ], string='What is being tested', default='copy')
+    status = fields.Selection([
+        ('draft', 'Not started'), ('running', 'Running'), ('stopped', 'Stopped'),
+    ], string='Status', default='draft')
+    judge_on = fields.Selection([
+        ('enquiry_to_booking', 'Enquiry to booking rate'),
+        ('enquiries_per_visitor', 'Enquiries per 1,000 visitors'),
+        ('form_completion', 'Form start to submit'),
+        ('revenue_per_visitor', 'Revenue per visitor'),
+        ('bookings', 'Bookings'),
+        ('email_quote_views', 'Quote views from the email'),
+    ], string='Judge it on', default='enquiry_to_booking')
+    email_type = fields.Selection([
+        ('unpriced_quote', 'Unpriced enquiry email'), ('priced_quote', 'Priced quote email'),
+    ], string='Which email')
+    change_type = fields.Selection([
+        ('subject', 'Subject line'), ('template', 'Whole email (template)'),
+    ], string='What the test changes (one thing only)')
+    start_date = fields.Date(string='Start date')
+    end_date = fields.Date(string='End date')
+    websites = fields.Char(string='Websites')
+    pages = fields.Text(string='Pages')
+    except_pages = fields.Text(string='Except these pages')
+    expectation = fields.Char(string='What you expect to happen')
+    control_index = fields.Integer(string='Control arm', default=0)
+    arms_json = fields.Text(string='Arms')
