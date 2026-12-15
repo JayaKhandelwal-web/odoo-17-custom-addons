@@ -8384,7 +8384,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                     </t>
                                 </t>
                                 <t t-elif="state.settingsSection === 'Security'">
-                                    <h3 class="tp_sec_heading">Users — Security</h3>
+                                    <h3 class="tp_sec_heading"><span class="tp_set_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 3.5V11c0 5.2-3.8 9.6-9 11-5.2-1.4-9-5.8-9-11V5.5z" fill="#f0962d"/><path d="M12 6.2v11.4c3.1-1.1 5.3-3.8 5.3-7.2V7.9z" fill="#fff" opacity="0.35"/></svg></span>Users — Security</h3>
                                     <p class="tp_sec_sub">Cards are sorted by risk score (highest first) so the people who need attention float to the top.</p>
                                     <div class="tp_sec_page">
                                         <div class="tp_sec_cards">
