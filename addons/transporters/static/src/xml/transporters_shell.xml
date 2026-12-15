@@ -8414,6 +8414,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                         <div class="tp_sec_row"><span>Signed up</span><span><t t-esc="secDate(u.create_date)"/></span></div>
                                                     </div>
                                                     <div class="tp_sec_actions">
+                                                        <button type="button" class="tp_sec_btn tp_sec_btn_dark" disabled="disabled" title="2FA enrolment is not set up yet">Enrol 2FA</button>
                                                         <button type="button" class="tp_sec_btn" t-on-click="() => this.openUserEditFromSecurity(u)">Edit</button>
                                                     </div>
                                                 </div>

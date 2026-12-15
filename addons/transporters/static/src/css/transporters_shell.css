@@ -6911,8 +6911,9 @@ textarea.tp_set_input { min-height:80px; resize:vertical; }
 .tp_sec_flag_high { background: #FEE2E2; color: #991B1B; }
 .tp_sec_flag_critical { background: #7F1D1D; color: #fff; }
 .tp_sec_flag_medium { background: #FEF3C7; color: #92400E; }
-.tp_sec_stats { font-size: 11px; color: #374151; margin: 4px 0; padding: 4px 0; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+.tp_sec_stats { display: flex; flex-wrap: nowrap; align-items: center; gap: 14px; font-size: 11px; color: #374151; margin: 4px 0; padding: 4px 0; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
 .tp_sec_stats strong { color: #111827; font-weight: 700; }
+.tp_sec_btn_dark, .tp_sec_btn_dark:disabled { background: #1f2937; border-color: #1f2937; color: #fff; opacity: 1; cursor: not-allowed; }
 .tp_sec_failed_list { display: flex; flex-direction: column; max-height: 480px; overflow-y: auto; }
 .tp_sec_failed_item { font-size: 11px; line-height: 1.4; padding: 6px 0; border-bottom: 1px solid #e5e7eb; }
 .tp_sec_failed_item:last-child { border-bottom: 0; }
