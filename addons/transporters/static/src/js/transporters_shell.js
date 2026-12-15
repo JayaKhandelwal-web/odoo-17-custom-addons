@@ -160,12 +160,12 @@ const SEC_PARAM = {
 };
 
 const SETTINGS_ROLES = [
-    { name: 'Owner', system: true, perms: 'Full access', full: true },
-    { name: 'Manager', system: true, perms: '49 / 52 actions' },
-    { name: 'Sales Staff', system: true, perms: '20 / 52 actions' },
-    { name: 'Allocations Staff', system: true, perms: '16 / 52 actions' },
-    { name: 'Finance', system: true, perms: '17 / 52 actions' },
-    { name: 'Administrator', system: false, perms: 'Full access', full: true },
+    { name: 'Owner', system: true, perms: 'Full access', full: true, created: 'Tue, 01 Dec 2026 10:06' },
+    { name: 'Manager', system: true, perms: '49 / 52 actions', created: 'Tue, 01 Dec 2026 10:06' },
+    { name: 'Sales Staff', system: true, perms: '20 / 52 actions', created: 'Tue, 01 Dec 2026 10:06' },
+    { name: 'Allocations Staff', system: true, perms: '16 / 52 actions', created: 'Tue, 01 Dec 2026 10:06' },
+    { name: 'Finance', system: true, perms: '17 / 52 actions', created: 'Tue, 01 Dec 2026 10:06' },
+    { name: 'Administrator', system: false, perms: 'Full access', full: true, created: 'Tue, 01 Dec 2026 10:11' },
 ];
 
 const SETTINGS_GROUPS = [
@@ -436,6 +436,8 @@ export class TransportersShell extends Component {
             userErrors: [],
             userGroups: [],
             internalGroupId: 0,
+            adminGroupId: 0,
+            roleDraft: null,
             usersPage: 0,
             usersPageSize: 10,
             usersSort: { key: 'name', dir: 1 },
@@ -808,7 +810,8 @@ export class TransportersShell extends Component {
         const adminId = adminRef.length ? adminRef[0].res_id : 0;
         const internalRef = await this.orm.searchRead('ir.model.data', [['module', '=', 'base'], ['name', '=', 'group_user']], ['res_id']);
         this.state.internalGroupId = internalRef.length ? internalRef[0].res_id : 0;
-        const users = await this.orm.searchRead('res.users', [['share', '=', false]], ['name', 'login', 'login_date', 'create_date', 'groups_id', 'transporters_prefs'], { order: 'name' });
+        this.state.adminGroupId = adminId;
+        const users =await this.orm.searchRead('res.users', [['share', '=', false]], ['name', 'login', 'login_date', 'create_date', 'groups_id', 'transporters_prefs'], { order: 'name' });
         this.state.userGroups = tGroups;
         this.state.settingsUsers = users.map((u) => ({
             id: u.id,
@@ -1048,6 +1051,57 @@ export class TransportersShell extends Component {
         const d = this.state.userDraft;
         const days = d.daily.days.includes(day) ? d.daily.days.filter((x) => x !== day) : [...d.daily.days, day];
         this.state.userDraft = { ...d, daily: { ...d.daily, days } };
+    }
+
+    // Role Management (opened from the green Grant Access badge). Roles map to real groups:
+    // Manager -> Transporters Manager group, Administrator -> base system group. Other roles
+    // have no group in this database yet, so their checkboxes stay disabled.
+    get roleRows() {
+        const mgr = this.state.userGroups.find((g) => g.name === 'Manager');
+        return SETTINGS_ROLES.map((r) => ({
+            ...r,
+            mapped: r.name === 'Manager' ? !!mgr : r.name === 'Administrator' ? !!this.state.adminGroupId : false,
+            deny: r.full ? 0 : 52 - parseInt(r.perms, 10),
+        }));
+    }
+
+    openUserRoles(u) {
+        const mgr = this.state.userGroups.find((g) => g.name === 'Manager');
+        const checks = {};
+        SETTINGS_ROLES.forEach((r) => {
+            if (r.name === 'Administrator') checks[r.name] = !!u.isAdmin;
+            else if (r.name === 'Manager') checks[r.name] = !!mgr && u.groupIds.includes(mgr.id);
+            else checks[r.name] = false;
+        });
+        this.state.roleDraft = { id: u.id, name: u.name, login: u.login, checks };
+        this.state.userMsg = '';
+        this.state.userErrors = [];
+    }
+
+    closeRoleDraft() {
+        this.state.roleDraft = null;
+        this.state.userMsg = '';
+    }
+
+    setRoleCheck(name, checked) {
+        this.state.roleDraft.checks[name] = !!checked;
+    }
+
+    async saveRoleDraft() {
+        const d = this.state.roleDraft;
+        const ops = [];
+        const mgr = this.state.userGroups.find((g) => g.name === 'Manager');
+        if (mgr) ops.push([d.checks.Manager ? 4 : 3, mgr.id]);
+        if (this.state.adminGroupId) ops.push([d.checks.Administrator ? 4 : 3, this.state.adminGroupId]);
+        try {
+            await this.orm.write('res.users', [d.id], { groups_id: ops });
+            this.state.roleDraft = null;
+            this.state.userMsg = '';
+            await this.loadSettingsLists();
+            this.setFlash('settingsBanner', { type: 'ok', text: 'Updated!' });
+        } catch (err) {
+            this.state.userMsg = 'Could not save roles: ' + (err.data?.message || err.message || 'unknown error');
+        }
     }
 
     closeUserDraft() {

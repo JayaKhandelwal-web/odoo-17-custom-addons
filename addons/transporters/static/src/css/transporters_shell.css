@@ -7464,3 +7464,27 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_set_main .tp_eu_edf { display: flex; justify-content: space-between; align-items: center; }
 .tp_set_main .tp_eu_hint kbd { font-family: inherit; border: 1px solid #d1d5db; border-radius: 3px; padding: 0 3px; background: #fff; }
 .tp_set_main .tp_eu_ta::placeholder { font-size: 14px; }
+
+/* Role Management page (opened from the green Grant Access badge), as on the live page */
+.tp_set_main .tp_rl { width: 515px; box-sizing: border-box; padding-top: 14px; }
+.tp_set_main .tp_rl_title { display: flex; align-items: center; gap: 8px; margin: 0; height: 26px; }
+.tp_set_main .tp_rl_title .tp_eu_name { font-size: 22px; font-weight: 700; line-height: 26px; color: #111827; }
+.tp_set_main .tp_rl_sub { font-size: 13px; color: #6b7280; margin-left: 6px; }
+.tp_set_main .tp_rl_card { margin-top: 20px; background: #fefefc; border: 1px solid #d1d5db; border-radius: 10px; overflow: hidden; }
+.tp_set_main .tp_rl_label { padding: 16px 15px 0; font-size: 14px; font-weight: 700; color: #374151; line-height: 21px; }
+.tp_set_main .tp_rl_email { margin: 7px 15px 0; height: 34px; line-height: 34px; padding: 0 12px; background: #f3f4f6; border-radius: 6px; font-size: 14px; color: #111827; box-sizing: border-box; }
+.tp_set_main .tp_rl_table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+.tp_set_main .tp_rl_table th { height: 38px; padding: 0 8px; text-align: left; font-size: 12px; font-weight: 500; text-transform: uppercase; color: #6b7280; border-top: 1px solid #d1d5db; border-bottom: 1px solid #d1d5db; }
+.tp_set_main .tp_rl_table td { height: 57px; padding: 4px 8px; font-size: 13px; color: #374151; border-bottom: 1px solid #d1d5db; vertical-align: middle; }
+.tp_set_main .tp_rl_table tbody tr:last-child td { border-bottom: 0; }
+.tp_set_main .tp_rl_c_chk { width: 40px; padding-left: 16px !important; }
+.tp_set_main .tp_rl_nochk { display: inline-block; width: 16px; }
+.tp_set_main .tp_rl_chk { width: 16px; height: 16px; margin: 0; accent-color: #f0962d; cursor: pointer; }
+.tp_set_main .tp_rl_chk:disabled { cursor: not-allowed; opacity: 0.5; }
+.tp_set_main .tp_rl_name { font-size: 14px; font-weight: 600; color: #111827; }
+.tp_set_main .tp_rl_created { font-size: 13px; color: #374151; line-height: 18px; }
+.tp_set_main .tp_rl_table .tp_set_lbl { font-size: 11px; }
+.tp_set_main .tp_rl_foot { display: flex; align-items: center; gap: 28px; padding: 22px 21px 24px; }
+.tp_set_main .tp_rl_submit { width: 72px; height: 34px; border: 0; border-radius: 8px; background: #f0962d; color: #fff; font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; }
+.tp_set_main .tp_rl_cancel { background: none; border: 0; color: #337ab7; font-size: 14px; font-family: inherit; cursor: pointer; padding: 0; }
+.tp_set_main .tp_set_lbl_btn { border: 0; cursor: pointer; font-family: inherit; }
