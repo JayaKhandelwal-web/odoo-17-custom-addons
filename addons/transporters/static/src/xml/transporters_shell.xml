@@ -8297,15 +8297,15 @@ QR-AAA-112,Bob Jones,3C</div>
                                         <div class="tp_rp">
                                             <div class="tp_rp_head">
                                                 <div>
-                                                    <h2 class="tp_rp_title"><span class="tp_eu_name"><t t-esc="state.roleEdit.roleName"/></span></h2>
-                                                    <p class="tp_rp_sub">Edit role permissions — toggle the actions this role is allowed to perform.</p>
+                                                    <h2 class="tp_rp_title"><span class="tp_eu_name"><t t-if="state.roleEdit.isNew">New role</t><t t-else=""><t t-esc="state.roleEdit.roleName"/></t></span></h2>
+                                                    <p class="tp_rp_sub"><t t-if="state.roleEdit.isNew">Create a role and choose what its members can do.</t><t t-else="">Edit role permissions — toggle the actions this role is allowed to perform.</t></p>
                                                 </div>
                                                 <button type="button" class="tp_rp_back" t-on-click="() => this.closeRoleEdit()">← All roles</button>
                                             </div>
                                             <p t-if="state.userMsg" class="tp_set_msg"><t t-esc="state.userMsg"/></p>
                                             <div class="tp_rp_box">
                                                 <div class="tp_rl_label">Role name</div>
-                                                <input type="text" class="tp_rp_name" readonly="readonly" t-att-value="state.roleEdit.roleName"/>
+                                                <input type="text" class="tp_rp_name" t-att-readonly="state.roleEdit.isNew ? null : 'readonly'" placeholder="Role name" t-att-value="state.roleEdit.roleName" t-on-input="(ev) => this.setRoleName(ev.target.value)"/>
                                             </div>
                                             <div class="tp_rp_super">
                                                 <label class="tp_rp_superl"><input type="checkbox" class="tp_rl_chk" t-att-checked="state.roleEdit.superAdmin" t-on-change="(ev) => this.setRoleSuperAdmin(ev.target.checked)"/><b>Super-administrator</b> — grants every action across every scope.</label>
@@ -8322,7 +8322,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                 </t>
                                             </div>
                                             <div class="tp_rl_foot">
-                                                <button type="button" class="tp_rl_submit tp_rp_save" t-on-click="() => this.saveRoleEdit()">Save changes</button>
+                                                <button type="button" class="tp_rl_submit tp_rp_save" t-on-click="() => this.saveRoleEdit()"><t t-if="state.roleEdit.isNew">Create role</t><t t-else="">Save changes</t></button>
                                                 <button type="button" class="tp_rl_cancel" t-on-click="() => this.closeRoleEdit()">Cancel</button>
                                             </div>
                                         </div>
@@ -8365,7 +8365,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                             <h2 class="tp_rv_title">Roles</h2>
                                             <p class="tp_rv_sub">Roles and the permissions they grant.</p>
                                         </div>
-                                        <button type="button" class="tp_rv_new" disabled="disabled" title="Role management is not set up yet">+ New role</button>
+                                        <button type="button" class="tp_rv_new" t-on-click="() => this.openRoleCreate()">+ New role</button>
                                     </div>
                                     <section class="tp_rv_card">
                                         <table class="tp_rv_table">

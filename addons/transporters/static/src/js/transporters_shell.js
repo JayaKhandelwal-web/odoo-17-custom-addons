@@ -1190,6 +1190,16 @@ export class TransportersShell extends Component {
         this.state.userMsg = '';
     }
 
+    // + New role (View Roles). Same page as Edit role permissions, with an editable name.
+    openRoleCreate() {
+        this.state.roleEdit = { id: 0, isNew: true, roleName: '', superAdmin: false, actions: {}, query: '' };
+        this.state.userMsg = '';
+    }
+
+    setRoleName(v) {
+        this.state.roleEdit.roleName = v;
+    }
+
     closeRoleEdit() {
         this.state.roleEdit = null;
         this.state.userMsg = '';
@@ -1216,6 +1226,25 @@ export class TransportersShell extends Component {
     async saveRoleEdit() {
         const e = this.state.roleEdit;
         const perms = JSON.stringify({ superAdmin: !!e.superAdmin, actions: e.actions });
+        if (e.isNew) {
+            const name = (e.roleName || '').trim();
+            if (!name) {
+                this.state.userMsg = 'Role name is required.';
+                return;
+            }
+            const taken = SETTINGS_ROLES.some((r) => r.name.toLowerCase() === name.toLowerCase());
+            let dup = null;
+            try {
+                [dup] = await this.orm.searchRead('transporters.role.permission', [['role_name', '=', name]], ['id']);
+            } catch (err) {
+                dup = null;
+            }
+            if (taken || dup) {
+                this.state.userMsg = 'A role with this name already exists.';
+                return;
+            }
+            e.roleName = name;
+        }
         try {
             if (e.id) {
                 await this.orm.write('transporters.role.permission', [e.id], { perms });
@@ -1226,7 +1255,7 @@ export class TransportersShell extends Component {
             this.state.userMsg = '';
             this.setFlash('settingsBanner', { type: 'ok', text: 'Updated!' });
         } catch (err) {
-            this.state.userMsg = 'Could not save permissions: ' + (err.data?.message || err.message || 'unknown error');
+            this.state.userMsg = (e.isNew ? 'Could not create role: ' : 'Could not save permissions: ') + (err.data?.message || err.message || 'unknown error');
         }
     }
 
