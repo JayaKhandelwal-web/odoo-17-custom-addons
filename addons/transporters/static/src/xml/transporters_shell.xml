@@ -8504,7 +8504,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                     <input type="text" class="tp_set_dt_input" placeholder="Search" t-att-value="state.custCatQuery" t-on-input="(ev) => this.setCustCatQuery(ev.target.value)"/>
                                                 </label>
                                             </div>
-                                            <table class="tp_set_table tp_set_users_table">
+                                            <table class="tp_set_table tp_set_users_table tp_cc_table">
                                                 <thead><tr>
                                                     <th class="tp_set_sortable" t-on-click="() => this.sortCustCats('name')">Category Name <span t-attf-class="tp_set_sort_ind {{ state.custCatSort.key === 'name' ? 'tp_cc_sort_on' : '' }}"><t t-esc="state.custCatSort.key === 'name' ? (state.custCatSort.dir > 0 ? '▲' : '▼') : '⇅'"/></span></th>
                                                     <th class="tp_set_sortable" t-on-click="() => this.sortCustCats('create_date')">Created At <span t-attf-class="tp_set_sort_ind {{ state.custCatSort.key === 'create_date' ? 'tp_cc_sort_on' : '' }}"><t t-esc="state.custCatSort.key === 'create_date' ? (state.custCatSort.dir > 0 ? '▲' : '▼') : '⇅'"/></span></th>

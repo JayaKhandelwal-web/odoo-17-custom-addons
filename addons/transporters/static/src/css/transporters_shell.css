@@ -7560,3 +7560,10 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_set_main .tp_rp_code { align-self: flex-start; font-size: 11px; color: #374151; background: #f3f4f6; border-radius: 3px; padding: 1px 6px; font-family: Consolas, monospace; }
 .tp_set_main .tp_rp .tp_rl_foot { padding: 24px 0 0; }
 .tp_set_main .tp_rp_save { width: 120px; }
+
+/* Customer Categories: Category Name wide, Created At in the middle, sort arrows at the right of each header. */
+.tp_set_main .tp_cc_table th:nth-child(1), .tp_set_main .tp_cc_table td:nth-child(1) { width: 49%; }
+.tp_set_main .tp_cc_table th:nth-child(2), .tp_set_main .tp_cc_table td:nth-child(2) { width: 39%; }
+.tp_set_main .tp_cc_table th:nth-child(3), .tp_set_main .tp_cc_table td:nth-child(3) { width: 12%; }
+.tp_set_main .tp_cc_table thead th.tp_set_sortable { position: relative; padding-right: 30px; }
+.tp_set_main .tp_cc_table thead th .tp_set_sort_ind { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); margin: 0; }
