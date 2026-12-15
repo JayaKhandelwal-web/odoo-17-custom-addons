@@ -1229,7 +1229,7 @@ export class TransportersShell extends Component {
         if (e.isNew) {
             const name = (e.roleName || '').trim();
             if (!name) {
-                this.state.userMsg = 'Role name is required.';
+                this.state.settingsBanner = { type: 'err', text: 'The name field is required.' };
                 return;
             }
             const taken = SETTINGS_ROLES.some((r) => r.name.toLowerCase() === name.toLowerCase());
@@ -1240,7 +1240,7 @@ export class TransportersShell extends Component {
                 dup = null;
             }
             if (taken || dup) {
-                this.state.userMsg = 'A role with this name already exists.';
+                this.state.settingsBanner = { type: 'err', text: 'A role with this name already exists.' };
                 return;
             }
             e.roleName = name;
