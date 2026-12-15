@@ -1,0 +1,25 @@
+#!/bin/sh
+# Start/stop the Wi-Fi announcement watcher and the offline QR-code Wi-Fi setup watcher.
+start_one() {   # start_one <pidfile> <script>
+	[ -x "$2" ] || return 0
+	if [ -s "$1" ] && kill -0 "$(cat $1)" 2>/dev/null; then return 0; fi
+	( trap '' HUP; exec "$2" ) </dev/null >/dev/null 2>&1 &
+	echo $! > "$1"
+}
+stop_one() { [ -s "$1" ] && kill "$(cat $1)" 2>/dev/null; rm -f "$1"; }
+case "$1" in
+	start)
+		start_one /var/run/announce.pid /etc/announce/watch.sh
+		start_one /var/run/qrwatch.pid /usr/sbin/qrwatch
+		start_one /var/run/wifisync.pid /usr/sbin/wifisync
+		;;
+	stop)
+		stop_one /var/run/announce.pid
+		stop_one /var/run/qrwatch.pid
+		stop_one /var/run/wifisync.pid
+		;;
+	restart)
+		$0 stop; $0 start
+		;;
+esac
+exit 0

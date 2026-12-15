@@ -13,8 +13,9 @@ export class JftechConnectCamera extends Component {
     setup() {
         this.rpc = useService("rpc");
         this.action = useService("action");
+        this.orm = useService("orm");
         this.state = useState({
-            ssid: "", password: "", name: "", showPwd: false,
+            ssid: "", password: "", name: "", showPwd: false, stock: false,
             step: "form", // form | qr | done | failed
             qr: "", code: "", message: "", debug: "", cameraId: null, serial: "",
             waited: 0, manualSerial: "", busy: false, cameras: [], pickedId: "any",
@@ -30,7 +31,7 @@ export class JftechConnectCamera extends Component {
 
     async generate() {
         this.state.message = "";
-        const res = await this.rpc("/jftech_cctv/connect/start", { ssid: this.state.ssid, password: this.state.password });
+        const res = await this.rpc("/jftech_cctv/connect/start", { ssid: this.state.ssid, password: this.state.password, stock: this.state.stock, name: this.state.name });
         if (res.error) {
             this.state.message = res.error;
             return;
@@ -50,18 +51,26 @@ export class JftechConnectCamera extends Component {
         // wait on the pairing server back-to-back, so a report from the camera is never missed between checks
         while (runId === this.run && this.state.step === "qr") {
             this.state.waited = Math.round((Date.now() - this.startedAt) / 1000);
-            if (Date.now() - this.startedAt > GIVE_UP_MS) {
+            if (Date.now() - this.startedAt > (this.state.stock ? GIVE_UP_MS : GIVE_UP_MS * 2)) {
                 this.state.step = "failed";
-                this.state.message = "The camera did not report in within 4 minutes. If the camera said it joined the WiFi, enter its serial number below. Otherwise check the WiFi name and password and try again.";
+                this.state.message = this.state.stock
+                    ? "The camera did not report in time. If the camera said it joined the WiFi, enter its serial number below. Otherwise check the WiFi name and password and try again."
+                    : "The camera has not reported in yet. If it said it joined the WiFi, it may still be finishing its setup: open Cofe CCTV > Cameras in a minute, it will appear there by itself. Otherwise check the WiFi name and password and try again.";
                 return;
             }
             let res;
             try {
-                res = this.state.pickedId === "any"
-                    ? await this.rpc("/jftech_cctv/connect/watch", { baseline: this.baseline })
-                    : this.state.pickedId
-                    ? await this.rpc("/jftech_cctv/connect/online", { camera_id: this.state.pickedId })
-                    : await this.rpc("/jftech_cctv/connect/check", { code: this.state.code, name: this.state.name, started: this.state.started });
+                if (this.state.pickedId === "any") {
+                    // cameras on the original firmware report through the JFTECH cloud; ours report through their
+                    // enrolment, which uses the one-time code inside the QR
+                    res = this.state.stock
+                        ? await this.rpc("/jftech_cctv/connect/watch", { baseline: this.baseline })
+                        : await this.rpc("/jftech_cctv/connect/check", { code: this.state.code, name: this.state.name, started: this.state.started });
+                } else if (this.state.pickedId) {
+                    res = await this.rpc("/jftech_cctv/connect/online", { camera_id: this.state.pickedId });
+                } else {
+                    res = await this.rpc("/jftech_cctv/connect/check", { code: this.state.code, name: this.state.name, started: this.state.started });
+                }
             } catch (e) {
                 await new Promise((r) => setTimeout(r, 2000));
                 continue;
@@ -70,17 +79,17 @@ export class JftechConnectCamera extends Component {
                 return;
             }
             if (res.status === "done") {
-                Object.assign(this.state, { step: "done", cameraId: res.camera_id, serial: res.serial,
+                Object.assign(this.state, { step: "done", cameraId: res.camera_id, serial: res.serial, cameraName: res.name || "",
                     message: this.state.pickedId
                         ? `${res.name} is online and ready in Odoo.`
-                        : `Camera ${res.serial} is connected and added to Odoo.` });
+                        : `Success! ${res.name || "The camera"} is connected to the WiFi and added to Odoo.` });
             } else if (res.status === "bind_failed" || res.status === "error") {
                 Object.assign(this.state, { step: "failed", serial: res.serial || "", message: res.message || "Something went wrong." });
             } else if (res.status === "unknown") {
                 Object.assign(this.state, { step: "failed", debug: res.raw,
                     message: "The camera answered, but I could not read its serial number from the reply. Enter the serial number below." });
             } else {
-                await new Promise((r) => setTimeout(r, this.state.pickedId ? 3000 : 300));
+                await new Promise((r) => setTimeout(r, this.state.stock ? (this.state.pickedId ? 3000 : 300) : 2000));
             }
         }
     }
@@ -102,6 +111,13 @@ export class JftechConnectCamera extends Component {
         this.run = (this.run || 0) + 1;
         clearInterval(this.timer);
         Object.assign(this.state, { step: "form", qr: "", code: "", message: "", debug: "" });
+    }
+
+    async openLive() {
+        const act = await this.orm.call("jftech.camera", "action_live_view", [[this.state.cameraId]]);
+        if (act) {
+            this.action.doAction(act);
+        }
     }
 
     openCamera() {

@@ -37,6 +37,11 @@
                     </div>
                     <div class="form-text">Used only to build the QR code. It is not saved.</div>
                 </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="stockCam" t-model="state.stock"/>
+                    <label class="form-check-label" for="stockCam">This is a camera still on its original (Cofe/JFTECH) firmware</label>
+                    <div class="form-text">Leave this off for our own cameras. It gives a simpler QR code that is easier for the camera to read.</div>
+                </div>
                 <div class="mb-3" t-if="!state.pickedId or state.pickedId === 'any'">
                     <label class="form-label fw-bold">Camera name (optional)</label>
                     <input class="form-control" t-model="state.name" placeholder="e.g. Bus 12 front"/>
@@ -48,10 +53,10 @@
             <div t-if="state.step === 'qr'" class="text-center">
                 <ol class="text-start">
                     <li>Power on the camera. If it was used before, reset it so it is waiting for setup.</li>
-                    <li>Hold the camera lens about 15 to 30 cm from this QR code.</li>
+                    <li>Hold this screen about 60 to 80 cm from the camera lens, straight on, with the whole QR code in view. Turn the screen brightness down to about half so the camera does not wash it out.</li>
                     <li>Wait for the camera to beep or announce that it is connecting.</li>
                 </ol>
-                <img t-att-src="state.qr" alt="QR code" style="width: 320px; height: 320px; background: #fff; padding: 8px; border: 1px solid #ddd;"/>
+                <img t-att-src="state.qr" alt="QR code" style="box-sizing: content-box; width: 320px; height: 320px; background: #fff; padding: 24px; border: 1px solid #ddd; filter: brightness(0.62);"/>
                 <p class="mt-3"><i class="fa fa-spinner fa-spin"/> Waiting for the camera to connect... (<t t-esc="state.waited"/> s)</p>
                 <div class="text-start border rounded p-3 mt-3" t-if="state.waited >= 45 and !state.pickedId">
                     <p class="mb-2">Did the camera say it connected to the WiFi, but this page is still waiting? Enter the serial number from the camera label (or the app) and add it directly:</p>
@@ -64,15 +69,21 @@
             </div>
 
             <div t-if="state.step === 'done'">
-                <div class="alert alert-success d-flex align-items-center"><i class="fa fa-check-circle fa-2x me-3"/><div class="fw-bold" t-esc="state.message"/></div>
-                <button class="btn btn-primary" t-on-click="openCamera">Open camera</button>
+                <div class="alert alert-success d-flex align-items-center"><i class="fa fa-check-circle fa-2x me-3"/>
+                    <div>
+                        <div class="fw-bold fs-5" t-esc="state.message"/>
+                        <div class="small" t-if="state.serial">Serial number: <t t-esc="state.serial"/></div>
+                    </div>
+                </div>
+                <button class="btn btn-primary" t-on-click="openLive"><i class="fa fa-video-camera"/> Live view</button>
+                <button class="btn btn-outline-primary ms-2" t-on-click="openCamera">Open camera</button>
                 <button class="btn btn-secondary ms-2" t-on-click="reset">Connect another</button>
             </div>
 
             <div t-if="state.step === 'failed'">
                 <div class="alert alert-danger" t-esc="state.message"/>
                 <pre t-if="state.debug" class="small" t-esc="state.debug"/>
-                <div class="input-group mb-3" t-if="!state.serial">
+                <div class="input-group mb-3" t-if="!state.serial and state.stock">
                     <input class="form-control" t-model="state.manualSerial" placeholder="Serial number from the camera label" autocomplete="off"/>
                     <button class="btn btn-primary" t-on-click="addBySerial" t-att-disabled="!state.manualSerial or state.busy">Add this camera</button>
                 </div>

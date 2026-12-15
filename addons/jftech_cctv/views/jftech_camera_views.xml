@@ -16,6 +16,12 @@
                             groups="jftech_cctv.group_jftech_cctv_manager"/>
                     <button name="action_test_connection" type="object" string="Test Connection" invisible="connection != 'cloud'"
                             groups="jftech_cctv.group_jftech_cctv_manager"/>
+                    <button name="action_approve_enrollment" type="object" string="Approve camera" class="btn-primary"
+                            invisible="enroll_state != 'pending' and not enroll_pending_pubkey" groups="jftech_cctv.group_jftech_cctv_manager"
+                            confirm="This camera is asking to join your CCTV network (or came back with a new key). Approve it only if you recognise the serial number."/>
+                    <button name="action_change_wifi" type="object" string="Change WiFi"
+                            invisible="connection != 'local' or enroll_state != 'approved' or camera_family != 'openipc'"
+                            groups="jftech_cctv.group_jftech_cctv_manager"/>
                     <field name="online_status" widget="statusbar" statusbar_visible="offline,online"/>
                     <field name="state" widget="statusbar"/>
                 </header>
@@ -40,6 +46,16 @@
                         <group string="Camera">
                             <field name="serial_number"/>
                             <field name="connection"/>
+                            <field name="camera_family" invisible="connection != 'local'"/>
+                            <field name="audio_cleanup" invisible="connection != 'local'"/>
+                            <field name="enroll_state" invisible="connection != 'local'"/>
+                            <field name="enroll_pubkey" invisible="not enroll_pubkey" groups="jftech_cctv.group_jftech_cctv_manager"/>
+                            <field name="enroll_pending_pubkey" string="New key waiting for approval" invisible="not enroll_pending_pubkey" groups="jftech_cctv.group_jftech_cctv_manager"/>
+                            <field name="enroll_mac" invisible="not enroll_mac"/>
+                            <field name="enroll_seen" invisible="not enroll_seen"/>
+                            <field name="wifi_change_state" invisible="wifi_change_state == 'none'"/>
+                            <field name="wifi_change_ssid" invisible="wifi_change_state == 'none'"/>
+                            <field name="wifi_change_msg" invisible="not wifi_change_msg"/>
                             <field name="site_id" invisible="connection != 'local'"/>
                             <field name="local_ip" invisible="connection != 'local'" required="connection == 'local'"/>
                             <field name="mac_address" invisible="connection != 'local'"/>
@@ -50,6 +66,7 @@
                             <field name="stream"/>
                             <field name="protocol"/>
                             <field name="record_enabled"/>
+                            <field name="offline_alert" invisible="connection != 'local'"/>
                         </group>
                         <group string="Device Login" groups="jftech_cctv.group_jftech_cctv_manager">
                             <field name="device_username"/>
@@ -68,6 +85,31 @@
         </field>
     </record>
 
+    <record id="view_jftech_camera_wifi_form" model="ir.ui.view">
+        <field name="name">jftech.camera.wifi.form</field>
+        <field name="model">jftech.camera.wifi</field>
+        <field name="arch" type="xml">
+            <form string="Change WiFi">
+                <div class="text-muted mb-3">
+                    Type the new WiFi for this camera. The camera picks it up through its tunnel within a minute and tries it.
+                    Its current WiFi stays saved: if the new one does not work, the camera goes back to the old one and tells
+                    you here. The camera must be online now.
+                </div>
+                <group>
+                    <field name="camera_id" readonly="1"/>
+                    <field name="ssid" placeholder="New WiFi name (2.4 GHz)"/>
+                    <field name="show_password"/>
+                    <field name="password" invisible="show_password" password="True"/>
+                    <field name="password" invisible="not show_password" string="WiFi password"/>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object" string="Send to camera" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
     <record id="view_jftech_camera_tree" model="ir.ui.view">
         <field name="name">jftech.camera.tree</field>
         <field name="model">jftech.camera</field>
@@ -77,6 +119,7 @@
                 <field name="name"/>
                 <field name="location"/>
                 <field name="serial_number"/>
+                <field name="enroll_state" widget="badge" decoration-warning="enroll_state == 'pending'" decoration-success="enroll_state == 'approved'" optional="show"/>
                 <field name="online_status" widget="badge" decoration-success="online_status == 'online'" decoration-danger="online_status == 'offline'"/>
                 <field name="last_online"/>
                 <field name="state" widget="badge" decoration-success="state == 'ok'" decoration-danger="state == 'error'"/>
@@ -128,6 +171,7 @@
                 <field name="name"/>
                 <field name="serial_number"/>
                 <field name="location"/>
+                <filter name="waiting" string="Waiting for approval" domain="['|', ('enroll_state','=','pending'), ('enroll_pending_pubkey','!=',False)]"/>
                 <filter name="archived" string="Archived" domain="[('active','=',False)]"/>
             </search>
         </field>

@@ -1,0 +1,43 @@
+# CCTV server (Google Cloud VM): tunnel gateway + recorder + HTTPS for live video.
+# Layout on the server (made by setup.sh):  /opt/cctv/{gateway,recorder,docker-compose.yml,Caddyfile,.env}
+# Recordings live on the data disk mounted at /srv/cctv.
+services:
+  cctv-gw:
+    build: ./gateway
+    cap_add: [NET_ADMIN]
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    env_file: .env
+    environment:
+      - ODOO_URL=${ODOO_URL}
+    ports:
+      - "51820:51820/udp"       # cameras call this (WireGuard)
+      - "8091:8091"             # management API (token protected; firewall allows only the Odoo server)
+      - "127.0.0.1:8090:8090"   # live relay (served by the recorder); only Caddy reaches it
+    volumes:
+      - cctv-gw-data:/data
+    restart: always
+  recorder:
+    build: ./recorder
+    network_mode: "service:cctv-gw"     # inside the gateway's network, so it reaches cameras by tunnel address
+    user: "101:101"
+    env_file: .env
+    environment:
+      - ODOO_URL=${ODOO_URL}
+      - RECORD_DIR=/srv/cctv/recordings
+    volumes:
+      - /srv/cctv/recordings:/srv/cctv/recordings
+    depends_on:
+      - cctv-gw
+    restart: always
+  caddy:
+    image: caddy:2
+    network_mode: host                  # owns ports 80/443; certificates are fetched automatically
+    env_file: .env                      # CCTV_HOST (the video address) for the Caddyfile
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    restart: always
+volumes:
+  cctv-gw-data: {}
+  caddy-data: {}

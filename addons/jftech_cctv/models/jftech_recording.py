@@ -1,6 +1,12 @@
+import hashlib
+import hmac
 import logging
 import os
+import time
 from datetime import timedelta
+from urllib.parse import quote
+
+import requests
 
 from odoo import api, fields, models, _
 from odoo.tools import config
@@ -9,6 +15,7 @@ _logger = logging.getLogger(__name__)
 
 DEFAULT_RETENTION_DAYS = 30
 DEFAULT_MAX_STORAGE_GB = 40
+FILE_LINK_TTL = 4 * 3600      # a playback link works for four hours
 
 
 def recordings_root():
@@ -34,6 +41,25 @@ class JftechRecording(models.Model):
 
     _sql_constraints = [('filename_unique', 'unique(filename)', 'This recording is already registered.')]
 
+    # -- Footage on a separate CCTV server --------------------------------------------------------------
+    # When jftech_cctv.recordings_remote is on, the files live on the CCTV server's disk (next to the recorder).
+    # Odoo then plays them through signed links to that server and asks it to delete old footage.
+    @api.model
+    def _remote(self):
+        return (self.env['ir.config_parameter'].sudo().get_param('jftech_cctv.recordings_remote') or '').lower() in ('1', 'true', 'yes')
+
+    @api.model
+    def _file_sig(self, op, rel, exp):
+        secret = self.env['ir.config_parameter'].sudo().get_param('jftech_cctv.recorder_token') or ''
+        return hmac.new(secret.encode(), ('%s:%s:%s' % (op, rel, exp)).encode(), hashlib.sha256).hexdigest()
+
+    def _file_url(self, op='file'):
+        """Signed, time-limited link to this recording on the CCTV server."""
+        self.ensure_one()
+        base = (self.env['ir.config_parameter'].sudo().get_param('jftech_cctv.live_base_url') or 'http://localhost:8090').rstrip('/')
+        exp = int(time.time()) + FILE_LINK_TTL
+        return '%s/file/%s?e=%s&sig=%s' % (base, quote(self.filename, safe='/'), exp, self._file_sig(op, self.filename, exp))
+
     @api.depends('camera_id.name', 'date_start')
     def _compute_name(self):
         for rec in self:
@@ -56,9 +82,10 @@ class JftechRecording(models.Model):
                 rec.video_html = ('<div class="alert alert-info">This trip is still being recorded. '
                                   'It becomes playable a few minutes after the camera stops.</div>')
             elif rec.id:
+                src = rec._file_url() if rec._remote() else '/jftech_cctv/recording/%d' % rec.id
                 rec.video_html = (
                     '<video controls preload="metadata" style="width:100%%;max-height:70vh;background:#000" '
-                    'src="/jftech_cctv/recording/%d"></video>' % rec.id)
+                    'src="%s"></video>' % src)
             else:
                 rec.video_html = False
 
@@ -69,7 +96,19 @@ class JftechRecording(models.Model):
         return path if path.startswith(root + os.sep) else None
 
     def unlink(self):
+        remote = self._remote()
         for rec in self:
+            if remote:
+                # the file is on the CCTV server: ask it to delete (404 = already gone). A failure is logged and the
+                # recorder's own safety-net cleanup removes the file later, so the disk cannot fill up.
+                if rec.state == 'done' and rec.filename:
+                    try:
+                        r = requests.delete(rec._file_url('del'), timeout=15)
+                        if r.status_code not in (200, 204, 404):
+                            _logger.warning('CCTV server refused to delete %s: HTTP %s', rec.filename, r.status_code)
+                    except requests.RequestException as e:
+                        _logger.warning('Could not reach the CCTV server to delete %s: %s', rec.filename, e)
+                continue
             path = rec._abs_path()
             if path and os.path.isfile(path):
                 try:

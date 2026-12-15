@@ -14,4 +14,16 @@
         <field name="implied_ids" eval="[(4, ref('group_jftech_cctv_user'))]"/>
         <field name="users" eval="[(4, ref('base.user_admin'))]"/>
     </record>
+    <!-- Administrator: opens the CCTV "Users" page and decides who gets which CCTV role (Viewer / Manager / Administrator) -->
+    <record id="group_jftech_cctv_admin" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="category_id" ref="module_category_jftech_cctv"/>
+        <field name="implied_ids" eval="[(4, ref('group_jftech_cctv_manager'))]"/>
+        <field name="users" eval="[(4, ref('base.user_admin'))]"/>
+    </record>
+    <!-- Only CCTV: a user in this group sees the CCTV app and nothing else in the app list -->
+    <record id="group_jftech_cctv_only" model="res.groups">
+        <field name="name">Only CCTV (hide all other apps)</field>
+        <field name="category_id" ref="module_category_jftech_cctv"/>
+    </record>
 </odoo>
