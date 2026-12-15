@@ -8113,7 +8113,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                             <p t-if="state.userMsg" class="tp_set_msg"><t t-esc="state.userMsg"/></p>
                                             <div class="tp_eu_grid">
                                                 <section class="tp_eu_panel tp_eu_profile">
-                                                    <div class="tp_eu_h" style="top:20px">Profile</div>
+                                                    <div class="tp_eu_band"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f0962d" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>Profile</span><svg class="tp_eu_help" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#9ca3af" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="10"/></svg></div>
                                                     <label class="tp_eu_l" style="top:62px">First name</label>
                                                     <input type="text" class="tp_eu_in" style="top:88px;width:267px" t-att-value="state.userDraft.first" t-on-input="(ev) => this.setUserDraft('first', ev.target.value)"/>
                                                     <label class="tp_eu_l" style="top:137px">Last name</label>
@@ -8129,21 +8129,26 @@ QR-AAA-112,Bob Jones,3C</div>
                                                         <input type="password" class="tp_eu_in tp_eu_in2" t-att-value="state.userDraft.password2" t-on-input="(ev) => this.setUserDraft('password2', ev.target.value)"/>
                                                     </div>
                                                     <label class="tp_eu_cb" style="top:287px"><input type="checkbox" t-att-checked="state.userDraft.salesperson" t-on-change="(ev) => this.setUserDraft('salesperson', ev.target.checked)"/> Salesperson</label>
-                                                    <div class="tp_eu_hp">Phone Number</div>
-                                                    <div class="tp_eu_phone">
-                                                        <t t-foreach="this.userPhoneRows" t-as="row" t-key="row.k">
-                                                            <label class="tp_eu_rad"><input type="radio" name="tp_eu_phone" t-att-value="row.k" t-att-checked="state.userDraft.phone === row.k" t-on-change="() => this.setUserDraft('phone', row.k)"/><span><t t-esc="row.label"/></span></label>
-                                                        </t>
+                                                    <div class="tp_eu_pbox">
+                                                        <div class="tp_eu_band tp_eu_band_s"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f0962d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg><span>Phone Number</span><svg class="tp_eu_help" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#9ca3af" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01"/></svg></div>
+                                                        <div class="tp_eu_phone">
+                                                            <t t-foreach="this.userPhoneRows" t-as="row" t-key="row.k">
+                                                                <label class="tp_eu_rad"><input type="radio" name="tp_eu_phone" t-att-value="row.k" t-att-checked="state.userDraft.phone === row.k" t-on-change="() => this.setUserDraft('phone', row.k)"/><span><t t-esc="row.label"/></span></label>
+                                                            </t>
+                                                        </div>
                                                     </div>
                                                     <label class="tp_eu_l" style="top:327px">Email Signature</label>
                                                     <div class="tp_eu_ed">
-                                                        <div class="tp_eu_tb"><span>P</span><span>H1</span><span>H2</span><span>H3</span></div>
-                                                        <textarea class="tp_eu_ta" placeholder="Type / for variables · Ctrl+Enter to send" t-att-value="state.userDraft.signature" t-on-input="(ev) => this.setUserDraft('signature', ev.target.value)"></textarea>
-                                                        <div class="tp_eu_edf"><t t-esc="this.userSignatureWords"/> words</div>
+                                                        <div class="tp_eu_tb">
+                                                            <div class="tp_eu_tbr"><span class="tp_eu_on">P</span><span>H1</span><span>H2</span><span>H3</span><i class="tp_eu_sep"></i><b>B</b><em>I</em><u>U</u><s>S</s><i class="tp_eu_sep"></i><span>&#9998;</span><span>&#8856;</span><i class="tp_eu_sep"></i><span class="tp_eu_on">&#8801;</span><span>&#8801;</span><span>&#8801;</span></div>
+                                                            <div class="tp_eu_tbr"><span>&#8801;</span><span>&#8226;</span><span>1.</span><span>&#8220;</span><span>&#8212;</span><span>&#9741;</span><span>&#9635;</span><span>&#8596;</span><span>&#9679;</span><span>&lt;/&gt;</span><span>&#8630;</span><span>&#8631;</span></div>
+                                                        </div>
+                                                        <textarea class="tp_eu_ta" placeholder="Write your message..." t-att-value="state.userDraft.signature" t-on-input="(ev) => this.setUserDraft('signature', ev.target.value)"></textarea>
+                                                        <div class="tp_eu_edf"><span><t t-esc="this.userSignatureWords"/> words</span><span class="tp_eu_hint">Type <kbd>/</kbd> for variables &#183; <kbd>Ctrl+Enter</kbd> to send</span></div>
                                                     </div>
                                                 </section>
                                                 <section class="tp_eu_panel tp_eu_notif">
-                                                    <div class="tp_eu_h" style="top:20px">Notifications</div>
+                                                    <div class="tp_eu_band"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f0962d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 6l10 7 10-7"/></svg><span>Notifications</span><svg class="tp_eu_help" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#9ca3af" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01"/></svg></div>
                                                     <div class="tp_eu_nlist">
                                                         <t t-foreach="this.userNotifRows" t-as="row" t-key="row.k">
                                                             <div class="tp_eu_nrow" t-att-class="row.k.indexOf('quote_received_from_supplier') === 0 ? 'tp_eu_nrow tp_eu_nrow2' : 'tp_eu_nrow'">
@@ -8158,7 +8163,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                     </div>
                                                 </section>
                                                 <section class="tp_eu_panel tp_eu_daily">
-                                                    <div class="tp_eu_h" style="top:20px">Daily email</div>
+                                                    <div class="tp_eu_band tp_eu_band_d"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f0962d" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Daily email</span><svg class="tp_eu_help" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#9ca3af" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01"/></svg></div>
                                                     <div class="tp_eu_timew">
                                                         <input type="time" class="tp_eu_time" t-att-value="state.userDraft.daily.time" t-on-change="(ev) => this.setUserPref('daily', 'time', ev.target.value)"/>
                                                         <span class="tp_eu_timeic"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
@@ -8166,7 +8171,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                     <label class="tp_eu_l" style="top:76px">Days</label>
                                                     <div class="tp_eu_days">
                                                         <t t-foreach="this.userDayRows" t-as="row" t-key="row.k">
-                                                            <label class="tp_eu_cb2"><input type="checkbox" t-att-checked="state.userDraft.daily.days.includes(row.k)" t-on-change="() => this.toggleUserDay(row.k)"/> <span><t t-esc="row.label"/></span></label>
+                                                            <label class="tp_eu_dcell"><input type="checkbox" t-att-checked="state.userDraft.daily.days.includes(row.k)" t-on-change="() => this.toggleUserDay(row.k)"/><span><t t-esc="row.label"/></span></label>
                                                         </t>
                                                     </div>
                                                     <label class="tp_eu_l" style="top:250px">Choose things to see</label>

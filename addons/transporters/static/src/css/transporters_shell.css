@@ -7428,7 +7428,39 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_set_main .tp_eu_timew { position: absolute; left: 105px; top: 10px; width: 137px; height: 34px; display: flex; }
 .tp_set_main .tp_eu_time { width: 113px; height: 34px; box-sizing: border-box; padding: 0 10px; border: 1px solid #d1d5db; border-right: 0; border-radius: 8px 0 0 8px; background: #fefefc; font-size: 14px; font-weight: 700; color: #111827; font-family: inherit; }
 .tp_set_main .tp_eu_timeic { width: 24px; height: 34px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #d1d5db; border-left: 0; border-radius: 0 8px 8px 0; background: #fefefc; }
-.tp_set_main .tp_eu_days { position: absolute; left: 18px; top: 102px; width: 230px; display: grid; grid-template-columns: 78px 78px 74px; row-gap: 14px; }
+.tp_set_main .tp_eu_days { position: absolute; left: 18px; top: 105px; width: 230px; display: grid; grid-template-columns: 78px 78px 74px; row-gap: 14px; }
 .tp_set_main .tp_eu_cb2 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: #374151; line-height: 21px; }
 .tp_set_main .tp_eu_items { position: absolute; left: 18px; top: 269px; width: 170px; display: flex; flex-direction: column; }
 .tp_set_main .tp_eu_item { padding: 5px 0; line-height: 21px; }
+
+/* Edit user page, round 2: header bands, Phone Number box, day labels under checkboxes, two-row toolbar */
+.tp_set_main .tp_eu_band { position: absolute; left: 0; right: 0; top: 0; height: 45px; box-sizing: border-box; border-bottom: 1px solid #d1d5db; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #374151; background: #fefefc; border-radius: 10px 10px 0 0; }
+.tp_set_main .tp_eu_band > span { white-space: nowrap; }
+.tp_set_main .tp_eu_band .tp_eu_help { margin-left: auto; flex: 0 0 auto; }
+.tp_set_main .tp_eu_band_d { white-space: normal; }
+.tp_set_main .tp_eu_band_d > span { white-space: normal; width: 70px; line-height: 16px; }
+.tp_set_main .tp_eu_daily { overflow: hidden; }
+.tp_set_main .tp_eu_pbox { position: absolute; left: 316px; top: 63px; width: 181px; height: 182px; box-sizing: border-box; border: 1px solid #d1d5db; border-radius: 10px; background: #fefefc; overflow: hidden; }
+.tp_set_main .tp_eu_band_s { height: 37px; border-radius: 10px 10px 0 0; }
+.tp_set_main .tp_eu_band_s > span { font-size: 11px; }
+.tp_set_main .tp_eu_pbox .tp_eu_phone { position: absolute; left: 0; top: 51px; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.tp_set_main .tp_eu_pbox .tp_eu_rad { margin-left: 14px; }
+.tp_set_main .tp_eu_dcell { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 14px; font-weight: 500; color: #374151; line-height: 21px; cursor: pointer; }
+.tp_set_main .tp_eu_dcell input { margin: 0; width: 16px; height: 16px; accent-color: #f0962d; }
+.tp_set_main .tp_eu_days { display: block; width: 240px; height: 210px; }
+.tp_set_main .tp_eu_days .tp_eu_dcell:nth-child(1) { left: 0; top: 0; }
+.tp_set_main .tp_eu_days .tp_eu_dcell:nth-child(2) { left: 78px; top: 0; }
+.tp_set_main .tp_eu_days .tp_eu_dcell:nth-child(3) { left: 157px; top: 0; }
+.tp_set_main .tp_eu_days .tp_eu_dcell:nth-child(4) { left: 0; top: 44px; }
+.tp_set_main .tp_eu_days .tp_eu_dcell:nth-child(5) { left: 78px; top: 44px; }
+.tp_set_main .tp_eu_days .tp_eu_dcell:nth-child(6) { left: 157px; top: 44px; }
+.tp_set_main .tp_eu_days .tp_eu_dcell:nth-child(7) { left: 0; top: 88px; }
+.tp_set_main .tp_eu_days .tp_eu_dcell:nth-child(8) { left: 78px; top: 88px; }
+.tp_set_main .tp_eu_tb { height: 96px; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 12px; box-sizing: border-box; }
+.tp_set_main .tp_eu_tbr { display: flex; align-items: center; gap: 10px; height: 26px; font-size: 13px; color: #374151; }
+.tp_set_main .tp_eu_tbr > span, .tp_set_main .tp_eu_tbr > b, .tp_set_main .tp_eu_tbr > em, .tp_set_main .tp_eu_tbr > u, .tp_set_main .tp_eu_tbr > s { min-width: 14px; text-align: center; font-weight: 600; }
+.tp_set_main .tp_eu_tbr .tp_eu_on { color: #f0962d; }
+.tp_set_main .tp_eu_sep { display: inline-block; width: 1px; height: 16px; background: #d1d5db; }
+.tp_set_main .tp_eu_edf { display: flex; justify-content: space-between; align-items: center; }
+.tp_set_main .tp_eu_hint kbd { font-family: inherit; border: 1px solid #d1d5db; border-radius: 3px; padding: 0 3px; background: #fff; }
+.tp_set_main .tp_eu_ta::placeholder { font-size: 14px; }
