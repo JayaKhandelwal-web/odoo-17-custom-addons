@@ -78,7 +78,7 @@ class JftechCctvController(http.Controller):
         cam = request.env['jftech.camera'].sudo().browse(int(camera_id)).exists()
         if not cam or cam.connection != 'local' or not cam.local_ip:
             return {'error': 'not a local camera'}
-        return {'rtsp': cam._local_rtsp_url(stream), 'af': cam._audio_filter(), 'fps': cam._default_fps()}
+        return {'rtsp': cam._local_rtsp_url(stream), 'af': cam._audio_filter(), 'fps': cam._default_fps(stream)}
 
     # -- Camera self-enrolment ---------------------------------------------------
     _ENROLL_LAST = {}       # public key -> time of its last request (simple flood guard)

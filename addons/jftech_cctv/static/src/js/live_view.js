@@ -4,8 +4,8 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { loadJS } from "@web/core/assets";
 
-const HLS_JS = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";
-const MPEGTS_JS = "https://cdn.jsdelivr.net/npm/mpegts.js@1.8.0/dist/mpegts.js";
+const HLS_JS = "/jftech_cctv/static/lib/hls.min.js";
+const MPEGTS_JS = "/jftech_cctv/static/lib/mpegts.js";
 
 export class JftechLiveWall extends Component {
     static template = "jftech_cctv.LiveWall";
