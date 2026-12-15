@@ -438,6 +438,7 @@ export class TransportersShell extends Component {
             internalGroupId: 0,
             adminGroupId: 0,
             roleDraft: null,
+            assignDraft: null,
             usersPage: 0,
             usersPageSize: 10,
             usersSort: { key: 'name', dir: 1 },
@@ -1076,6 +1077,63 @@ export class TransportersShell extends Component {
         this.state.roleDraft = { id: u.id, name: u.name, login: u.login, checks };
         this.state.userMsg = '';
         this.state.userErrors = [];
+    }
+
+    // Assign Users to Role (green button on View Roles). Only Manager and Administrator map to
+    // real groups here; other roles show their users but their checkboxes stay disabled.
+    userHasRole(u, roleName) {
+        if (roleName === 'Administrator') return !!u.isAdmin;
+        if (roleName === 'Manager') {
+            const mgr = this.state.userGroups.find((g) => g.name === 'Manager');
+            return !!mgr && u.groupIds.includes(mgr.id);
+        }
+        return false;
+    }
+
+    openRoleAssign(r) {
+        const mapped = r.name === 'Manager' || r.name === 'Administrator';
+        this.state.assignDraft = {
+            roleName: r.name,
+            mapped,
+            users: this.state.settingsUsers.map((u) => ({
+                id: u.id,
+                name: u.name,
+                last: u.login_date || '',
+                checked: this.userHasRole(u, r.name),
+            })),
+        };
+        this.state.userMsg = '';
+    }
+
+    closeRoleAssign() {
+        this.state.assignDraft = null;
+        this.state.userMsg = '';
+    }
+
+    setAssignCheck(id, checked) {
+        const row = this.state.assignDraft.users.find((x) => x.id === id);
+        if (row) row.checked = !!checked;
+    }
+
+    async saveRoleAssign() {
+        const d = this.state.assignDraft;
+        const groupId = d.roleName === 'Manager'
+            ? (this.state.userGroups.find((g) => g.name === 'Manager') || {}).id
+            : this.state.adminGroupId;
+        if (!groupId) return;
+        try {
+            for (const row of d.users) {
+                const u = this.state.settingsUsers.find((x) => x.id === row.id);
+                if (!u || this.userHasRole(u, d.roleName) === row.checked) continue;
+                await this.orm.write('res.users', [row.id], { groups_id: [[row.checked ? 4 : 3, groupId]] });
+            }
+            this.state.assignDraft = null;
+            this.state.userMsg = '';
+            await this.loadSettingsLists();
+            this.setFlash('settingsBanner', { type: 'ok', text: 'Updated!' });
+        } catch (err) {
+            this.state.userMsg = 'Could not save users: ' + (err.data?.message || err.message || 'unknown error');
+        }
     }
 
     closeRoleDraft() {
