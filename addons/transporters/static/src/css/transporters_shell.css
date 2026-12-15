@@ -7488,3 +7488,29 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_set_main .tp_rl_submit { width: 72px; height: 34px; border: 0; border-radius: 8px; background: #f0962d; color: #fff; font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; }
 .tp_set_main .tp_rl_cancel { background: none; border: 0; color: #337ab7; font-size: 14px; font-family: inherit; cursor: pointer; padding: 0; }
 .tp_set_main .tp_set_lbl_btn { border: 0; cursor: pointer; font-family: inherit; }
+
+/* View Roles page, measured against the live desktop layout (1366px window) */
+.tp_set_main .tp_rv_head { display: flex; justify-content: space-between; align-items: flex-start; }
+.tp_set_main .tp_rv_title { margin: 0; font-size: 22px; font-weight: 700; line-height: 26px; color: #111827; }
+.tp_set_main .tp_rv_sub { margin: 8px 0 0; font-size: 13px; line-height: 20px; color: #6b7280; }
+.tp_set_main .tp_rv_new { height: 33px; width: 98px; border: 0; border-radius: 6px; background: #f0962d; color: #fff; font-size: 14px; font-weight: 500; font-family: inherit; opacity: 1; cursor: default; }
+.tp_set_main .tp_rv_card { margin-top: 20px; background: #fefefc; border: 1px solid #d1d5db; border-radius: 10px; padding: 18px 18px 18px 18px; box-sizing: border-box; }
+.tp_set_main .tp_rv_table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tp_set_main .tp_rv_table thead th { height: 32px; padding: 0 8px; text-align: left; font-size: 11px; font-weight: 500; letter-spacing: 0.4px; text-transform: uppercase; color: #6b7280; background: #f6f6f4; }
+.tp_set_main .tp_rv_table thead th:first-child { padding-left: 14px; }
+.tp_set_main .tp_rv_table thead th:nth-child(1) { width: 483px; }
+.tp_set_main .tp_rv_table thead th:nth-child(3) { width: 120px; }
+.tp_set_main .tp_rv_table td { height: 51px; padding: 0 8px; border-bottom: 1px solid #e5e7eb; vertical-align: middle; }
+.tp_set_main .tp_rv_table td:first-child { padding-left: 14px; }
+.tp_set_main .tp_rv_table tbody tr:last-child td { border-bottom: 0; }
+.tp_set_main .tp_rv_name { font-size: 15px; font-weight: 500; color: #2b6cb0; }
+.tp_set_main .tp_rv_sys { display: inline-block; margin-left: 14px; padding: 2px 7px 3px; border-radius: 3px; background: #777; color: #fff; font-size: 10.5px; font-weight: 500; line-height: 13px; vertical-align: middle; }
+.tp_set_main .tp_rv_tag { display: inline-block; height: 18px; padding: 0 8px; border-radius: 3px; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; }
+.tp_set_main .tp_rv_tag_full { background: #337ab7; }
+.tp_set_main .tp_rv_tag_perm { background: #5bc0de; }
+.tp_set_main .tp_rv_acts { text-align: right; white-space: nowrap; padding-right: 13px !important; }
+.tp_set_main .tp_rv_ico { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; color: #fff; padding: 0; vertical-align: middle; margin-left: 13px; cursor: default; opacity: 1; }
+.tp_set_main .tp_rv_ico[disabled] { opacity: 1; }
+.tp_set_main .tp_rv_ico_g { width: 26px; height: 22px; background: #16a34a; }
+.tp_set_main .tp_rv_ico_o { width: 22px; height: 22px; background: #f0962d; border-radius: 50%; }
+.tp_set_main .tp_rv_ico_r { width: 22px; height: 22px; background: #dc2626; }
