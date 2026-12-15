@@ -8473,6 +8473,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                 <t t-elif="state.settingsSection === 'Customer Categories'">
                                     <t t-if="state.custCatDraft">
                                         <h2 class="tp_set_title"><t t-if="state.custCatDraft.id">Edit Customer Category</t><t t-else="">Add Customer Category</t></h2>
+                                        <div class="tp_cc_form_row">
                                         <section class="tp_set_card tp_set_user_form">
                                             <label class="tp_set_label">Category name</label>
                                             <input type="text" class="tp_set_input" t-att-value="state.custCatDraft.name" t-on-input="(ev) => this.setCustCatName(ev.target.value)"/>
@@ -8482,6 +8483,12 @@ QR-AAA-112,Bob Jones,3C</div>
                                                 <button type="button" class="tp_set_link_btn" t-on-click="() => this.closeCustCatDraft()">Cancel</button>
                                             </div>
                                         </section>
+                                        <aside class="tp_set_card tp_cc_help">
+                                            <div class="tp_cc_help_h"><span class="tp_cp_help_ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#f08a24" stroke-width="2.2"/><circle cx="12" cy="12" r="4" fill="none" stroke="#f08a24" stroke-width="2.2"/><path d="M5.6 5.6l3.6 3.6M18.4 5.6l-3.6 3.6M18.4 18.4l-3.6-3.6M5.6 18.4l3.6-3.6" stroke="#f08a24" stroke-width="2.2"/></svg></span>Help</div>
+                                            <p>The customer categories can help you organize your customers in different segments, which for instance could be Schools, Top Customers, Corporate, Never contact again etc.</p>
+                                            <p>This will make is more efficient and easier to find customers in each section when viewing all your customers in the overview, enabling you to filter the view per category.</p>
+                                        </aside>
+                                        </div>
                                     </t>
                                     <t t-else="">
                                         <div class="tp_set_head_row tp_set_users_head">

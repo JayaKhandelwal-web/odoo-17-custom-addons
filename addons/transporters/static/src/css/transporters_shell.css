@@ -7578,3 +7578,20 @@ body.tp_shell_active.tp_nav_peek #transporters_app_root { display: none !importa
 .tp_set_main .tp_cc_add { padding: 6px 12px; }
 .tp_set_main .tp_cc_table thead th.tp_set_sortable { padding-right: 28px; }
 .tp_set_main button.tp_set_save.tp_set_add_user.tp_cc_add { padding: 6px 12px; }
+
+/* Customer Categories add/edit: form card + Help card side by side, like the live page. */
+.tp_cc_form_row { display: grid; grid-template-columns: 481px 481px; gap: 30px; align-items: start; }
+.tp_set_main .tp_cc_form_row .tp_set_user_form { width: 481px; max-width: 481px; padding-top: 15px; }
+.tp_set_main .tp_cc_form_row .tp_set_user_form > .tp_set_label,
+.tp_set_main .tp_cc_form_row .tp_set_user_form > .tp_set_input,
+.tp_set_main .tp_cc_form_row .tp_set_user_form > p { margin-left: 15px; margin-right: 15px; }
+.tp_set_main .tp_cc_form_row .tp_set_user_form > .tp_set_input { width: calc(100% - 30px); }
+.tp_cc_help { padding: 18px; box-sizing: border-box; }
+.tp_cc_help_h { font-size: 14px; font-weight: 600; color: #111827; line-height: 16.8px; padding-bottom: 12px; display: flex; align-items: center; }
+.tp_cc_help p { font-size: 13px; line-height: 19.5px; color: #6b7280; margin: 0 0 4px; }
+@media (max-width: 1100px) { .tp_cc_form_row { grid-template-columns: minmax(0, 1fr); } .tp_set_main .tp_cc_form_row .tp_set_user_form { width: 100%; max-width: none; } }
+.tp_cc_help_h { padding-bottom: 0; margin-bottom: 14px; }
+.tp_set_main .tp_cc_form_row .tp_set_user_form > .tp_set_actions { margin-top: 25px; padding: 10px 15px; gap: 14px; background: #f5f5f5; border-top: 1px solid #ddd; }
+.tp_set_main .tp_cc_form_row .tp_set_user_form > .tp_set_actions .tp_set_save { margin: 0 0 0 5px; padding: 6px 12px; min-width: 0; }
+.tp_set_main .tp_cc_form_row .tp_set_user_form > .tp_set_actions .tp_set_link_btn { padding: 0 12px; color: #337ab7; font-weight: 500; }
+.tp_cc_help_h { padding-bottom: 12px; margin-bottom: 14px; }
