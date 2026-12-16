@@ -381,6 +381,21 @@ class SfVehiclesShellView extends Component {
                 <div class="sf-log-detail-field">
                     <div class="sf-log-detail-label">Vehicle Documents</div>
                     <a class="sf-explore-link" t-on-click="() => this.onOpenDocumentsGallery(state.detail.id)"><t t-esc="state.detail.document_count"/> Documents Added</a>
+                    <t t-if="state.detailDocs.length">
+                        <div class="sf-detail-doc-icons">
+                            <t t-foreach="state.detailDocs" t-as="dd" t-key="dd.id">
+                                <div class="sf-detail-doc-icon" t-att-title="(dd.name || dd.file_name || 'Document') + ' - click to open'" t-on-click="() => this.onOpenDocumentsGallery(state.detail.id, dd_index)">
+                                    <t t-if="isPdfName(dd.file_name)">
+                                        <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M6 2h8l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#e5484d"/><path d="M14 2l5 5h-4a1 1 0 0 1-1-1z" fill="#f4a3a6"/><text x="12" y="17.5" font-size="5.6" font-weight="700" fill="#ffffff" text-anchor="middle" font-family="Arial, sans-serif">PDF</text></svg>
+                                    </t>
+                                    <t t-else="">
+                                        <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" fill="#3b82c4"/><circle cx="9" cy="9.5" r="1.8" fill="#ffffff"/><path d="M4 18l5-5 3 3 3-4 5 6z" fill="#cfe4f7"/></svg>
+                                    </t>
+                                    <div class="sf-detail-doc-icon-name"><t t-esc="dd.name or dd.file_name or 'Document'"/></div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
                 </div>
             </div>
         </div>
@@ -450,10 +465,9 @@ class SfVehiclesShellView extends Component {
                     <t t-else="">
                         <button type="button" class="sf-doc-gallery-nav sf-doc-gallery-nav-prev" t-on-click="onDocGalleryPrev">&#8249;</button>
                         <t t-if="currentGalleryDoc and currentGalleryDoc.file_data and isGalleryPdf">
-                            <div class="sf-doc-gallery-pdf">
-                                <svg width="64" height="64" viewBox="0 0 24 24" fill="none"><path d="M5 4v13h13" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="2" width="12" height="12" rx="2.5" fill="#ffffff"/><text x="15" y="10.3" font-size="4.6" font-weight="700" fill="#14325c" text-anchor="middle" font-family="Arial, sans-serif">PDF</text></svg>
-                                <div class="sf-doc-gallery-pdf-name"><t t-esc="currentGalleryDoc.file_name"/></div>
-                                <div class="sf-doc-gallery-pdf-actions">
+                            <div class="sf-doc-gallery-pdfwrap">
+                                <iframe class="sf-doc-gallery-pdfframe" t-att-src="galleryPdfSrc" t-key="currentGalleryDoc.id" title="Document preview"></iframe>
+                                <div class="sf-doc-gallery-pdf-actions sf-doc-gallery-pdf-actions-bar">
                                     <button type="button" class="sf-doc-gallery-pdf-btn" t-on-click="onDocGalleryViewPdf">View PDF</button>
                                     <button type="button" class="sf-doc-gallery-pdf-btn" t-on-click="onDocGalleryDownload">Download</button>
                                 </div>
@@ -472,10 +486,20 @@ class SfVehiclesShellView extends Component {
                         <button type="button" class="sf-doc-gallery-nav sf-doc-gallery-nav-next" t-on-click="onDocGalleryNext">&#8250;</button>
                     </t>
                 </div>
-                <t t-if="state.docGalleryList.length > 1">
-                    <div class="sf-doc-gallery-dots">
+                <t t-if="state.docGalleryList.length > 0">
+                    <div class="sf-doc-gallery-thumbs">
                         <t t-foreach="state.docGalleryList" t-as="d" t-key="d.id">
-                            <span t-att-class="d_index === state.docGalleryIndex ? 'sf-doc-gallery-dot sf-doc-gallery-dot-active' : 'sf-doc-gallery-dot'" t-on-click="() => this.onDocGallerySelectDot(d_index)"></span>
+                            <div t-att-class="d_index === state.docGalleryIndex ? 'sf-doc-gallery-thumb sf-doc-gallery-thumb-active' : 'sf-doc-gallery-thumb'" t-att-title="d.name or d.file_name" t-on-click="() => this.onDocGallerySelectDot(d_index)">
+                                <div class="sf-doc-gallery-thumb-box">
+                                    <t t-if="d.file_data and !isPdfName(d.file_name)">
+                                        <img t-att-src="'data:image/*;base64,' + d.file_data"/>
+                                    </t>
+                                    <t t-else="">
+                                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M6 2h8l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#e5484d"/><path d="M14 2l5 5h-4a1 1 0 0 1-1-1z" fill="#f4a3a6"/><text x="12" y="17.5" font-size="5.6" font-weight="700" fill="#ffffff" text-anchor="middle" font-family="Arial, sans-serif">PDF</text></svg>
+                                    </t>
+                                </div>
+                                <div class="sf-doc-gallery-thumb-name"><t t-esc="d.name or d.file_name or 'Document'"/></div>
+                            </div>
                         </t>
                     </div>
                 </t>
@@ -655,6 +679,7 @@ class SfVehiclesShellView extends Component {
             sortDir: "asc",
 
             detail: null,
+            detailDocs: [],
             detailSelectedId: null,
             showKebab: false,
             showImport: false,
@@ -810,7 +835,7 @@ class SfVehiclesShellView extends Component {
             this.state.canManage = !!(res && res.can_manage);
             if (this.state.detailSelectedId) {
                 const d = this.state.rows.find(r => r.id === this.state.detailSelectedId);
-                if (d) this.state.detail = d;
+                if (d) { this.state.detail = d; this._loadDetailDocs(d.id); }
             }
         } catch (e) {
             if (token !== this._reqToken) return;
@@ -1177,10 +1202,29 @@ class SfVehiclesShellView extends Component {
         }
         this.state.detail = this.state.rows.find(r => r.id === id) || null;
         this.state.detailSelectedId = this.state.detail ? id : null;
+        this._loadDetailDocs(this.state.detail ? id : null);
     }
     onCloseDetail() {
         this.state.detail = null;
         this.state.detailSelectedId = null;
+        this.state.detailDocs = [];
+    }
+    async _loadDetailDocs(vehicleId) {
+        // light list (names + file types only, no file bytes) for the icons under "Documents Added"
+        this.state.detailDocs = [];
+        if (!vehicleId) return;
+        const docs = await this.orm.searchRead(
+            "simply.fleet.document",
+            [["vehicle_id", "=", vehicleId]],
+            ["id", "file_name", "document_name_id"],
+            { limit: 0 }
+        );
+        if (this.state.detailSelectedId !== vehicleId) return;   // user moved on while loading
+        this.state.detailDocs = docs.map(d => ({
+            id: d.id,
+            file_name: d.file_name,
+            name: d.document_name_id ? d.document_name_id[1] : "",
+        }));
     }
 
     /* ── Kebab menu: export / import ─────────────────────────────── */
@@ -1259,20 +1303,29 @@ class SfVehiclesShellView extends Component {
     get currentGalleryDoc() {
         return this.state.docGalleryList[this.state.docGalleryIndex] || null;
     }
-    async onOpenDocumentsGallery(vehicleId) {
+    async onOpenDocumentsGallery(vehicleId, startIndex = 0) {
         const docs = await this.orm.searchRead(
             "simply.fleet.document",
             [["vehicle_id", "=", vehicleId]],
-            ["id", "file_name", "document_file"],
+            ["id", "file_name", "document_file", "document_name_id"],
             { limit: 0 }
         );
-        this.state.docGalleryList = docs.map(d => ({ id: d.id, file_name: d.file_name, file_data: d.document_file || "" }));
-        this.state.docGalleryIndex = 0;
+        this.state.docGalleryList = docs.map(d => ({
+            id: d.id,
+            file_name: d.file_name,
+            name: d.document_name_id ? d.document_name_id[1] : "",
+            file_data: d.document_file || "",
+        }));
+        this.state.docGalleryIndex = Math.min(startIndex || 0, Math.max(this.state.docGalleryList.length - 1, 0));
         this.state.docGalleryZoom = 100;
         this.state.docGalleryRotation = 0;
         this.state.showDocGallery = true;
     }
-    onCloseDocGallery() { this.state.showDocGallery = false; }
+    onCloseDocGallery() {
+        this.state.showDocGallery = false;
+        for (const u of Object.values(this._galleryBlobs || {})) URL.revokeObjectURL(u);
+        this._galleryBlobs = {};
+    }
     _resetDocGalleryView() {
         this.state.docGalleryZoom = 100;
         this.state.docGalleryRotation = 0;
@@ -1302,9 +1355,22 @@ class SfVehiclesShellView extends Component {
         const doc = this.currentGalleryDoc;
         return !!doc && /\.pdf$/i.test(doc.file_name || "");
     }
+    isPdfName(name) {
+        return /\.pdf$/i.test(name || "");
+    }
     _galleryPdfUrl(doc) {
-        const bytes = Uint8Array.from(atob(doc.file_data), c => c.charCodeAt(0));
-        return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        // one blob per document, reused (the preview frame and the buttons share it)
+        this._galleryBlobs = this._galleryBlobs || {};
+        if (!this._galleryBlobs[doc.id]) {
+            const bytes = Uint8Array.from(atob(doc.file_data), c => c.charCodeAt(0));
+            this._galleryBlobs[doc.id] = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        }
+        return this._galleryBlobs[doc.id];
+    }
+    get galleryPdfSrc() {
+        const doc = this.currentGalleryDoc;
+        if (!doc || !doc.file_data) return "";
+        return "/web/static/lib/pdfjs/web/viewer.html?file=" + encodeURIComponent(this._galleryPdfUrl(doc)) + "#zoom=page-fit";
     }
     onDocGalleryViewPdf() {
         const doc = this.currentGalleryDoc;
