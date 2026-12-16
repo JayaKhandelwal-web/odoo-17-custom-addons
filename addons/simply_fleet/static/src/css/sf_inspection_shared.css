@@ -10761,6 +10761,74 @@ body.knk_night_mode .sf-log-detail-edit-btn:hover {
 .sf-doc-gallery-nav-next {
     right: 14px;
 }
+.sf-doc-gallery-pdfwrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #1c1c1c;
+}
+.sf-doc-gallery-pdfframe {
+    flex: 1 1 auto;
+    width: 100%;
+    border: 0;
+    background: #525659;
+}
+.sf-doc-gallery-pdf-actions-bar {
+    justify-content: center;
+    padding: 8px;
+    background: #1c1c1c;
+}
+.sf-doc-gallery-thumbs {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    padding: 10px 12px;
+    border-top: 1px solid #eff1f5;
+    background: #f7f8fa;
+    overflow-x: auto;
+}
+.sf-doc-gallery-thumb {
+    flex: 0 0 auto;
+    width: 84px;
+    cursor: pointer;
+    text-align: center;
+    opacity: 0.7;
+}
+.sf-doc-gallery-thumb:hover { opacity: 1; }
+.sf-doc-gallery-thumb-active { opacity: 1; }
+.sf-doc-gallery-thumb-box {
+    width: 84px;
+    height: 54px;
+    border: 2px solid #d3d3d3;
+    border-radius: 6px;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.sf-doc-gallery-thumb-active .sf-doc-gallery-thumb-box {
+    border-color: #205375;
+    box-shadow: 0 0 0 2px rgba(32, 83, 117, 0.25);
+}
+.sf-doc-gallery-thumb-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.sf-doc-gallery-thumb-name {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #44505c;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sf-doc-gallery-thumb-active .sf-doc-gallery-thumb-name {
+    color: #205375;
+    font-weight: 600;
+}
 .sf-doc-gallery-dots {
     display: flex;
     align-items: center;
@@ -25026,3 +25094,36 @@ body.knk_night_mode .sf-busy-spinner {
 #sf_service_shell_root .sf-tasks-tbl .sf-th-chk,
 #sf_service_shell_root .sf-tasks-tbl .sf-td-chk { padding-left: 32px; }
 #sf_service_shell_root .sf-tasks-tbl .sf-td-chk:last-child, #sf_service_shell_root .sf-tasks-tbl .sf-th-chk:last-child { text-align: center; padding: 0; }
+
+/* icons under "N Documents Added" in the Vehicles detail panel */
+.sf-detail-doc-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+}
+.sf-detail-doc-icon {
+    width: 64px;
+    text-align: center;
+    cursor: pointer;
+}
+.sf-detail-doc-icon > svg {
+    display: block;
+    margin: 0 auto;
+    padding: 6px;
+    box-sizing: content-box;
+    border: 1px solid #e3e7ed;
+    border-radius: 8px;
+    background: #ffffff;
+}
+.sf-detail-doc-icon:hover > svg {
+    border-color: #205375;
+}
+.sf-detail-doc-icon-name {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #44505c;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
