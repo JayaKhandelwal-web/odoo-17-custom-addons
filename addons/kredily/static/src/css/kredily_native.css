@@ -1,0 +1,117 @@
+/* Kredily look for Odoo's native list and form views of Kredily models.
+ * Every rule is scoped to html.kd-native (set by kredily_native.js), so other Odoo apps are unchanged.
+ * Palette matches the Kredily app: ink #0E1116, accent #5B5BFF, surfaces #FFFFFF / #F5F6FB. */
+
+html.kd-native .o_main_navbar {
+    background: #0E1116 !important;
+    box-shadow: none;
+}
+
+html.kd-native .o_control_panel {
+    background: #FFFFFF;
+    border-bottom: 1px solid rgba(15, 18, 30, .08);
+}
+
+html.kd-native .o_control_panel .breadcrumb-item,
+html.kd-native .o_control_panel .o_breadcrumb .o_breadcrumb_item a,
+html.kd-native .o_control_panel .o_breadcrumb .active {
+    color: #0E1116;
+    font-weight: 700;
+}
+
+html.kd-native .o_control_panel .o_searchview {
+    border: 1px solid rgba(15, 18, 30, .12);
+    border-radius: 10px;
+    background: #FFFFFF;
+}
+
+html.kd-native .btn-primary {
+    background: #5B5BFF;
+    border-color: #5B5BFF;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+html.kd-native .btn-primary:hover,
+html.kd-native .btn-primary:focus,
+html.kd-native .btn-primary:active {
+    background: #4A4AE8;
+    border-color: #4A4AE8;
+    box-shadow: 0 0 0 3px rgba(91, 91, 255, .25);
+}
+
+html.kd-native .o_control_panel .dropdown-toggle.btn.p-0 {
+    background: #5B5BFF !important;
+    color: #FFFFFF;
+    border-radius: 10px;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+html.kd-native .o_control_panel .btn-secondary {
+    background: #F5F6FB;
+    color: #0E1116;
+    border: 1px solid rgba(15, 18, 30, .12);
+}
+
+html.kd-native .btn-secondary,
+html.kd-native .btn-light,
+html.kd-native .o_list_button,
+html.kd-native .o_pager .btn {
+    border-radius: 10px;
+}
+
+html.kd-native .o_list_view {
+    background: #FFFFFF;
+}
+
+html.kd-native .o_list_view .o_list_table thead th {
+    background: #F5F6FB;
+    color: rgba(14, 17, 22, .52);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgba(15, 18, 30, .08);
+}
+
+html.kd-native .o_list_view .o_list_table td {
+    color: #0E1116;
+    border-color: rgba(15, 18, 30, .06);
+}
+
+html.kd-native .o_list_view .o_list_table tbody tr:hover {
+    background: #F5F6FB;
+}
+
+html.kd-native .o_list_view .o_list_table tbody tr.o_data_row.o_selected_row {
+    background: rgba(91, 91, 255, .08);
+}
+
+html.kd-native .o_form_view .o_form_sheet_bg {
+    background: #F5F6FB;
+}
+
+html.kd-native .o_form_view .o_form_sheet {
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15, 18, 30, .06);
+}
+
+html.kd-native .o_form_view .o_field_widget input:focus,
+html.kd-native .o_form_view .o_field_widget select:focus,
+html.kd-native .o_form_view .o_field_widget textarea:focus {
+    border-color: #5B5BFF;
+    box-shadow: 0 0 0 3px rgba(91, 91, 255, .15);
+}
+
+html.kd-native .o_form_view .o_form_statusbar .o_statusbar_status .o_arrow_button.btn-primary {
+    background: #5B5BFF;
+}
+
+html.kd-native .o_nocontent_help .o_nocontent_help_title,
+html.kd-native .o_nocontent_help .o_nocontent_help_title + p {
+    color: #0E1116;
+}

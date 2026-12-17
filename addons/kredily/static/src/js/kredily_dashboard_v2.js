@@ -4,6 +4,7 @@ import { registry } from "@web/core/registry";
 import { Component, useState, useRef, onWillStart, onMounted, onPatched, onWillUnmount, useEffect } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
+import { KredilyTopbarIcons } from "./kredily_topbar_icons";
 import { KredilyExpenseAdmin } from "./kredily_expense_admin";
 import { KredilyAssetsHub } from "./kredily_assets_hub";
 import { KredilyInsurance } from "./kredily_insurance";
@@ -405,7 +406,7 @@ function generateTillMonths(fromYear, fromMonth) {
 
 export class KredilyDashboard extends Component {
     static template = "kredily.Dashboard";
-    static components = { KredilyExpenseAdmin, KredilyAssetsHub, KredilyTimesheet, KredilyPeopleXP, KredilyHiringHub, KredilyInsurance, KredilyPerformance };
+    static components = { KredilyTopbarIcons, KredilyExpenseAdmin, KredilyAssetsHub, KredilyTimesheet, KredilyPeopleXP, KredilyHiringHub, KredilyInsurance, KredilyPerformance };
 
     setup() {
         _ensureKredilyFont();
@@ -415,7 +416,14 @@ export class KredilyDashboard extends Component {
         this.router = useService("router");
         this.notification = useService("notification");
         const uid = session.uid;
-        this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
+        // Show a dummy picture until the user has a real photo (Odoo's default is a camera placeholder).
+        this.avatarUrl = "/kredily/static/src/img/avatar-dummy.svg";
+        this.orm.read("res.users", [uid], ["image_128"]).then((rows) => {
+            if (rows && rows[0] && rows[0].image_128) {
+                this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
+                this.render();
+            }
+        }).catch(() => {});
         const companyId = session.user_companies ? session.user_companies.current_company : session.company_id;
         this.companyLogoUrl = `/web/image/res.company/${companyId}/logo?v=${Date.now()}`;
         this.companyName = 'Annapurna Travels';
@@ -1982,7 +1990,7 @@ export class KredilyDashboard extends Component {
                 idTemplate: 'minimal_pro',
                 visitingTemplate: 'minimal_white',
                 side: 'front',
-                primaryColor: '#7015f9',
+                primaryColor: '#5b5bff',
                 secondaryColor: '#EF4444',
                 dualColor: true,
                 optLogo: true,
@@ -2032,6 +2040,18 @@ export class KredilyDashboard extends Component {
 
         this._hashInitialized = false;
 
+        // "Ask Kai" from the top-bar Guide panel: open the Kai drawer (optionally with a first question).
+        this._onKaiOpenEvent = (ev) => this.kaiOpenFromGuide(ev && ev.detail && ev.detail.message);
+        onMounted(() => {
+            window.addEventListener('kredily:open-kai', this._onKaiOpenEvent);
+            let pending = null;
+            try {
+                pending = JSON.parse(sessionStorage.getItem('kredily_open_kai_pending') || 'null');
+                sessionStorage.removeItem('kredily_open_kai_pending');
+            } catch (e) { pending = null; }
+            if (pending) this.kaiOpenFromGuide(pending.message);
+        });
+        onWillUnmount(() => window.removeEventListener('kredily:open-kai', this._onKaiOpenEvent));
         onMounted(() => this.startLiveRefresh());
         onMounted(() => this.applyNavTitles());
         onPatched(() => this.applyNavTitles());
@@ -10871,7 +10891,7 @@ export class KredilyDashboard extends Component {
     }
     get idStudioPalettes() {
         return [
-            { name: 'Kredily Indigo', c1: '#5B5BFF', c2: '#8A4DFF' },
+            { name: 'Kredily Indigo', c1: '#5B5BFF', c2: '#4a4ae8' },
             { name: 'Ocean Blue', c1: '#0EA5E9', c2: '#2563EB' },
             { name: 'Teal Deep', c1: '#14B8A6', c2: '#0E7490' },
             { name: 'Emerald', c1: '#10B981', c2: '#047857' },
@@ -10991,7 +11011,7 @@ export class KredilyDashboard extends Component {
                 ids.cardType = res.card_type || 'id';
                 ids.idTemplate = res.id_template || 'minimal_pro';
                 ids.visitingTemplate = res.visiting_template || 'minimal_white';
-                ids.primaryColor = res.primary_color || '#7015f9';
+                ids.primaryColor = res.primary_color || '#5b5bff';
                 ids.secondaryColor = res.secondary_color || '#EF4444';
                 ids.dualColor = res.dual_color !== false;
                 ids.optLogo = res.opt_logo !== false;
@@ -14041,7 +14061,7 @@ export class KredilyDashboard extends Component {
     }
 
     get designationDonut() {
-        return this._donutSegments(this.state.companyDesignations, ['#6d3fe0', '#22c55e', '#eab308', '#ef4444', '#94a3b8']);
+        return this._donutSegments(this.state.companyDesignations, ['#5b5bff', '#22c55e', '#eab308', '#ef4444', '#94a3b8']);
     }
 
     get departmentMaxCount() {
@@ -14193,6 +14213,16 @@ export class KredilyDashboard extends Component {
         this.state.kai.open = !this.state.kai.open;
     }
 
+    kaiOpenFromGuide(message) {
+        const k = this.state.kai;
+        k.open = true;
+        const text = (message || '').trim();
+        if (text) {
+            k.view = 'empty';
+            this.kaiSend(text);
+        }
+    }
+
     kaiSetView(view) {
         this.state.kai.view = view;
     }
@@ -14255,10 +14285,15 @@ export class KredilyDashboard extends Component {
             await this.kaiSupportSend(text);
             return;
         }
+        // Send the earlier turns (not this one) so Kai can follow the conversation.
+        const history = k.messages
+            .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.text)
+            .slice(-12)
+            .map((m) => ({ role: m.role, text: m.text }));
         this.kaiPush('user', text);
         k.loading = true;
         try {
-            const res = await this.rpc('/kredily/kai/chat', { message: text });
+            const res = await this.rpc('/kredily/kai/agent', { message: text, history });
             if (res.people && res.people.length) {
                 if (!this.state.onbDescribe.open) this.openOnbDescribe(true);
                 for (const p of res.people) this.state.onbDescribe.rows.push(p);
@@ -15765,18 +15800,18 @@ export class KredilyDashboard extends Component {
             [['comp off', 'comp-off'], { icon: '⚡', bg: '#fff7ed', color: '#f97316' }],
             [['earned'], { icon: '🌿', bg: '#dcfce7', color: '#16a34a' }],
             [['event'], { icon: '🎉', bg: '#fce7f3', color: '#db2777' }],
-            [['office staff'], { icon: '📅', bg: '#ede9fd', color: '#6d3fe0' }],
+            [['office staff'], { icon: '📅', bg: '#ede9fd', color: '#5b5bff' }],
             [['loss of pay', 'lop'], { icon: '➖', bg: '#f1f5f9', color: '#64748b' }],
             [['maternity'], { icon: '🤰', bg: '#fce7f3', color: '#db2777' }],
             [['on duty', 'duty'], { icon: '💼', bg: '#dbeafe', color: '#2563eb' }],
-            [['paternity'], { icon: '🧍', bg: '#ede9fd', color: '#6d3fe0' }],
+            [['paternity'], { icon: '🧍', bg: '#ede9fd', color: '#5b5bff' }],
             [['sick'], { icon: '🩺', bg: '#dbeafe', color: '#2563eb' }],
             [['work from home', 'wfh'], { icon: '🏠', bg: '#fff7ed', color: '#f97316' }],
         ];
         for (const [keys, val] of MAP) {
             if (keys.some((k) => n.includes(k))) return val;
         }
-        return { icon: '📅', bg: '#ede9fd', color: '#6d3fe0' };
+        return { icon: '📅', bg: '#ede9fd', color: '#5b5bff' };
     }
 
     get leaveV2TypePresets() {
@@ -16220,7 +16255,7 @@ export class KredilyDashboard extends Component {
 
     attCCAvatarGradient(index) {
         const pairs = [
-            ['#5b5bff', '#8a4dff'], ['#22c55e', '#16a34a'], ['#3b82f6', '#2563eb'],
+            ['#5b5bff', '#4a4ae8'], ['#22c55e', '#16a34a'], ['#3b82f6', '#2563eb'],
             ['#f97316', '#ea580c'], ['#ec4899', '#db2777'], ['#14b8a6', '#0d9488'],
             ['#8b5cf6', '#7c3aed'],
         ];
@@ -16229,7 +16264,7 @@ export class KredilyDashboard extends Component {
     }
 
     attCCStatusDotColor(status) {
-        return { Present: '#22c55e', Late: '#f59e0b', Absent: '#ef4444', 'On Leave': '#8a4dff', WFH: '#3b82f6' }[status] || '#ef4444';
+        return { Present: '#22c55e', Late: '#f59e0b', Absent: '#ef4444', 'On Leave': '#4a4ae8', WFH: '#3b82f6' }[status] || '#ef4444';
     }
 
     get attCCUpdatedLabel() {
@@ -16434,7 +16469,7 @@ export class KredilyDashboard extends Component {
     }
 
     attCCDeptColor(index) {
-        const colors = ['#22c55e', '#0ea5a5', '#3b82f6', '#6d3fe0', '#8a4dff', '#f59e0b', '#f97316'];
+        const colors = ['#22c55e', '#0ea5a5', '#3b82f6', '#5b5bff', '#4a4ae8', '#f59e0b', '#f97316'];
         return colors[index % colors.length];
     }
 

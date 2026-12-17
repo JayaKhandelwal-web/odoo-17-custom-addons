@@ -4,6 +4,7 @@ import { Component, useState, useRef, onWillStart, onMounted, onWillUnmount } fr
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 import { registry } from "@web/core/registry";
+import { KredilyTopbarIcons } from "./kredily_topbar_icons";
 
 // The Kredily wordmark uses Open Sans, which Odoo only bundles for its
 // print/report assets, not the backend UI this app runs in - load it
@@ -808,5 +809,6 @@ export class KredilyLetter extends Component {
 }
 
 KredilyLetter.template = "kredily.LetterDashboard";
+KredilyLetter.components = { ...(KredilyLetter.components || {}), KredilyTopbarIcons };
 
 registry.category("actions").add("kredily_letter_dashboard", KredilyLetter);

@@ -1,6 +1,7 @@
 /** @odoo-module **/
 
 import { registry } from "@web/core/registry";
+import { KredilyTopbarIcons } from "./kredily_topbar_icons";
 import { Component, useState, useRef, onWillStart, onMounted, onWillUnmount } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
@@ -2579,5 +2580,6 @@ export class KredilyDirectory extends Component {
 }
 
 KredilyDirectory.template = "kredily.DirectoryDashboard";
+KredilyDirectory.components = { ...(KredilyDirectory.components || {}), KredilyTopbarIcons };
 
 registry.category("actions").add("kredily_directory", KredilyDirectory);

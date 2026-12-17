@@ -64,6 +64,37 @@ class KredilyClaude(models.AbstractModel):
             return None, 'api_error'
 
     @api.model
+    def chat(self, system, messages, tools, max_tokens=900):
+        """One Messages API call with tool definitions. Returns (response_json, error)."""
+        cfg = self._config()
+        if not cfg['key']:
+            return None, 'not_configured'
+        resp = None
+        try:
+            resp = requests.post(
+                API_URL,
+                headers={
+                    'x-api-key': cfg['key'],
+                    'anthropic-version': '2023-06-01',
+                    'content-type': 'application/json',
+                },
+                json={
+                    'model': cfg['model'],
+                    'max_tokens': max_tokens,
+                    'system': system,
+                    'messages': messages,
+                    'tools': tools,
+                },
+                timeout=60,
+            )
+            resp.raise_for_status()
+            return resp.json(), None
+        except Exception as exc:
+            body = (resp.text or '')[:300] if resp is not None else ''
+            _logger.warning('Claude chat call failed: %s | response: %s', exc, body)
+            return None, 'api_error'
+
+    @api.model
     def ceo_insight(self, metrics):
         """metrics: small dict of dashboard numbers. Cached per day+metrics."""
         payload = json.dumps(metrics, sort_keys=True, default=str)

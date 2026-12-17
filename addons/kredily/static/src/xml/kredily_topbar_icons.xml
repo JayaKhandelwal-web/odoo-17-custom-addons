@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!-- One Guide card (video or tour) -->
+<t t-name="kredily.GuideVideoCard">
+  <div t-att-class="'kg-card' + (v.soon ? ' kg-card-soon' : '')" t-on-click="() => this.openVideo(v)">
+    <div t-att-class="'kg-thumb' + (v.soon ? ' kg-thumb-soon' : '')">
+      <span class="kg-soon-pill" t-if="v.soon">Coming soon</span>
+      <span class="kg-play" t-else=""><i class="fa fa-play"/></span>
+      <span class="kg-dur" t-if="v.duration and !v.soon" t-esc="v.duration"/>
+    </div>
+    <div class="kg-card-body">
+      <div class="kg-card-title" t-esc="v.title"/>
+      <div class="kg-card-desc" t-esc="v.desc"/>
+      <span class="kg-tag" t-esc="v.who"/>
+    </div>
+  </div>
+</t>
+
+<t t-name="kredily.GuideTourRow">
+  <div class="kg-row" t-on-click="() => this.startTour(t)">
+    <span t-att-class="'kg-row-ico' + (isTourDone(t) ? ' kg-row-ico-done' : '')"><i t-att-class="'fa ' + (isTourDone(t) ? 'fa-check' : 'fa-map-signs')"/></span>
+    <div class="kg-row-txt">
+      <div class="kg-card-title" t-esc="t.title"/>
+      <div class="kg-card-desc"><t t-esc="t.desc"/></div>
+      <div class="kg-row-meta"><t t-esc="t.steps.length"/> steps · ~<t t-esc="Math.max(1, Math.round(t.steps.length / 3))"/> min<t t-if="isTourDone(t)"> · Completed</t></div>
+    </div>
+    <div class="kg-row-side">
+      <span class="kg-tag" t-esc="t.who"/>
+      <span class="kg-start" t-esc="isTourDone(t) ? 'Replay' : 'Start'"/>
+    </div>
+  </div>
+</t>
+
+<t t-name="kredily.GuideNewsCard">
+  <div t-att-class="'kg-news' + (state.newsOpen === n.id ? ' kg-news-open' : '')">
+    <div class="kg-news-head" t-on-click="() => this.toggleNews(n)">
+      <div class="kg-news-top">
+        <span t-att-class="'kg-ntag kg-ntag-' + n.tag.toLowerCase()" t-esc="n.tag"/>
+        <span class="kg-news-date" t-esc="formatNewsDate(n.date)"/>
+        <span class="kg-news-dot" t-if="isNewNews(n)" title="New since your last visit"/>
+        <i t-att-class="'fa kg-news-chev ' + (state.newsOpen === n.id ? 'fa-chevron-up' : 'fa-chevron-down')"/>
+      </div>
+      <div class="kg-card-title" t-esc="n.title"/>
+      <div class="kg-card-desc" t-esc="n.desc"/>
+    </div>
+    <div class="kg-news-more" t-if="state.newsOpen === n.id">
+      <ul t-if="n.points.length"><li t-foreach="n.points" t-as="p" t-key="p_index" t-esc="p"/></ul>
+      <button type="button" class="kg-try" t-if="n.tour" t-on-click="() => this.tryNews(n)">Try it <i class="fa fa-arrow-right"/></button>
+    </div>
+  </div>
+</t>
+
+<t t-name="kredily.TopbarIcons">
+  <div class="atb-icons" t-ref="root">
+
+    <!-- Guide button -->
+    <div class="atb-icon-wrap">
+      <button type="button" class="atb-icon-btn" title="Guide"
+              t-att-class="state.guide ? 'atb-icon-btn atb-icon-active' : 'atb-icon-btn'"
+              t-on-click="toggleGuide">
+        <i class="fa fa-graduation-cap"/>
+      </button>
+    </div>
+
+    <!-- Bell -->
+    <div class="atb-icon-wrap">
+      <button type="button" class="atb-icon-btn" title="Notifications"
+              t-att-class="state.open === 'bell' ? 'atb-icon-btn atb-icon-active' : 'atb-icon-btn'"
+              t-on-click="toggleBell">
+        <i class="fa fa-bell-o"/>
+        <span class="atb-icon-badge" t-if="state.unread" t-esc="state.unread &gt; 9 ? '9+' : state.unread"/>
+      </button>
+      <div class="atb-pop atb-pop-notif" t-if="state.open === 'bell'">
+        <div class="atb-pop-head">
+          <span>Notifications</span>
+          <a class="atb-pop-link" t-if="state.items.length" t-on-click="markAllRead">Mark all read</a>
+        </div>
+        <div class="atb-pop-empty" t-if="state.loading and !state.items.length">Loading…</div>
+        <div class="atb-pop-empty" t-elif="!state.items.length"><i class="fa fa-bell-slash-o"/><br/>You're all caught up</div>
+        <div class="atb-pop-notif-item" t-foreach="state.items" t-as="n" t-key="n.id">
+          <div class="atb-pop-notif-title" t-esc="n.title"/>
+          <div class="atb-pop-notif-body" t-esc="n.body"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guide drawer (rendered on body so header effects can't clip it) -->
+    <t t-if="state.guide"><t t-portal="'body'">
+      <div class="kg-panel" role="dialog" aria-label="Guide">
+        <div class="kg-head">
+          <span class="kg-head-ico"><i class="fa fa-graduation-cap"/></span>
+          <div class="kg-head-txt">
+            <div class="kg-title">Guide</div>
+            <div class="kg-sub">For Employee</div>
+          </div>
+          <button type="button" class="kg-close" title="Close" t-on-click="closeGuide"><i class="fa fa-times"/></button>
+        </div>
+
+        <div class="kg-search">
+          <i class="fa fa-search"/>
+          <input type="text" t-ref="guideSearch" placeholder="How do I..." t-att-value="state.query" t-on-input="onQuery"/>
+        </div>
+
+        <div class="kg-tabs">
+          <button type="button" t-att-class="'kg-tab' + (state.tab === 'home' ? ' kg-tab-on' : '')" t-on-click="() => this.setTab('home')">Home</button>
+          <button type="button" t-att-class="'kg-tab' + (state.tab === 'tours' ? ' kg-tab-on' : '')" t-on-click="() => this.setTab('tours')">Tours</button>
+          <button type="button" t-att-class="'kg-tab' + (state.tab === 'videos' ? ' kg-tab-on' : '')" t-on-click="() => this.setTab('videos')">Videos</button>
+          <button type="button" t-att-class="'kg-tab' + (state.tab === 'news' ? ' kg-tab-on' : '')" t-on-click="() => this.setTab('news')">What's new<span class="kg-tab-dot" t-if="newsUnread"/></button>
+        </div>
+
+        <div class="kg-body">
+          <div class="kg-empty" t-if="noResults">No guides match “<t t-esc="state.query"/>”.</div>
+
+          <!-- Home: a bit of everything (or search results across all tabs) -->
+          <t t-elif="state.tab === 'home'">
+            <t t-if="tours.length">
+              <div class="kg-section">Take a tour</div>
+              <t t-foreach="tours.slice(0, searching ? 99 : 3)" t-as="t" t-key="t.id"><t t-call="kredily.GuideTourRow"/></t>
+            </t>
+            <t t-if="videos.length">
+              <div class="kg-section">Watch now</div>
+              <div class="kg-grid">
+                <t t-foreach="videos.slice(0, searching ? 99 : 2)" t-as="v" t-key="v.id"><t t-call="kredily.GuideVideoCard"/></t>
+              </div>
+            </t>
+            <t t-if="searching and news.length">
+              <div class="kg-section">What's new</div>
+              <t t-foreach="news" t-as="n" t-key="n.id"><t t-call="kredily.GuideNewsCard"/></t>
+            </t>
+          </t>
+
+          <t t-elif="state.tab === 'tours'">
+            <div class="kg-section">Guided tours</div>
+            <t t-foreach="tours" t-as="t" t-key="t.id"><t t-call="kredily.GuideTourRow"/></t>
+          </t>
+
+          <t t-elif="state.tab === 'videos'">
+            <div class="kg-section">Watch now</div>
+            <div class="kg-grid">
+              <t t-foreach="videos" t-as="v" t-key="v.id"><t t-call="kredily.GuideVideoCard"/></t>
+            </div>
+          </t>
+
+          <t t-else="">
+            <t t-foreach="newsGroups" t-as="g" t-key="g.label">
+              <div class="kg-section" t-esc="g.label"/>
+              <t t-foreach="g.items" t-as="n" t-key="n.id"><t t-call="kredily.GuideNewsCard"/></t>
+            </t>
+            <div class="kg-empty" t-if="!news.length">No updates yet.</div>
+          </t>
+        </div>
+
+        <!-- In-panel video player -->
+        <div class="kg-player" t-if="state.video">
+          <div class="kg-player-bar">
+            <button type="button" class="kg-player-back" t-on-click="closeVideo"><i class="fa fa-arrow-left"/> Videos</button>
+            <span class="kg-player-title" t-esc="state.video.title"/>
+          </div>
+          <div class="kg-player-stage">
+            <video t-if="state.video.embed and videoIsFile" t-att-src="state.video.embed" controls="controls" autoplay="autoplay"/>
+            <iframe t-elif="state.video.embed" t-att-src="state.video.embed" allow="autoplay; encrypted-media; fullscreen" allowfullscreen="allowfullscreen" frameborder="0"/>
+            <div class="kg-player-empty" t-else="">
+              <i class="fa fa-film"/>
+              <div>This video hasn't been uploaded yet.</div>
+              <button type="button" class="kg-foot-btn" t-on-click="searchVideoOnYoutube">Search on YouTube <i class="fa fa-external-link"/></button>
+            </div>
+          </div>
+          <div class="kg-player-meta">
+            <div class="kg-card-title" t-esc="state.video.title"/>
+            <div class="kg-card-desc" t-esc="state.video.desc"/>
+            <span class="kg-tag" t-esc="state.video.who"/>
+          </div>
+        </div>
+
+        <div class="kg-foot">
+          <button type="button" class="kg-foot-btn" t-on-click="askKai"><i class="fa fa-star-o"/> Ask Kai</button>
+          <button type="button" class="kg-foot-btn" t-on-click="openHelp">Help centre <i class="fa fa-external-link"/></button>
+        </div>
+      </div>
+    </t></t>
+
+    <!-- Guided tour overlay: dimmed page, spotlight on the target and a step tooltip -->
+    <t t-if="state.tour"><t t-portal="'body'">
+      <div class="kt-root">
+        <div class="kt-backdrop" t-att-class="state.tourRect ? 'kt-backdrop-clear' : ''" t-on-click="endTour"/>
+        <div class="kt-spot" t-att-style="spotStyle"/>
+        <div class="kt-tip" t-att-style="tipStyle" role="dialog" aria-label="Guided tour">
+          <div class="kt-tip-top">
+            <span class="kt-tip-tour" t-esc="tourStep.tourTitle"/>
+            <button type="button" class="kt-x" title="Skip tour (Esc)" t-on-click="endTour"><i class="fa fa-times"/></button>
+          </div>
+          <div class="kt-title" t-esc="tourStep.title"/>
+          <div class="kt-body" t-esc="tourStep.body"/>
+          <div class="kt-foot">
+            <span class="kt-count">Step <t t-esc="tourStep.n"/> of <t t-esc="tourStep.total"/></span>
+            <div class="kt-btns">
+              <button type="button" class="kt-btn" t-if="tourStep.n > 1" t-on-click="tourBack">Back</button>
+              <button type="button" class="kt-btn kt-btn-primary" t-on-click="tourNext"><t t-esc="tourStep.last ? 'Finish' : 'Next'"/></button>
+            </div>
+          </div>
+          <div class="kt-dots"><span t-foreach="Array.from({length: tourStep.total}, (_, i) => i + 1)" t-as="d" t-key="d" t-att-class="'kt-dot' + (d &lt;= tourStep.n ? ' kt-dot-on' : '')"/></div>
+        </div>
+      </div>
+    </t></t>
+  </div>
+</t>
+</templates>
