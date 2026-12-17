@@ -1,0 +1,16 @@
+#!/bin/sh
+# Start the camera's self-enrolment in the background (it stops by itself once enrolled).
+PIDFILE=/var/run/enroll.pid
+case "$1" in
+	start)
+		[ -x /usr/sbin/enroll ] || exit 0
+		if [ -s $PIDFILE ] && kill -0 "$(cat $PIDFILE)" 2>/dev/null; then exit 0; fi
+		( trap '' HUP; exec /usr/sbin/enroll ) </dev/null >/var/log/enroll.log 2>&1 &
+		echo $! > $PIDFILE
+		;;
+	stop)
+		[ -s $PIDFILE ] && kill "$(cat $PIDFILE)" 2>/dev/null
+		rm -f $PIDFILE
+		;;
+esac
+exit 0

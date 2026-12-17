@@ -820,14 +820,14 @@ class SfMaintenanceRemindersShellView extends Component {
         try {
             const [reminders, vehicles, tasks, groups] = await Promise.all([
                 this.orm.searchRead(
-                    "simply.fleet.maintenance.reminder", [],
+                    "simply.fleet.maintenance.reminder", [["vehicle_id.active", "=", true]],
                     ["id", "vehicle_id", "task_id", "due_date", "due_odometer", "last_serviced_date", "last_serviced_odometer",
                      "recurring_interval_days", "recurring_interval_odometer", "is_overdue", "status_days"],
                     { order: "due_date", limit: 0 }
                 ),
                 this.orm.searchRead(
                     "simply.fleet.vehicle", [], ["id", "name", "vehicle_type_id", "state", "group_id", "initial_odometer"],
-                    { order: "name", limit: 0, context: { active_test: false } }
+                    { order: "name", limit: 0 }
                 ),
                 this.orm.searchRead("simply.fleet.service.task", [], ["id", "name"], { order: "name", limit: 0 }),
                 this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),

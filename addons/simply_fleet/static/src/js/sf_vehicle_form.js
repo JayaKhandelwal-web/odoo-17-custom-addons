@@ -327,7 +327,7 @@ class SfVehicleFormView extends Component {
                                 <label class="sf-vf-label">Status</label>
                                 <div class="sf-vf-toggle-row">
                                     <label class="sf-toggle-switch sf-vf-toggle">
-                                        <input type="checkbox" t-att-checked="state.form.active" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
+                                        <input type="checkbox" t-att-checked="state.form.active" t-att-disabled="!state.isAdmin" t-att-title="state.isAdmin ? '' : 'Only an Admin can make a vehicle active or inactive'" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
                                         <span class="sf-toggle-slider"></span>
                                     </label>
                                     <span class="sf-vf-toggle-label"><t t-esc="state.form.active ? 'Active' : 'Inactive'"/></span>
@@ -630,7 +630,7 @@ class SfVehicleFormView extends Component {
                             <label class="sf-form-label">Status</label>
                             <div>
                                 <label class="sf-toggle-switch">
-                                    <input type="checkbox" t-att-checked="state.form.active" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
+                                    <input type="checkbox" t-att-checked="state.form.active" t-att-disabled="!state.isAdmin" t-att-title="state.isAdmin ? '' : 'Only an Admin can make a vehicle active or inactive'" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
                                     <span class="sf-toggle-slider"></span>
                                 </label>
                                 <span class="sf-toggle-status-label"><t t-esc="state.form.active ? 'Active' : 'Inactive'"/></span>
@@ -650,7 +650,7 @@ class SfVehicleFormView extends Component {
                                 <span class="sf-mob-status-value">
                                     <t t-esc="state.form.active ? 'Active' : 'Inactive'"/>
                                     <label class="sf-toggle-switch">
-                                        <input type="checkbox" t-att-checked="state.form.active" t-on-change="(ev) => this.onToggleActiveMob(ev)"/>
+                                        <input type="checkbox" t-att-checked="state.form.active" t-att-disabled="!state.isAdmin" t-att-title="state.isAdmin ? '' : 'Only an Admin can make a vehicle active or inactive'" t-on-change="(ev) => this.onToggleActiveMob(ev)"/>
                                         <span class="sf-toggle-slider"></span>
                                     </label>
                                 </span>
@@ -1198,12 +1198,24 @@ class SfVehicleFormView extends Component {
                                                 </t>
                                                 <t t-else="">
                                                     <span class="sf-doc-pdf-name"><t t-esc="selectedDocument.file_name"/></span>
-                                                    <span class="sf-doc-pdf-missing">No file stored &#8211; use Change to upload it again</span>
+                                                    <span class="sf-doc-pdf-missing">No file stored &#8211; use Update / Renew Document to upload it again</span>
                                                 </t>
                                             </div>
                                         </t>
                                     </div>
-                                    <button type="button" class="sf-add-outline-btn" t-on-click="onClickDocChangeZone">Change</button>
+                                    <div class="sf-doc-update-wrap">
+                                        <button type="button" class="sf-doc-update-btn" t-on-click="onClickDocChangeZone">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                            Update / Renew Document
+                                        </button>
+                                        <div class="sf-doc-update-hint">Expiring or expired? Upload the renewed PDF here, then set the new expiry date. The current file is kept under <b>Previous versions</b>: nothing is deleted.</div>
+                                        <t t-if="selectedDocument.fileChanged and selectedDocument.file_data">
+                                            <label class="sf-doc-readable-tick" t-att-class="state.attemptedSave and !selectedDocument.readableOk ? 'sf-doc-readable-tick-err' : ''">
+                                                <input type="checkbox" t-att-checked="selectedDocument.readableOk" t-on-change="onToggleReadableOk"/>
+                                                <span>I checked this document: <b>every number and figure</b> (engine no., chassis no., dates, amounts) is clearly readable.</span>
+                                            </label>
+                                        </t>
+                                    </div>
                                 </div>
 
                                 <div class="sf-mob-only sf-mob-doc-preview-wrap">
@@ -1250,7 +1262,7 @@ class SfVehicleFormView extends Component {
                                                 </t>
                                                 <t t-else="">
                                                     <span class="sf-doc-pdf-name"><t t-esc="selectedDocument.file_name"/></span>
-                                                    <span class="sf-doc-pdf-missing">No file stored &#8211; use Change to upload it again</span>
+                                                    <span class="sf-doc-pdf-missing">No file stored &#8211; use Update / Renew Document to upload it again</span>
                                                 </t>
                                             </div>
                                     </t>
@@ -1343,7 +1355,7 @@ class SfVehicleFormView extends Component {
                                     </div>
                                 </div>
                             </t>
-                            <input type="file" accept=".pdf,application/pdf" class="sf-attach-file-input" t-ref="docFileInput" t-on-change="onDocFileChange" style="display:none;"/>
+                            <input type="file" accept=".pdf,application/pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="sf-attach-file-input" t-ref="docFileInput" t-on-change="onDocFileChange" style="display:none;"/>
                             <input type="file" accept="image/*" capture="environment" class="sf-attach-file-input" t-ref="docFileInputCamera" t-on-change="onDocFileChange" style="display:none;"/>
                             <input type="file" accept="image/*" class="sf-attach-file-input" t-ref="docFileInputGallery" t-on-change="onDocFileChange" style="display:none;"/>
 
@@ -1910,6 +1922,11 @@ class SfVehicleFormView extends Component {
                 ["document_id", "file_name", "replaced_on", "replaced_by_id"],
                 { limit: 0, order: "id desc" }
             );
+            this._applyDocVersions(vers, docIds);
+        } catch (e) { /* versions are optional */ }
+    }
+    _applyDocVersions(vers, docIds) {
+        try {
             for (const doc of this.state.documents) {
                 if (!docIds.includes(doc.id)) continue;
                 doc.versions = vers
@@ -1931,6 +1948,24 @@ class SfVehicleFormView extends Component {
         const [rec] = await this.orm.read("simply.fleet.document.version", [v.id], ["document_file"]);
         if (rec && rec.document_file) this._downloadPdf(rec.document_file, v.file_name);
     }
+    _reminderSig(r) {
+        return JSON.stringify([!!r.enabled, r.due_date || "", String(r.renew_value ?? ""), r.renew_unit, String(r.notify_value ?? ""), r.notify_unit,
+            [...(r.user_ids || [])].sort(), r.note || ""]);
+    }
+    /* A saved document whose reminder was neither edited nor re-armed by a new
+       file is left exactly as it is: it needs no recipients just to be saved
+       along with the vehicle. */
+    /* A newly chosen file must be confirmed as clearly readable. */
+    _needsReadableTick(d) {
+        return !!(d.fileChanged && d.file_data && !d.readableOk);
+    }
+    onToggleReadableOk(ev) {
+        const doc = this.selectedDocument;
+        if (doc) doc.readableOk = ev.target.checked;
+    }
+    _reminderUntouched(d) {
+        return !!(d.id && d.reminder.loaded && !d.fileChanged && d.reminderSig && d.reminderSig === this._reminderSig(d.reminder));
+    }
     async _loadDocReminders(docIds) {
         if (!docIds.length) return;
         try {
@@ -1940,6 +1975,11 @@ class SfVehicleFormView extends Component {
                 ["document_id", "due_date", "recurring_interval_days", "notify_before_days", "notify_user_ids", "notify_email_note"],
                 { limit: 0, context: { active_test: false } }
             );
+            this._applyDocReminders(rems);
+        } catch (e) { /* no access to renewals: documents still load */ }
+    }
+    _applyDocReminders(rems) {
+        try {
             for (const r of rems) {
                 const doc = this.state.documents.find(d => d.id === r.document_id[0]);
                 if (!doc) continue;
@@ -1952,6 +1992,7 @@ class SfVehicleFormView extends Component {
                     notify_value: notify.value, notify_unit: notify.unit,
                     user_ids: r.notify_user_ids || [], note: r.notify_email_note || "",
                 };
+                doc.reminderSig = this._reminderSig(doc.reminder);
             }
         } catch (e) { /* no access to renewals: documents still load */ }
     }
@@ -1972,40 +2013,26 @@ class SfVehicleFormView extends Component {
     }
 
     async _load() {
-        try {
-            this.state.canManage = !!(await this.orm.call("res.users", "has_group", ["simply_fleet.group_simply_fleet_manager"]));
-        } catch (e) { this.state.canManage = false; }
-        /* Only the system Admin may create new Vehicle Types and Makes. */
-        try {
-            this.state.isAdmin = !!(await this.orm.call("res.users", "has_group", ["base.group_system"]));
-        } catch (e) { this.state.isAdmin = false; }
-        const [vehicleTypes, groups, users, documentNames] = await Promise.all([
-            this.orm.searchRead("simply.fleet.vehicle.type", [], ["id", "name", "code"], { limit: 0 }),
-            this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name", "fleet_manager_ids"], { limit: 0 }),
-            this.orm.searchRead("res.users", [["share", "=", false]], ["id", "name"], { limit: 0 }),
-            this.orm.searchRead("simply.fleet.document.name", [], ["id", "name"], { limit: 0 }),
-        ]);
-        this.state.vehicleTypes = vehicleTypes;
-        try {
-            this.state.vehicleModels = await this.orm.searchRead("simply.fleet.vehicle.model", [], ["id", "name", "brand"], { limit: 0 });
-        } catch (e) { this.state.vehicleModels = []; }
-        this.state.groups = groups;
-        this.state.users = users;
-        this.state.documentNames = documentNames;
-        try {
-            this.state.agents = await this.orm.searchRead("simply.fleet.document.agent", [], ["id", "name", "phone"], { order: "name", limit: 0 });
-        } catch (e) { this.state.agents = []; }
+        /* ONE request brings everything the form needs (see
+           sf_vehicle_form_bootstrap). The heavy binaries - the vehicle photo and
+           the documents' files - are NOT in it: they are fetched right after the
+           form is on screen, so Edit opens straight away. */
+        const resId = this.state.resId;
+        const data = await this.orm.call("simply.fleet.vehicle", "sf_vehicle_form_bootstrap", [resId || false]);
+        const vehicleRecs = data.vehicle ? [data.vehicle] : [];
+        const docs = data.documents || [];
+        const linkedEquipment = data.equipment || [];
+        this.state.canManage = !!data.canManage;
+        this.state.isAdmin = !!data.isAdmin;
+        this.state.vehicleTypes = data.vehicleTypes;
+        this.state.vehicleModels = data.vehicleModels || [];
+        this.state.groups = data.groups;
+        this.state.users = data.users;
+        this.state.documentNames = data.documentNames;
+        this.state.agents = data.agents || [];
 
         if (this.state.resId) {
-            const [rec] = await this.orm.read("simply.fleet.vehicle", [this.state.resId], [
-                "name", "license_number", "vehicle_type_id", "brand", "model", "year", "chassis_number",
-                "group_id", "assigned_user_ids", "initial_odometer", "current_odometer",
-                "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def", "fuel_tank_capacity", "fuel_tank_capacity_secondary", "purchase_price", "primary_meter", "active",
-                "state", "image_1920", "asset_condition", "recommend_maintenance_schedule",
-                "spec_width", "spec_height", "spec_length", "spec_weight", "spec_cargo_volume", "spec_max_payload",
-                "front_tire_info", "front_tire_psi", "rear_tire_info", "rear_tire_psi",
-                "fuel_quality", "oil", "oil_capacity", "custom_specs",
-            ]);
+            const [rec] = vehicleRecs;
             Object.assign(this.state.form, {
                 name: rec.name || "",
                 license_number: rec.license_number || "",
@@ -2049,19 +2076,8 @@ class SfVehicleFormView extends Component {
             });
             this.state.originalOdometer = rec.current_odometer || 0;
 
-            const docs = await this.orm.searchRead(
-                "simply.fleet.document",
-                [["vehicle_id", "=", this.state.resId]],
-                ["id", "document_name_id", "agent_id", "file_name", "document_file", "available_to_driver", "custom_details", "write_date"],
-                { limit: 0 }
-            );
             const docIds = docs.map(d => d.id);
-            const extraImageRecs = docIds.length ? await this.orm.searchRead(
-                "simply.fleet.document.image",
-                [["document_id", "in", docIds]],
-                ["id", "document_id", "image", "file_name", "sequence"],
-                { limit: 0, order: "sequence, id" }
-            ) : [];
+            const extraImageRecs = data.extraImages || [];
             this.state.documents = docs.map(d => ({
                 key: "d" + (_docSeq++),
                 id: d.id,
@@ -2072,7 +2088,8 @@ class SfVehicleFormView extends Component {
                 agent_label: Array.isArray(d.agent_id) ? d.agent_id[1] : "",
                 agent_phone: (this.state.agents.find(a => Array.isArray(d.agent_id) && a.id === d.agent_id[0]) || {}).phone || "",
                 file_name: d.file_name || "",
-                file_data: d.document_file || "",
+                file_data: "",
+                filesLoaded: false,
                 fileChanged: false,
                 previewRotation: 0,
                 updated_date: d.write_date ? d.write_date.slice(0, 10) : "",
@@ -2084,25 +2101,66 @@ class SfVehicleFormView extends Component {
                     .map(img => ({
                         key: "di" + (_docImageSeq++),
                         id: img.id,
-                        file_data: img.image || "",
+                        file_data: "",
                         file_name: img.file_name || "",
                         rotation: 0,
                         removed: false,
                     })),
             }));
             if (this.state.documents.length) this.state.selectedDocKey = this.state.documents[0].key;
-            await this._loadDocReminders(docIds);
-            await this._loadDocVersions(docIds);
-
-            this.state.linkedEquipment = await this.orm.searchRead(
-                "simply.fleet.equipment",
-                [["linked_vehicle_id", "=", this.state.resId]],
-                ["id", "name", "equipment_type_id", "license_number", "image_1920"],
-                { limit: 0 }
-            );
+            this._applyDocReminders(data.reminders || []);
+            this._applyDocVersions(data.versions || [], docIds);
+            this.state.linkedEquipment = linkedEquipment;
         }
 
         this.state.loading = false;
+        /* Now that the form is showing: photos and the documents' files. */
+        this._photoPromise = this._loadPhotos();
+        const first = this.state.documents[0];
+        if (first) this._ensureDocFiles(first).then(() => this._prefetchDocFiles());
+    }
+
+    async _loadPhotos() {
+        if (!this.state.resId) return;
+        try {
+            const p = await this.orm.call("simply.fleet.vehicle", "sf_vehicle_photos", [this.state.resId]);
+            if (!this.state.form.photoChangedByUser) {
+                this.state.form.image_1920 = p.image_1920 || "";
+                this.state.form.photoPreview = p.image_1920 ? ("data:image/png;base64," + p.image_1920) : "";
+            }
+            for (const eq of this.state.linkedEquipment) eq.image_1920 = p.equipment[eq.id] || "";
+        } catch (e) { /* the form works without the photos */ }
+    }
+
+    /* Download a saved document's file and extra photos (once). */
+    _ensureDocFiles(doc) {
+        if (!doc || !doc.id || doc.filesLoaded) return Promise.resolve();
+        if (doc._filesPromise) return doc._filesPromise;
+        doc._filesPromise = (async () => {
+            try {
+                const imgIds = doc.extraImages.filter(i => i.id).map(i => i.id);
+                const [[rec], imgs] = await Promise.all([
+                    this.orm.read("simply.fleet.document", [doc.id], ["document_file"]),
+                    imgIds.length ? this.orm.read("simply.fleet.document.image", imgIds, ["image"]) : Promise.resolve([]),
+                ]);
+                /* A file the user already replaced/removed while this was loading wins. */
+                if (!doc.fileChanged) doc.file_data = (rec && rec.document_file) || "";
+                for (const im of imgs) {
+                    const e = doc.extraImages.find(x => x.id === im.id);
+                    if (e && !e.file_data) e.file_data = im.image || "";
+                }
+                doc.filesLoaded = true;
+            } catch (e) {
+                doc._filesPromise = null;
+            }
+        })();
+        return doc._filesPromise;
+    }
+    /* The other documents' files arrive quietly after the form is on screen. */
+    async _prefetchDocFiles() {
+        for (const doc of this.state.documents.slice()) {
+            await this._ensureDocFiles(doc);
+        }
     }
 
     isSel(id, formVal) { return String(id) === String(formVal); }
@@ -2254,6 +2312,7 @@ class SfVehicleFormView extends Component {
         const reader = new FileReader();
         reader.onload = () => {
             const dataUrl = reader.result;
+            this.state.form.photoChangedByUser = true;
             this.state.form.photoPreview = dataUrl;
             this.state.form.image_1920 = dataUrl.split(",")[1];
         };
@@ -2332,7 +2391,15 @@ class SfVehicleFormView extends Component {
         if (this.state.dd.open === "vtype") return this.state.vehicleTypes;
         if (this.state.dd.open === "make") return this.makeOptions.map(n => ({ id: n, name: n }));
         if (this.state.dd.open === "model") return this.modelOptionList;
-        if (this.state.dd.open === "docname") return this.state.documentNames;
+        if (this.state.dd.open === "docname") {
+            /* A name already used by another document of this vehicle is not offered
+               again (a renewal updates that document); this document's own name stays. */
+            const cur = this.selectedDocument;
+            const taken = new Set(this.state.documents
+                .filter(d => d !== cur && d.document_name_label)
+                .map(d => d.document_name_label.trim().toLowerCase()));
+            return this.state.documentNames.filter(n => !taken.has((n.name || "").trim().toLowerCase()));
+        }
         if (this.state.dd.open === "agent") return this.state.agents;
         return [];
     }
@@ -2347,7 +2414,9 @@ class SfVehicleFormView extends Component {
         if (!kw) return false;
         const open = this.state.dd.open;
         if (open !== "agent" && ((open === "vtype" || open === "make" || open === "model" || open === "docname") ? !this.state.isAdmin : !this.state.canManage)) return false;
-        return !this.ddListFor.some(o => (o.name || "").toLowerCase() === kw.toLowerCase());
+        /* A document name that exists but is hidden because this vehicle already has it must not be offered for creation either. */
+        const all = open === "docname" ? this.state.documentNames : this.ddListFor;
+        return !all.some(o => (o.name || "").toLowerCase() === kw.toLowerCase());
     }
     isPhoneOk(phone) {
         return (phone || "").replace(/\D/g, "").length >= 10;
@@ -2396,8 +2465,35 @@ class SfVehicleFormView extends Component {
         doc.agent_phone = clean;
     }
     onSelectDocName(name) {
-        if (this.selectedDocument) this.selectedDocument.document_name_label = name;
+        const cur = this.selectedDocument;
+        /* One document of each name per vehicle: a renewal replaces the file of
+           the existing one (the old file is kept), it never adds a second. */
+        const clash = cur && this.state.documents.find(d =>
+            d !== cur && (d.document_name_label || "").trim().toLowerCase() === (name || "").trim().toLowerCase());
+        if (clash) {
+            this.notification.add(
+                `${name} already exists for this vehicle. Open it and use "Update / Renew Document" to upload the new file; the old one is kept as a previous version.`,
+                { type: "warning" });
+            this.state.dd.open = null;
+            return;
+        }
+        const prevName = cur ? cur.document_name_label : "";
+        if (cur) cur.document_name_label = name;
         this.state.dd.open = null;
+        /* A file already chosen must be what this name says it is. */
+        if (cur && cur.fileChanged && cur.file_data) {
+            this.orm.call("simply.fleet.document", "sf_check_document", [cur.file_data, this._docNameId(cur)])
+                .then((problem) => {
+                    if (problem) {
+                        cur.document_name_label = prevName;
+                        this.notification.add(problem, { type: "danger", sticky: true });
+                    }
+                }).catch(() => {});
+        }
+    }
+    _docNameId(doc) {
+        const n = (this.state.documentNames || []).find(x => x.name === doc.document_name_label);
+        return n ? n.id : false;
     }
     onSelectModel(name) {
         this.onField("model", name);
@@ -2567,11 +2663,13 @@ class SfVehicleFormView extends Component {
     get selectedDocument() {
         return this.state.documents.find(d => d.key === this.state.selectedDocKey) || this.state.documents[0];
     }
-    onSelectDocument(key) {
+    async onSelectDocument(key) {
         this.state.selectedDocKey = key;
         this.state.mobDocDetailOpen = true;
         this.state.docPreviewIndex = 0;
         const doc = this.selectedDocument;
+        /* Its file must be here before the snapshot below is taken. */
+        await this._ensureDocFiles(doc);
         /* Snapshot an already-saved document's fields on open, so that
            leaving via Back (instead of the navbar Save icon) can revert
            any edits instead of silently letting them ride along on the
@@ -2678,15 +2776,41 @@ class SfVehicleFormView extends Component {
     _setDocFile(file) {
         const doc = this.selectedDocument;
         if (!doc) return;
-        // Documents are PDF only.
-        if (!/\.pdf$/i.test(file.name || "") || (file.type && file.type !== "application/pdf")) {
-            this.notification.add("Only PDF files can be uploaded as documents.", { type: "warning" });
+        // PDF, or a photo (JPG / PNG): a photo is cleaned on the server (cut out of its
+        // background, straightened, white A4 page) and saved as a PDF.
+        const isPdf = /\.pdf$/i.test(file.name || "") && (!file.type || file.type === "application/pdf");
+        const isPhoto = /\.(jpe?g|png|webp)$/i.test(file.name || "") && (!file.type || /^image\/(jpeg|png|webp)$/.test(file.type));
+        if (!isPdf && !isPhoto) {
+            this.notification.add("Please upload a PDF, or a JPG / PNG photo of the document.", { type: "warning" });
             return;
         }
         this.state.docImporting = true;
         const reader = new FileReader();
-        reader.onload = () => {
-            const base64 = reader.result.split(",")[1];
+        reader.onload = async () => {
+            let base64 = reader.result.split(",")[1];
+            /* One server step: clean the photo into a white A4 PDF, refuse a file that is too small or
+               blurry, and refuse a file that is not what its document name says. */
+            let res = null;
+            const closeWait = this.notification.add(
+                isPdf ? "Checking the document - please wait..."
+                      : "Cleaning the photo - straightening it and making the background white. This can take up to 20 seconds, please wait...",
+                { type: "info", sticky: true });
+            try { res = await this.orm.call("simply.fleet.document", "sf_prepare_document", [base64, file.name, this._docNameId(doc)]); } catch (e) { res = null; }
+            if (typeof closeWait === "function") closeWait();
+            if (res && res.error) {
+                this.state.docImporting = false;
+                this.notification.add(res.error, { type: "danger", sticky: true });
+                return;
+            }
+            if (res && res.file_data) {
+                base64 = res.file_data;
+                file = new File([new Blob([])], res.file_name, { type: "application/pdf" });
+                if (!isPdf) this.notification.add("The photo was straightened, put on a white A4 page and saved as a PDF. Please check it below.", { type: "info" });
+            } else if (!isPdf) {
+                this.state.docImporting = false;
+                this.notification.add("This photo could not be processed. Please upload a PDF.", { type: "danger", sticky: true });
+                return;
+            }
             if (this.state.docUploadMode === "add" && doc.file_data) {
                 doc.extraImages.push({ key: "di" + (_docImageSeq++), id: false, file_data: base64, file_name: file.name, rotation: 0, removed: false });
                 this.state.docPreviewIndex = doc.extraImages.filter(i => !i.removed).length;
@@ -2700,6 +2824,7 @@ class SfVehicleFormView extends Component {
                 doc.file_name = file.name;
                 doc.file_data = base64;
                 doc.fileChanged = true;
+                doc.readableOk = false;
                 this.state.docPreviewIndex = 0;
             }
             doc.updated_date = this._todayLocal();
@@ -2889,6 +3014,7 @@ class SfVehicleFormView extends Component {
     async _saveDocReminder(d) {
         const r = d.reminder;
         if (!r || (!r.enabled && !r.loaded)) return;
+        if (this._reminderUntouched(d)) return;
         await this.orm.call("simply.fleet.document", "sf_save_reminder", [[d.id], {
             enabled: r.enabled,
             due_date: r.due_date || false,
@@ -2898,6 +3024,7 @@ class SfVehicleFormView extends Component {
             note: r.note || false,
         }]);
         r.loaded = r.enabled;
+        d.reminderSig = this._reminderSig(r);
     }
     get docReminderRecipients() {
         const doc = this.selectedDocument;
@@ -2936,6 +3063,11 @@ class SfVehicleFormView extends Component {
     async onSaveDocumentMobile() {
         const doc = this.selectedDocument;
         if (!doc || !doc.document_name_label || !doc.file_name) return;
+        if (this._needsReadableTick(doc)) {
+            this.state.attemptedSave = true;
+            this.notification.add("Tick the box to confirm every number and figure in the document is clearly readable.", { type: "warning" });
+            return;
+        }
         if (doc.agent_id && !this.isPhoneOk(doc.agent_phone)) {
             this.state.attemptedSave = true;
             this.notification.add("The agent needs a mobile number with at least 10 digits.", { type: "warning" });
@@ -3001,7 +3133,7 @@ class SfVehicleFormView extends Component {
     }
     get hasDocumentsError() {
         if (!this.state.attemptedSave) return false;
-        return this.state.documents.some(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length) || (d.agent_id && !this.isPhoneOk(d.agent_phone)));
+        return this.state.documents.some(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length && !this._reminderUntouched(d)) || (d.agent_id && !this.isPhoneOk(d.agent_phone)) || this._needsReadableTick(d));
     }
 
     /* ── Tab error indicators ─────────────────────────────────── */
@@ -3038,6 +3170,9 @@ class SfVehicleFormView extends Component {
     }
 
     async onSave() {
+        /* The photo arrives just after the form opens: never save before it is
+           here, or the stored photo would be overwritten with an empty one. */
+        if (this._photoPromise) await this._photoPromise;
         this.state.attemptedSave = true;
         if (!this.state.form.name || !this.state.form.vehicle_type_id || !this.state.form.brand ||
             !this.state.form.model || !this.state.form.year || !this.state.form.fuel_type) {
@@ -3059,7 +3194,7 @@ class SfVehicleFormView extends Component {
             this.notification.add("Dual fuel is only available for Petrol + CNG. Select the Secondary Fuel Type.", { type: "danger" });
             return;
         }
-        const invalidDoc = this.state.documents.find(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length) || (d.agent_id && !this.isPhoneOk(d.agent_phone)));
+        const invalidDoc = this.state.documents.find(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length && !this._reminderUntouched(d)) || (d.agent_id && !this.isPhoneOk(d.agent_phone)) || this._needsReadableTick(d));
         if (invalidDoc) {
             this.state.selectedDocKey = invalidDoc.key;
             this.state.activeTab = "documents";

@@ -160,12 +160,96 @@ const SEC_PARAM = {
 };
 
 const SETTINGS_ROLES = [
-    { name: 'Owner', system: true, perms: 'Full access', full: true },
-    { name: 'Manager', system: true, perms: '49 / 52 actions' },
-    { name: 'Sales Staff', system: true, perms: '20 / 52 actions' },
-    { name: 'Allocations Staff', system: true, perms: '16 / 52 actions' },
-    { name: 'Finance', system: true, perms: '17 / 52 actions' },
-    { name: 'Administrator', system: false, perms: 'Full access', full: true },
+    { name: 'Owner', system: true, perms: 'Full access', full: true, created: 'Tue, 01 Dec 2026 10:06' },
+    { name: 'Manager', system: true, perms: '49 / 52 actions', created: 'Tue, 01 Dec 2026 10:06' },
+    { name: 'Sales Staff', system: true, perms: '20 / 52 actions', created: 'Tue, 01 Dec 2026 10:06' },
+    { name: 'Allocations Staff', system: true, perms: '16 / 52 actions', created: 'Tue, 01 Dec 2026 10:06' },
+    { name: 'Finance', system: true, perms: '17 / 52 actions', created: 'Tue, 01 Dec 2026 10:06' },
+    { name: 'Administrator', system: false, perms: 'Full access', full: true, created: 'Tue, 01 Dec 2026 10:11' },
+];
+
+// Permission scopes and actions shown on the Edit role permissions page (same as the live site).
+const ROLE_SCOPES = [
+    { name: 'Dashboard', actions: [
+        { k: 'dashboard.view', l: 'View dashboard', d: 'See the operator dashboard with stats and recent activity.' },
+    ] },
+    { name: 'Orders', actions: [
+        { k: 'orders.view', l: 'View all orders', d: 'See every order in the system (orders list, individual orders, notes, attachments).' },
+        { k: 'orders.view_assigned', l: 'View assigned orders', d: 'See only the orders where this user is the assigned staff. Implied by "View all orders".' },
+        { k: 'orders.create', l: 'Create orders', d: 'Create new orders, add transport rows, set up repeats.' },
+        { k: 'orders.update', l: 'Update orders', d: 'Edit orders, change status, modify rows, manage tags.' },
+        { k: 'orders.delete', l: 'Delete orders', d: 'Remove orders, rows and attachments.' },
+        { k: 'orders.export', l: 'Export orders', d: 'Download orders as CSV / PDF.' },
+        { k: 'orders.send', l: 'Send order communications', d: 'Send quotes, confirmations and other emails to customers.' },
+    ] },
+    { name: 'Customers', actions: [
+        { k: 'customers.view', l: 'View all customers', d: 'See every customer in the system (customer list, individual customers, contacts and addresses).' },
+        { k: 'customers.view_assigned', l: 'View assigned customers', d: 'See only the customers where this user is the assigned staff. Implied by "View all customers".' },
+        { k: 'customers.create', l: 'Create customers', d: 'Add new customers, contacts and addresses.' },
+        { k: 'customers.update', l: 'Update customers', d: 'Edit customer records, contacts, addresses, credit limits.' },
+        { k: 'customers.delete', l: 'Delete customers', d: 'Remove customers, contacts, addresses and categories.' },
+        { k: 'customers.export', l: 'Export customers', d: 'Download customers as CSV.' },
+        { k: 'customers.send', l: 'Send customer emails', d: 'Send statements and other emails to customers.' },
+    ] },
+    { name: 'Drivers & Suppliers', actions: [
+        { k: 'drivers.view', l: 'View drivers and suppliers', d: 'See suppliers, drivers, job sheets, allocations.' },
+        { k: 'drivers.create', l: 'Create drivers and suppliers', d: 'Add suppliers, drivers, contacts and addresses.' },
+        { k: 'drivers.update', l: 'Update drivers and suppliers', d: 'Edit suppliers, drivers, allocations, driver details.' },
+        { k: 'drivers.delete', l: 'Delete drivers and suppliers', d: 'Remove suppliers, drivers, contacts, addresses, allocations.' },
+        { k: 'drivers.export', l: 'Export drivers and suppliers', d: 'Download supplier and driver data.' },
+        { k: 'drivers.assign', l: 'Assign drivers', d: 'Allocate drivers to orders, manage assignments.' },
+        { k: 'drivers.send', l: 'Send driver communications', d: 'Send job sheets, emails and SMS to drivers.' },
+        { k: 'drivers.invoice', l: 'Manage supplier invoices', d: 'Create supplier invoices, mark paid, cancel.' },
+    ] },
+    { name: 'Finance', actions: [
+        { k: 'finance.view', l: 'View finance', d: 'See invoices, payments, aged debtors, uninvoiced orders.' },
+        { k: 'finance.create', l: 'Create invoices and payments', d: 'Create invoices, record payments.' },
+        { k: 'finance.update', l: 'Update finance records', d: 'Edit invoices, payments, allocations.' },
+        { k: 'finance.delete', l: 'Delete finance records', d: 'Void invoices and payments.' },
+        { k: 'finance.export', l: 'Export finance', d: 'Download finance reports as CSV.' },
+        { k: 'finance.send', l: 'Send finance communications', d: 'Send invoices and payment requests.' },
+        { k: 'finance.manage', l: 'Manage finance settings', d: 'Bank accounts, payment methods, tax rates, payment gateways.' },
+    ] },
+    { name: 'Transport', actions: [
+        { k: 'transport.view', l: 'View transport configuration', d: 'See vehicle types, cargo, routes, locations.' },
+        { k: 'transport.manage', l: 'Manage transport configuration', d: 'Add or edit vehicles, cargo, routes, locations.' },
+    ] },
+    { name: 'Products', actions: [
+        { k: 'products.view', l: 'View products', d: 'See products and product categories.' },
+        { k: 'products.manage', l: 'Manage products', d: 'Create, edit and delete products and account codes.' },
+    ] },
+    { name: 'Reports', actions: [
+        { k: 'reports.view', l: 'View reports', d: 'See all reports, dashboards and analytics.' },
+        { k: 'reports.export', l: 'Export reports', d: 'Schedule and download report exports.' },
+    ] },
+    { name: 'Events & Activity', actions: [
+        { k: 'events.view', l: 'View events and activity', d: 'Calendar, notifications, alerts, feedback, sent emails.' },
+        { k: 'events.create', l: 'Create events', d: 'Add calendar events, notes and reminders.' },
+        { k: 'events.update', l: 'Update events and feedback', d: 'Edit events, mark feedback resolved.' },
+        { k: 'events.delete', l: 'Delete events', d: 'Remove calendar events and notifications.' },
+    ] },
+    { name: 'Integrations', actions: [
+        { k: 'integrations.view', l: 'View integrations', d: 'See connected integrations and sync status.' },
+        { k: 'integrations.manage', l: 'Manage integrations', d: 'Configure integrations, advertising, affiliates, scheduled emails.' },
+    ] },
+    { name: 'Settings', actions: [
+        { k: 'settings.view', l: 'View settings', d: 'See system settings.' },
+        { k: 'settings.manage', l: 'Manage settings', d: 'Change company settings, templates, public display colours.' },
+    ] },
+    { name: 'Hire A Bus Network', actions: [
+        { k: 'network.view', l: 'View network', d: 'See Hire A Bus job requests and won bookings.' },
+        { k: 'network.manage', l: 'Manage network', d: 'Connect the Hire A Bus account, send quotes, and turn won bookings into orders.' },
+    ] },
+    { name: 'Gmail Inbox', actions: [
+        { k: 'gmail.view_all_assignments', l: 'Filter by any assignee', d: 'Filter shared inbox lists and boards by the person a conversation is assigned to, not only "Mine".' },
+    ] },
+    { name: 'Users & Permissions', actions: [
+        { k: 'users.view', l: 'View users and roles', d: 'See user list and role definitions.' },
+        { k: 'users.create', l: 'Invite users', d: 'Add new users and roles.' },
+        { k: 'users.update', l: 'Update users', d: 'Edit user profiles, change details.' },
+        { k: 'users.delete', l: 'Delete users', d: 'Remove users and roles.' },
+        { k: 'users.manage', l: 'Manage roles and permissions', d: 'Edit roles and assign permissions to roles. THIS IS THE OWNER PERMISSION — anyone with this can grant themselves anything.' },
+    ] },
 ];
 
 const SETTINGS_GROUPS = [
@@ -196,6 +280,81 @@ const SETTINGS_GROUPS = [
         'Google Calendar', 'Newsletters', 'SendGrid', 'Advertising', 'Developers',
     ] },
 ];
+
+// Vehicle sub-modules of the Settings sidebar (Vehicle group), matched to the live site's list and form pages.
+const VEH_SECTIONS = {
+    'Vehicle Types': {
+        model: 'transporters.vehicle.type', single: 'Vehicle Type', title: 'Vehicle Types', addLabel: 'Add Vehicle Type',
+        order: 'sequence, id', cols: ['name', 'cargo_limit', 'group_id'],
+        colLabels: ['Vehicle Type', 'Cargo limits', 'Group'],
+        fields: [
+            { key: 'name', label: 'Name', type: 'text', required: true },
+            { key: 'description', label: 'Description', type: 'text' },
+            { key: 'group_id', label: 'Group', type: 'm2o', model: 'transporters.vehicle.group', none: 'No group' },
+            { key: 'cargo_manifest_id', label: 'Cargo Manifest', type: 'm2o', model: 'transporters.cargo.manifest', none: 'No default' },
+            { key: 'vehicle_stay_id', label: 'Vehicle Stay', type: 'm2o', model: 'transporters.vehicle.stay', none: 'No default' },
+            { key: 'measurement', label: 'Measurements', type: 'select', options: [['google', 'Google Driving'], ['straight', 'Straight Line']] },
+            { key: 'speed', label: 'Speed (km/h)', type: 'number', showIf: { key: 'measurement', value: 'straight' } },
+            { key: 'instant_price', label: 'Instant Price', type: 'bool' },
+        ],
+    },
+    'Vehicle Type Groups': {
+        model: 'transporters.vehicle.group', single: 'Vehicle Type Group', title: 'Vehicle Type Groups', addLabel: 'Add Vehicle Type Group',
+        order: 'sequence, id', cols: ['name'], colLabels: ['Group Name'],
+        fields: [{ key: 'name', label: 'Group name', type: 'text', required: true }],
+    },
+    'Vehicle Stay Rules': {
+        model: 'transporters.vehicle.stay', single: 'Vehicle Stay', title: 'List of Vehicle Stays', addLabel: 'Add Vehicle Stay',
+        order: 'id', cols: ['name', 'create_date'], colLabels: ['Vehicle Stay Name', 'Created At'],
+        fields: [{ key: 'name', label: 'Vehicle stay name', type: 'text', required: true }],
+    },
+    'Passengers/Luggage': {
+        model: 'transporters.cargo.group', single: 'Cargo Group', title: 'Cargo', addLabel: 'Cargo group',
+        order: 'sequence, id', cols: ['name', 'min_count', 'max_count'], colLabels: ['Cargo Group', 'Min count', 'Max count'],
+        fields: [
+            { key: 'name', label: 'Cargo group', type: 'text', required: true },
+            { key: 'min_count', label: 'Min count', type: 'number' },
+            { key: 'max_count', label: 'Max count', type: 'number' },
+            { key: 'public', label: 'Show on public quote form', type: 'bool' },
+        ],
+    },
+    'Cargo Manifests': {
+        model: 'transporters.cargo.manifest', single: 'Cargo Manifest', title: 'Cargo Manifests', addLabel: 'Add Cargo Manifest',
+        order: 'id', cols: ['name'], colLabels: ['Cargo Manifest'],
+        fields: [{ key: 'name', label: 'Cargo manifest', type: 'text', required: true }],
+    },
+    'Product Categories': {
+        model: 'transporters.product.category', single: 'Product Category', title: 'Product Categories', addLabel: 'Add Product Category',
+        order: 'id', cols: ['name'], colLabels: ['Product Category'],
+        fields: [{ key: 'name', label: 'Product category', type: 'text', required: true }],
+    },
+    'Products': {
+        model: 'transporters.product', single: 'Product', title: 'Products', addLabel: 'Add Product',
+        order: 'id', cols: ['name', 'category_id', 'price'], colLabels: ['Product', 'Category', 'Price'],
+        fields: [
+            { key: 'name', label: 'Name', type: 'text', required: true },
+            { key: 'category_id', label: 'Category', type: 'm2o', model: 'transporters.product.category', none: 'No category' },
+            { key: 'price', label: 'Price (INR)', type: 'number' },
+            { key: 'account_code', label: 'Accounting Account Code', type: 'text' },
+            { key: 'item_code', label: 'Accounting Item Code', type: 'text' },
+            { key: 'max_quantity', label: 'Max Quantity', type: 'number' },
+        ],
+    },
+    'Base Locations': {
+        model: 'transporters.base.location', single: 'Base Location', title: 'Base Locations', addLabel: 'Add New Base',
+        order: 'id', cols: ['name', 'address'], colLabels: ['Base name', 'Address'],
+        fields: [
+            { key: 'name', label: 'Base name', type: 'text', required: true },
+            { key: 'address', label: 'Address', type: 'text' },
+        ],
+    },
+};
+
+// Sidebar "group>item" keys that open a section under a different name.
+const SECTION_ALIAS = {
+    'Products>Categories': 'Product Categories',
+    'Products>Products': 'Products',
+};
 
 // Lucide-style icon bodies used by the Settings sidebar (same glyphs as the real site).
 const SETTINGS_ICON_BODY = {
@@ -399,6 +558,9 @@ export class TransportersShell extends Component {
 
         this.state = useState({
             activePage: 'dashboard',
+            cpQuery: '',
+            profileAdd: null,
+            colourPick: { open: false, h: 28, s: 0.9, v: 0.94 },
             isLoading: true,
             settingsSection: 'Company Details',
             settingsActiveKey: 'General>Company Details',
@@ -409,7 +571,16 @@ export class TransportersShell extends Component {
             dropdownLists: { currencies: [], timezones: [] },
             settingsEditId: null,
             displayAdvanced: false,
-            displayPreviewMsg: '',
+            displayPreviewFull: false,
+            pkOpen: null,
+            pcColourList: [
+                { k: 'background', label: 'Background', group: false },
+                { k: 'text', label: 'Text colour', group: false },
+                { k: 'titles', label: 'TITLES', group: true },
+                { k: 'borders', label: 'BORDERS', group: true },
+                { k: 'buttons', label: 'BUTTONS', group: true },
+            ],
+            dispMapSrc:'https://www.openstreetmap.org/export/embed.html?bbox=-0.16,51.48,-0.04,51.53&layer=mapnik',
             dragKey: null,
             settingsSectionError: '',
             stageDraft: null,
@@ -418,10 +589,16 @@ export class TransportersShell extends Component {
             companyProfiles: [],
             followupStages: [],
             abTests: [],
+            abDraft: null,
             settingsUsers: [],
             settingsUsersQuery: '',
+            userErrors: [],
             userGroups: [],
             internalGroupId: 0,
+            adminGroupId: 0,
+            roleDraft: null,
+            assignDraft: null,
+            roleEdit: null,
             usersPage: 0,
             usersPageSize: 10,
             usersSort: { key: 'name', dir: 1 },
@@ -437,7 +614,7 @@ export class TransportersShell extends Component {
             custCatPage: 0,
             custCatSort: { key: 'name', dir: 1 },
             custCatDraft: null,
-            custCatMsg: '',
+            custCatMsg: '', custCatFieldErr: '',
             driverCats: [],
             driverCatQuery: '',
             driverCatSize: 10,
@@ -445,6 +622,15 @@ export class TransportersShell extends Component {
             driverCatSort: { key: 'name', dir: 1 },
             driverCatDraft: null,
             driverCatMsg: '',
+            vehRows: {},
+            vehOpts: {},
+            vehDraft: null,
+            vehMsg: '',
+            vehQuery: '',
+            vehSize: 10,
+            vehPage: 0,
+            baseCards: [],
+            baseKey: 0,
             expandedGroups: {},
             placeholderLabel: '',
             showUserMenu: false,
@@ -576,6 +762,21 @@ export class TransportersShell extends Component {
         });
 
         onWillStart(async () => {
+            const nav = this.readNav();
+            if (nav && nav.page && nav.page !== 'dashboard') {
+                // Refresh: reopen the page that was open instead of the dashboard.
+                if (nav.page === 'settings' && nav.section) {
+                    this.state.settingsSection = nav.section;
+                    this.state.settingsActiveKey = nav.key || this.state.settingsActiveKey;
+                    if (nav.group) this.state.settingsOpenGroups = { ...this.state.settingsOpenGroups, [nav.group]: true };
+                }
+                await this.fetchDashboard();
+                await this.fetchDashboardTable();
+                this.state.activePage = 'dashboard';
+                await this.setPage(nav.page);
+                this.state.isLoading = false;
+                return;
+            }
             await this.fetchDashboard();
             await this.fetchDashboardTable();
             this.state.isLoading = false;
@@ -673,8 +874,10 @@ export class TransportersShell extends Component {
 
     // Top-level click: a link-style group (Scheduled Emails) opens its page, others expand/collapse.
     clickSettingsGroup(g) {
-        if (g.link) this.setSettingsSection(g.name, g.name);
-        else this.toggleSettingsGroup(g.name);
+        if (g.link) { this.setSettingsSection(g.name, g.name); return; }
+        // Accordion: opening one group closes the others (as on the live site); clicking the open group closes it.
+        const cur = this.state.settingsOpenGroups || {};
+        this.state.settingsOpenGroups = cur[g.name] ? { ...cur, [g.name]: false } : { [g.name]: true };
     }
 
     settingsIcon(name) { return markup(settingsIconSvg(name)); }
@@ -730,6 +933,7 @@ export class TransportersShell extends Component {
         this.state.custHover = null;
         this.state.custWeekHover = null;
         this.state.activePage = key;
+        this.saveNav();
         if (key === 'settings') {
             await this.loadCompanySettings();
             return;
@@ -767,41 +971,56 @@ export class TransportersShell extends Component {
 
     async loadSettingsLists() {
         const order = { order: 'sequence, id' };
-        this.state.cancelReasons = await this.orm.searchRead('transporters.cancel.reason', [], ['name', 'sequence'], order);
-        this.state.companyProfiles = await this.orm.searchRead('transporters.company.profile', [], ['name', 'email', 'phone', 'address'], { order: 'id' });
+        this.state.cancelReasons = await this.orm.searchRead('transporters.cancel.reason', [], ['name', 'sequence', 'counts_as'], order);
+        this.state.companyProfiles = await this.orm.searchRead('transporters.company.profile', [], ['name', 'email', 'phone', 'address', 'colour', 'website_domains', 'logo', 'sender_name', 'sender_address', 'custom_css'], { order: 'id' });
         this.state.followupStages = await this.orm.searchRead(FU_MODEL, [], FU_FIELDS, order);
-        this.state.abTests = await this.orm.searchRead('transporters.ab.test', [], ['name', 'description', 'active'], { order: 'id' });
+        this.state.abTests = await this.orm.searchRead('transporters.ab.test', [], ['name', 'description', 'active', 'code', 'tested', 'status', 'start_date', 'end_date', 'arms_json', 'control_index'], { order: 'id' });
         const tGroups = await this.orm.searchRead('res.groups', [['category_id.name', 'ilike', 'Transporters']], ['name'], { order: 'id' });
         const adminRef = await this.orm.searchRead('ir.model.data', [['module', '=', 'base'], ['name', '=', 'group_system']], ['res_id']);
         const adminId = adminRef.length ? adminRef[0].res_id : 0;
         const internalRef = await this.orm.searchRead('ir.model.data', [['module', '=', 'base'], ['name', '=', 'group_user']], ['res_id']);
         this.state.internalGroupId = internalRef.length ? internalRef[0].res_id : 0;
-        const users = await this.orm.searchRead('res.users', [['share', '=', false]], ['name', 'login', 'login_date', 'create_date', 'groups_id'], { order: 'name' });
+        this.state.adminGroupId = adminId;
+        const users =await this.orm.searchRead('res.users', [['share', '=', false]], ['name', 'login', 'login_date', 'create_date', 'groups_id', 'transporters_prefs'], { order: 'name' });
         this.state.userGroups = tGroups;
-        this.state.settingsUsers = users.map((u) => ({
-            id: u.id,
-            name: u.name,
-            login: u.login,
-            login_date: u.login_date,
-            create_date: u.create_date,
-            groupIds: u.groups_id,
-            tGroups: tGroups.filter((g) => u.groups_id.includes(g.id)).map((g) => g.name),
-            isAdmin: u.groups_id.includes(adminId),
-            groupCount: u.groups_id.length,
-        }));
+        // Role label for the Group column, as on the live site: the admin shows as Super Administrator,
+        // other users show their first user-type / administration group.
+        const roleGroups = await this.orm.searchRead('res.groups', [['category_id.name', 'in', ['Administration', 'User types']]], ['name'], { order: 'id' });
+        this.state.settingsUsers = users.map((u) => {
+            const isAdmin = u.groups_id.includes(adminId);
+            const role = roleGroups.find((g) => u.groups_id.includes(g.id));
+            return {
+                id: u.id,
+                name: u.name,
+                login: u.login,
+                login_date: u.login_date,
+                create_date: u.create_date,
+                groupIds: u.groups_id,
+                prefs: u.transporters_prefs || '',
+                tGroups: tGroups.filter((g) => u.groups_id.includes(g.id)).map((g) => g.name),
+                roleLabel: isAdmin ? 'Super Administrator' : (role ? role.name : ''),
+                isAdmin,
+                groupCount: u.groups_id.length,
+            };
+        });
         await this.loadSecurityData();
     }
 
     // Real data behind the Security page: 2FA devices (auth_totp), login log (res.users.log) and the saved policy.
     async loadSecurityData() {
         const since = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19);
-        const [devices, logs, params, failed] = await Promise.all([
+        const [devices, logs, params, failed, sign_ins] = await Promise.all([
             this.orm.searchRead('auth_totp.device', [], ['user_id']),
             this.orm.searchRead('res.users.log', [['create_date', '>=', since]], ['create_uid']),
             this.orm.searchRead('ir.config_parameter', [['key', 'in', Object.values(SEC_PARAM)]], ['key', 'value']),
             this.orm.searchRead('transporters.failed.login', [], ['login', 'reason', 'ip', 'create_date'], { order: 'create_date desc, id desc', limit: 50 }),
+            this.orm.searchRead('transporters.login.log', [], ['user_id', 'ip', 'user_agent', 'create_date'], { order: 'create_date desc, id desc', limit: 500 }),
         ]);
         this.state.securityFailed = failed;
+        // Latest successful sign-in per user (newest first, so the first row for a user wins).
+        const lastSignIn = {};
+        sign_ins.forEach((s) => { if (s.user_id && !lastSignIn[s.user_id[0]]) lastSignIn[s.user_id[0]] = s; });
+        this.state.securityLastSignIn = lastSignIn;
         this.state.custCats = await this.orm.searchRead('res.partner.category', [], ['name', 'create_date'], { order: 'name' });
         this.state.driverCats = await this.orm.searchRead('transporters.driver.category', [], ['name', 'create_date'], { order: 'name' });
         const val = (key, fallback) => {
@@ -833,7 +1052,16 @@ export class TransportersShell extends Component {
                 flags.push({ cls: 'high', label: 'No 2FA enrolled' });
                 risk += 40;
             }
-            return { ...u, has2fa, flags, risk, logins: (stats && stats.logins[u.id]) || 0 };
+            const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+            const failed7 = (this.state.securityFailed || []).filter((f) => f.login === u.login
+                && new Date(String(f.create_date).replace(' ', 'T') + 'Z').getTime() >= weekAgo).length;
+            const sign = (this.state.securityLastSignIn || {})[u.id];
+            return {
+                ...u, has2fa, flags, risk, failed7,
+                logins: (stats && stats.logins[u.id]) || 0,
+                lastIp: sign && sign.ip ? sign.ip : '—',
+                lastUa: sign && sign.user_agent ? sign.user_agent.slice(0, 30) + (sign.user_agent.length > 30 ? '...' : '') : '—',
+            };
         });
         return cards.sort((a, b) => b.risk - a.risk || a.name.localeCompare(b.name));
     }
@@ -897,11 +1125,13 @@ export class TransportersShell extends Component {
     openNewUser() {
         this.state.userDraft = { id: null, first: '', last: '', email: '', password: '', password2: '', group: 0 };
         this.state.userMsg = '';
+        this.state.userErrors = [];
     }
 
     editUser(u) {
         const parts = (u.name || '').trim().split(/\s+/);
         const group = this.state.userGroups.find((g) => u.groupIds.includes(g.id));
+        const p = this.parseUserPrefs(u.prefs);
         this.state.userDraft = {
             id: u.id,
             first: parts[0] || '',
@@ -910,51 +1140,386 @@ export class TransportersShell extends Component {
             password: '',
             password2: '',
             group: group ? group.id : 0,
+            showPwd: false,
+            salesperson: p.salesperson,
+            phone: p.phone,
+            signature: p.signature,
+            notif: p.notif,
+            daily: p.daily,
         };
+        this.state.userErrors = [];
         this.state.userMsg = '';
+    }
+
+    parseUserPrefs(raw) {
+        const notifKeys = ['new_quote_from_website', 'booking_confirmed', 'payment_received', 'custom_payment_declared',
+            'quote_received_from_supplier_quote', 'quote_received_from_supplier_confirmed', 'supplier_accept_job',
+            'supplier_rejected_job', 'customer_made_a_change'];
+        const dailyItems = ['all_new_quotes', 'my_new_quotes', 'quotes_stats', 'staff_logins', 'today_jobs', 'tomorrow_jobs',
+            'sales_stats', 'outstanding_payments', 'my_followups', 'unallocated_jobs', 'cancellations'];
+        let p = {};
+        try { p = raw ? JSON.parse(raw) : {}; } catch (e) { p = {}; }
+        const notif = {};
+        notifKeys.forEach((k) => { notif[k] = (p.notif && p.notif[k]) || 'off'; });
+        const items = {};
+        dailyItems.forEach((k) => { items[k] = !!(p.daily && p.daily.items && p.daily.items[k]); });
+        return {
+            salesperson: !!p.salesperson,
+            phone: p.phone || 'telephone',
+            signature: p.signature || '',
+            notif,
+            daily: {
+                time: (p.daily && p.daily.time) || '',
+                days: (p.daily && p.daily.days) || [],
+                enabled: !!(p.daily && p.daily.enabled),
+                items,
+            },
+        };
+    }
+
+    get userNotifRows() {
+        return [
+            ['new_quote_from_website', 'New quote from website'],
+            ['booking_confirmed', 'Booking confirmed'],
+            ['payment_received', 'Payment received'],
+            ['custom_payment_declared', 'Custom payment declared'],
+            ['quote_received_from_supplier_quote', 'Quote received from supplier (Quote)'],
+            ['quote_received_from_supplier_confirmed', 'Quote received from supplier (Confirmed)'],
+            ['supplier_accept_job', 'Supplier accepted job'],
+            ['supplier_rejected_job', 'Supplier rejected job'],
+            ['customer_made_a_change', 'Customer made a change'],
+        ].map(([k, label]) => ({ k, label }));
+    }
+
+    get userDayRows() {
+        return ['Everyday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d) => ({ k: d.toLowerCase(), label: d }));
+    }
+
+    get userDailyRows() {
+        return [
+            ['all_new_quotes', 'All new quotes'],
+            ['my_new_quotes', 'My new quotes'],
+            ['quotes_stats', 'Quotes stats'],
+            ['staff_logins', 'Staff logins'],
+            ['today_jobs', 'Today jobs'],
+            ['tomorrow_jobs', 'Tomorrow jobs'],
+            ['sales_stats', 'Sales stats'],
+            ['outstanding_payments', 'Outstanding payments'],
+            ['my_followups', 'My followups'],
+            ['unallocated_jobs', 'Jobs with no driver allocated'],
+            ['cancellations', 'Cancellations'],
+        ].map(([k, label]) => ({ k, label }));
+    }
+
+    get userPhoneRows() {
+        return [['telephone', 'Telephone'], ['skype', 'Skype'], ['call_to', 'Call to'], ['inbuilt', 'Inbuilt']].map(([k, label]) => ({ k, label }));
+    }
+
+    get userSignatureWords() {
+        const t = (this.state.userDraft && this.state.userDraft.signature || '').trim();
+        return t ? t.split(/\s+/).length : 0;
     }
 
     setUserDraft(field, value) {
         this.state.userDraft = { ...this.state.userDraft, [field]: value };
     }
 
+    setUserPref(group, key, value) {
+        const d = this.state.userDraft;
+        if (group) {
+            this.state.userDraft = { ...d, [group]: { ...d[group], [key]: value } };
+        } else {
+            this.state.userDraft = { ...d, [key]: value };
+        }
+    }
+
+    toggleDailyItem(key) {
+        const d = this.state.userDraft;
+        const items = { ...d.daily.items, [key]: !d.daily.items[key] };
+        this.state.userDraft = { ...d, daily: { ...d.daily, items } };
+    }
+
+    toggleUserDay(day) {
+        const d = this.state.userDraft;
+        const days = d.daily.days.includes(day) ? d.daily.days.filter((x) => x !== day) : [...d.daily.days, day];
+        this.state.userDraft = { ...d, daily: { ...d.daily, days } };
+    }
+
+    // Role Management (opened from the green Grant Access badge). Roles map to real groups:
+    // Manager -> Transporters Manager group, Administrator -> base system group. Other roles
+    // have no group in this database yet, so their checkboxes stay disabled.
+    get roleRows() {
+        const mgr = this.state.userGroups.find((g) => g.name === 'Manager');
+        return SETTINGS_ROLES.map((r) => ({
+            ...r,
+            mapped: r.name === 'Manager' ? !!mgr : r.name === 'Administrator' ? !!this.state.adminGroupId : false,
+            deny: r.full ? 0 : 52 - parseInt(r.perms, 10),
+        }));
+    }
+
+    openUserRoles(u) {
+        const mgr = this.state.userGroups.find((g) => g.name === 'Manager');
+        const checks = {};
+        SETTINGS_ROLES.forEach((r) => {
+            if (r.name === 'Administrator') checks[r.name] = !!u.isAdmin;
+            else if (r.name === 'Manager') checks[r.name] = !!mgr && u.groupIds.includes(mgr.id);
+            else checks[r.name] = false;
+        });
+        this.state.roleDraft = { id: u.id, name: u.name, login: u.login, checks };
+        this.state.userMsg = '';
+        this.state.userErrors = [];
+    }
+
+    // Edit role permissions (orange button on View Roles). Saved per role in transporters.role.permission.
+    // Super-administrator grants every action; otherwise only ticked actions are stored.
+    get roleScopesView() {
+        const e = this.state.roleEdit;
+        const q = (e.query || '').trim().toLowerCase();
+        const on = (k) => !!e.superAdmin || !!e.actions[k];
+        return ROLE_SCOPES.map((s) => {
+            const all = s.actions.map((a) => ({ ...a, checked: on(a.k) }));
+            const shown = all.filter((a) => !q || `${a.l} ${a.d} ${a.k} ${s.name}`.toLowerCase().includes(q));
+            return { name: s.name, total: all.length, count: all.filter((a) => a.checked).length, allOn: all.every((a) => a.checked), actions: shown };
+        }).filter((s) => s.actions.length);
+    }
+
+    async openRoleEdit(r) {
+        let rec = null;
+        try {
+            [rec] = await this.orm.searchRead('transporters.role.permission', [['role_name', '=', r.name]], ['perms']);
+        } catch (err) {
+            rec = null;
+        }
+        let data = {};
+        try { data = rec ? JSON.parse(rec.perms || '{}') : {}; } catch (err) { data = {}; }
+        this.state.roleEdit = { id: rec ? rec.id : 0, roleName: r.name, superAdmin: !!data.superAdmin, actions: data.actions || {}, query: '' };
+        this.state.userMsg = '';
+    }
+
+    // + New role (View Roles). Same page as Edit role permissions, with an editable name.
+    openRoleCreate() {
+        this.state.roleEdit = { id: 0, isNew: true, roleName: '', superAdmin: false, actions: {}, query: '' };
+        this.state.userMsg = '';
+    }
+
+    setRoleName(v) {
+        this.state.roleEdit.roleName = v;
+    }
+
+    closeRoleEdit() {
+        this.state.roleEdit = null;
+        this.state.userMsg = '';
+    }
+
+    setRoleQuery(v) {
+        this.state.roleEdit.query = v;
+    }
+
+    setRoleSuperAdmin(checked) {
+        this.state.roleEdit.superAdmin = !!checked;
+    }
+
+    setRoleAction(k, checked) {
+        this.state.roleEdit.actions[k] = !!checked;
+    }
+
+    setRoleScope(name, checked) {
+        const scope = ROLE_SCOPES.find((s) => s.name === name);
+        if (!scope) return;
+        scope.actions.forEach((a) => { this.state.roleEdit.actions[a.k] = !!checked; });
+    }
+
+    async saveRoleEdit() {
+        const e = this.state.roleEdit;
+        const perms = JSON.stringify({ superAdmin: !!e.superAdmin, actions: e.actions });
+        if (e.isNew) {
+            const name = (e.roleName || '').trim();
+            if (!name) {
+                this.state.settingsBanner = { type: 'err', text: 'The name field is required.' };
+                return;
+            }
+            const taken = SETTINGS_ROLES.some((r) => r.name.toLowerCase() === name.toLowerCase());
+            let dup = null;
+            try {
+                [dup] = await this.orm.searchRead('transporters.role.permission', [['role_name', '=', name]], ['id']);
+            } catch (err) {
+                dup = null;
+            }
+            if (taken || dup) {
+                this.state.settingsBanner = { type: 'err', text: 'A role with this name already exists.' };
+                return;
+            }
+            e.roleName = name;
+        }
+        try {
+            if (e.id) {
+                await this.orm.write('transporters.role.permission', [e.id], { perms });
+            } else {
+                await this.orm.create('transporters.role.permission', [{ role_name: e.roleName, perms }]);
+            }
+            this.state.roleEdit = null;
+            this.state.userMsg = '';
+            this.setFlash('settingsBanner', { type: 'ok', text: 'Updated!' });
+        } catch (err) {
+            this.state.userMsg = (e.isNew ? 'Could not create role: ' : 'Could not save permissions: ') + (err.data?.message || err.message || 'unknown error');
+        }
+    }
+
+    // Assign Users to Role (green button on View Roles). Only Manager and Administrator map to
+    // real groups here; other roles show their users but their checkboxes stay disabled.
+    userHasRole(u, roleName) {
+        if (roleName === 'Administrator') return !!u.isAdmin;
+        if (roleName === 'Manager') {
+            const mgr = this.state.userGroups.find((g) => g.name === 'Manager');
+            return !!mgr && u.groupIds.includes(mgr.id);
+        }
+        return false;
+    }
+
+    openRoleAssign(r) {
+        const mapped = r.name === 'Manager' || r.name === 'Administrator';
+        this.state.assignDraft = {
+            roleName: r.name,
+            mapped,
+            users: this.state.settingsUsers.map((u) => ({
+                id: u.id,
+                name: u.name,
+                last: u.login_date || '',
+                checked: this.userHasRole(u, r.name),
+            })),
+        };
+        this.state.userMsg = '';
+    }
+
+    closeRoleAssign() {
+        this.state.assignDraft = null;
+        this.state.userMsg = '';
+    }
+
+    setAssignCheck(id, checked) {
+        const row = this.state.assignDraft.users.find((x) => x.id === id);
+        if (row) row.checked = !!checked;
+    }
+
+    async saveRoleAssign() {
+        const d = this.state.assignDraft;
+        const groupId = d.roleName === 'Manager'
+            ? (this.state.userGroups.find((g) => g.name === 'Manager') || {}).id
+            : this.state.adminGroupId;
+        if (!groupId) return;
+        try {
+            for (const row of d.users) {
+                const u = this.state.settingsUsers.find((x) => x.id === row.id);
+                if (!u || this.userHasRole(u, d.roleName) === row.checked) continue;
+                await this.orm.write('res.users', [row.id], { groups_id: [[row.checked ? 4 : 3, groupId]] });
+            }
+            this.state.assignDraft = null;
+            this.state.userMsg = '';
+            await this.loadSettingsLists();
+            this.setFlash('settingsBanner', { type: 'ok', text: 'Updated!' });
+        } catch (err) {
+            this.state.userMsg = 'Could not save users: ' + (err.data?.message || err.message || 'unknown error');
+        }
+    }
+
+    closeRoleDraft() {
+        this.state.roleDraft = null;
+        this.state.userMsg = '';
+    }
+
+    setRoleCheck(name, checked) {
+        this.state.roleDraft.checks[name] = !!checked;
+    }
+
+    async saveRoleDraft() {
+        const d = this.state.roleDraft;
+        const ops = [];
+        const mgr = this.state.userGroups.find((g) => g.name === 'Manager');
+        if (mgr) ops.push([d.checks.Manager ? 4 : 3, mgr.id]);
+        if (this.state.adminGroupId) ops.push([d.checks.Administrator ? 4 : 3, this.state.adminGroupId]);
+        try {
+            await this.orm.write('res.users', [d.id], { groups_id: ops });
+            this.state.roleDraft = null;
+            this.state.userMsg = '';
+            await this.loadSettingsLists();
+            this.setFlash('settingsBanner', { type: 'ok', text: 'Updated!' });
+        } catch (err) {
+            this.state.userMsg = 'Could not save roles: ' + (err.data?.message || err.message || 'unknown error');
+        }
+    }
+
     closeUserDraft() {
         this.state.userDraft = null;
         this.state.userMsg = '';
+        this.state.userErrors = [];
+    }
+
+    dismissUserError(index) {
+        this.state.userErrors = this.state.userErrors.filter((_, i) => i !== index);
     }
 
     async saveUserDraft() {
         const d = this.state.userDraft;
         const email = (d.email || '').trim();
+        const errors = [];
+        const changingPwd = !d.id || d.showPwd;
         if (!email) {
-            this.state.userMsg = 'Email address is required.';
-            return;
+            errors.push('The email field is required.');
+        } else if ((this.state.settingsUsers || []).some((u) => u.id !== d.id && (u.login || '').toLowerCase() === email.toLowerCase())) {
+            errors.push('The email has already been taken.');
         }
-        if (!d.id && !d.password) {
-            this.state.userMsg = 'Password is required.';
-            return;
+        if (changingPwd && !d.password) {
+            errors.push('The password field is required.');
+        } else if (d.password && d.password.length < 12) {
+            errors.push('The password must be at least 12 characters.');
         }
         if (d.password && d.password !== d.password2) {
-            this.state.userMsg = 'Passwords do not match.';
+            errors.push('The password confirmation does not match.');
+        }
+        if (errors.length) {
+            this.state.userErrors = errors;
+            this.state.userMsg = '';
             return;
         }
+        this.state.userErrors = [];
         const name = `${d.first} ${d.last}`.trim() || email;
         const groupOps = this.state.userGroups.map((g) => (g.id === Number(d.group) ? [4, g.id] : [3, g.id]));
         if (this.state.internalGroupId) groupOps.push([4, this.state.internalGroupId]);
+        const prefs = JSON.stringify({
+            salesperson: !!d.salesperson,
+            phone: d.phone,
+            signature: d.signature,
+            notif: d.notif,
+            daily: d.daily,
+        });
         try {
             if (d.id) {
-                const vals = { name, login: email, email, groups_id: groupOps };
+                const vals = { name, login: email, email, groups_id: groupOps, transporters_prefs: prefs };
                 if (d.password) vals.password = d.password;
                 await this.orm.write('res.users', [d.id], vals);
             } else {
-                const vals = { name, login: email, email, password: d.password, groups_id: groupOps.filter((op) => op[0] === 4) };
+                const vals = { name, login: email, email, password: d.password, groups_id: groupOps.filter((op) => op[0] === 4), transporters_prefs: prefs };
                 await this.orm.create('res.users', [vals]);
             }
-            this.state.userDraft = null;
             this.state.userMsg = '';
-            await this.loadSettingsLists();
+            if (d.id) {
+                // Edit: stay on the edit page and show the green "Updated!" banner.
+                d.password = '';
+                d.password2 = '';
+                d.showPwd = false;
+                await this.loadSettingsLists();
+                this.setFlash('settingsBanner', { type: 'ok', text: 'Updated!' });
+            } else {
+                this.state.userDraft = null;
+                await this.loadSettingsLists();
+            }
         } catch (err) {
-            this.state.userMsg = 'Could not save the user: ' + (err.message || err.data?.message || 'unknown error');
+            const detail = err.data?.message || err.message || '';
+            if (/already exists|unique|taken/i.test(detail)) {
+                this.state.userErrors = ['The email has already been taken.'];
+            } else {
+                this.state.userMsg = 'Could not save the user: ' + (detail || 'unknown error');
+            }
         }
     }
 
@@ -985,6 +1550,15 @@ export class TransportersShell extends Component {
     openUserEditFromSecurity(u) {
         this.setSettingsSection('View Users', 'Users & Roles');
         this.editUser(u);
+    }
+
+    // Enrol 2FA (Security card). Opens the "2FA setup" page for that user.
+    openTwoFa(u) {
+        this.state.twoFaUser = u;
+    }
+
+    closeTwoFa() {
+        this.state.twoFaUser = null;
     }
 
     // Customer Categories: the core partner tags (res.partner.category) that customers are filtered by.
@@ -1033,18 +1607,20 @@ export class TransportersShell extends Component {
         this.state.custCatSort = cur.key === key ? { key, dir: -cur.dir } : { key, dir: 1 };
     }
 
-    openNewCustCat() { this.state.custCatDraft = { id: 0, name: '' }; this.state.custCatMsg = ''; }
+    openNewCustCat() { this.state.custCatDraft = { id: 0, name: '' }; this.state.custCatMsg = ''; this.state.custCatFieldErr = ''; }
 
-    editCustCat(c) { this.state.custCatDraft = { id: c.id, name: c.name }; this.state.custCatMsg = ''; }
+    editCustCat(c) { this.state.custCatDraft = { id: c.id, name: c.name }; this.state.custCatMsg = ''; this.state.custCatFieldErr = ''; }
 
-    closeCustCatDraft() { this.state.custCatDraft = null; this.state.custCatMsg = ''; }
+    closeCustCatDraft() { this.state.custCatDraft = null; this.state.custCatMsg = ''; this.state.custCatFieldErr = ''; }
+
+    closeCustCatMsg() { this.state.custCatMsg = ''; }
 
     setCustCatName(v) { this.state.custCatDraft = { ...this.state.custCatDraft, name: v }; }
 
     async saveCustCatDraft() {
         const d = this.state.custCatDraft;
         const name = (d.name || '').trim();
-        if (!name) { this.state.custCatMsg = 'Enter a category name.'; return; }
+        if (!name) { this.state.custCatMsg = 'The cat name field is required.'; this.state.custCatFieldErr = 'The cat name field is required.'; return; }
         try {
             if (d.id) await this.orm.write('res.partner.category', [d.id], { name });
             else await this.orm.create('res.partner.category', [{ name }]);
@@ -1052,7 +1628,7 @@ export class TransportersShell extends Component {
             this.state.custCatMsg = '';
             await this.loadSettingsLists();
         } catch (err) {
-            this.state.custCatMsg = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+            this.state.custCatFieldErr = ''; this.state.custCatMsg = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
         }
     }
 
@@ -1181,7 +1757,7 @@ export class TransportersShell extends Component {
 
     secRoles(u) {
         if (u.isAdmin) return 'Administrator';
-        return u.tGroups.length ? u.tGroups[0] : 'No role';
+        return u.roleLabel ? u.roleLabel : 'No role';
     }
 
     secDate(dt) {
@@ -1216,11 +1792,306 @@ export class TransportersShell extends Component {
     }
 
     setSettingsSection(item, group) {
-        this.state.settingsSection = item;
+        this.state.twoFaUser = null;
+        // Products > Categories shares its label with Scheduled Routes > Categories.
+        const section = SECTION_ALIAS[`${group}>${item}`] || item;
+        this.state.settingsSection = section;
         this.state.settingsActiveKey = `${group}>${item}`;
         this.state.settingsEditId = null;
         this.state.settingsSectionError = '';
         this.state.stageDraft = null;
+        this.state.vehDraft = null;
+        this.state.vehMsg = '';
+        this.state.vehPage = 0;
+        if (section === 'Base Locations') this.fetchBases();
+        else if (VEH_SECTIONS[section]) this.fetchVehSection(section);
+        this.saveNav();
+    }
+
+    // ── Vehicle sub-modules (Settings > Vehicle) ─────────────────
+    get isVehSection() { return !!VEH_SECTIONS[this.state.settingsSection]; }
+
+    get vehCfg() { return VEH_SECTIONS[this.state.settingsSection] || { fields: [], cols: [], colLabels: [] }; }
+
+    vehOptions(model) { return this.state.vehOpts[model] || []; }
+
+    vehCell(r, c) {
+        const v = r[c];
+        if (Array.isArray(v)) return v[1];
+        if (c === 'create_date') return this.secDate(v);
+        if (v === false || v === undefined || v === null) return '';
+        return v;
+    }
+
+    async fetchVehSection(name) {
+        const cfg = VEH_SECTIONS[name];
+        if (!cfg) return;
+        const rows = await this.orm.searchRead(cfg.model, [], ['id', ...cfg.cols], { order: cfg.order });
+        this.state.vehRows = { ...this.state.vehRows, [name]: rows };
+        for (const f of cfg.fields) {
+            if (f.type !== 'm2o') continue;
+            const opts = await this.orm.searchRead(f.model, [], ['name'], { order: 'id' });
+            this.state.vehOpts = { ...this.state.vehOpts, [f.model]: opts };
+        }
+    }
+
+    get vehFiltered() {
+        const rows = this.state.vehRows[this.state.settingsSection] || [];
+        const q = (this.state.vehQuery || '').trim().toLowerCase();
+        const col = this.vehCfg.cols[0];
+        return rows.filter((r) => !q || String(this.vehCell(r, col)).toLowerCase().includes(q));
+    }
+
+    get vehPageCount() { return Math.max(1, Math.ceil(this.vehFiltered.length / this.state.vehSize)); }
+
+    get vehPageNumbers() { return [...Array(this.vehPageCount).keys()]; }
+
+    get vehPageRows() {
+        const start = this.state.vehPage * this.state.vehSize;
+        return this.vehFiltered.slice(start, start + this.state.vehSize);
+    }
+
+    get vehInfo() {
+        const n = this.vehFiltered.length;
+        if (!n) return 'Showing 0 to 0 of 0 entries';
+        const start = this.state.vehPage * this.state.vehSize + 1;
+        const end = Math.min(n, start + this.state.vehSize - 1);
+        return `Showing ${start} to ${end} of ${n} entries`;
+    }
+
+    setVehQuery(v) { this.state.vehQuery = v; this.state.vehPage = 0; }
+
+    setVehSize(v) { this.state.vehSize = Number(v) || 10; this.state.vehPage = 0; }
+
+    setVehPage(p) { this.state.vehPage = Math.min(Math.max(0, p), this.vehPageCount - 1); }
+
+    openNewVeh() {
+        const values = {};
+        for (const f of this.vehCfg.fields) {
+            if (f.type === 'bool') values[f.key] = false;
+            else if (f.type === 'number') values[f.key] = 0;
+            else if (f.type === 'select') values[f.key] = f.options[0][0];
+            else if (f.type === 'm2o') values[f.key] = false;
+            else values[f.key] = '';
+        }
+        this.state.vehDraft = { id: 0, values };
+        this.state.vehMsg = '';
+    }
+
+    async editVeh(r) {
+        const cfg = this.vehCfg;
+        const [rec] = await this.orm.read(cfg.model, [r.id], cfg.fields.map((f) => f.key));
+        const values = {};
+        for (const f of cfg.fields) {
+            let v = rec[f.key];
+            if (f.type === 'm2o') v = Array.isArray(v) ? v[0] : false;
+            else if (f.type === 'bool') v = !!v;
+            else if (f.type === 'number') v = v || 0;
+            else if (f.type === 'select') v = v || f.options[0][0];
+            else v = v || '';
+            values[f.key] = v;
+        }
+        this.state.vehDraft = { id: r.id, values };
+        this.state.vehMsg = '';
+    }
+
+    setVehVal(key, value) { this.state.vehDraft = { ...this.state.vehDraft, values: { ...this.state.vehDraft.values, [key]: value } }; }
+
+    closeVehDraft() { this.state.vehDraft = null; this.state.vehMsg = ''; }
+
+    async saveVehDraft() {
+        const d = this.state.vehDraft;
+        const cfg = this.vehCfg;
+        const vals = {};
+        for (const f of cfg.fields) {
+            let v = d.values[f.key];
+            if (f.type === 'number') v = Number(v) || 0;
+            if (f.type === 'm2o') v = v || false;
+            if (f.required && !String(v || '').trim()) {
+                this.state.vehMsg = `Enter a ${f.label.toLowerCase()}.`;
+                return;
+            }
+            vals[f.key] = v;
+        }
+        try {
+            if (d.id) await this.orm.write(cfg.model, [d.id], vals);
+            else await this.orm.create(cfg.model, [vals]);
+            await this.fetchVehSection(this.state.settingsSection);
+            this.state.vehDraft = null;
+            this.state.vehMsg = '';
+        } catch (err) {
+            this.state.vehMsg = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    // ── Base Locations: cards with an address lookup and an OpenStreetMap map (as on the live site) ──
+    async fetchBases() {
+        const rows = await this.orm.searchRead('transporters.base.location', [], ['name', 'address', 'latitude', 'longitude'], { order: 'id' });
+        this.state.baseCards = rows.map((r) => ({
+            key: `db-${r.id}`, id: r.id, name: r.name || '', address: r.address || '',
+            latitude: r.latitude || 0, longitude: r.longitude || 0, msg: '',
+        }));
+        // As on the live site: with no bases yet, show one empty "Base name 1" form ready to fill in.
+        if (!this.state.baseCards.length) {
+            this.state.baseCards = [{ key: 'new-0', id: 0, name: '', address: '', latitude: 0, longitude: 0, msg: '' }];
+        }
+        this.afterBaseRender();
+    }
+
+    addBaseCard() {
+        this.state.baseKey = (this.state.baseKey || 0) + 1;
+        const card = { key: `new-${this.state.baseKey}`, id: 0, name: '', address: '', latitude: 0, longitude: 0, msg: '' };
+        this.state.baseCards = [...this.state.baseCards, card];
+        this.afterBaseRender();
+    }
+
+    setBaseField(idx, key, value) {
+        const cards = this.state.baseCards.slice();
+        cards[idx] = { ...cards[idx], [key]: value };
+        this.state.baseCards = cards;
+    }
+
+    setBaseCoords(key, lat, lng) {
+        const idx = this.state.baseCards.findIndex((c) => c.key === key);
+        if (idx < 0) return;
+        const cards = this.state.baseCards.slice();
+        cards[idx] = { ...cards[idx], latitude: lat, longitude: lng, msg: '' };
+        this.state.baseCards = cards;
+    }
+
+    async saveBase(idx) {
+        const c = this.state.baseCards[idx];
+        if (!c.name.trim()) { this.setBaseField(idx, 'msg', 'Enter a base name.'); return; }
+        const vals = { name: c.name.trim(), address: c.address, latitude: c.latitude || 0, longitude: c.longitude || 0 };
+        try {
+            if (c.id) await this.orm.write('transporters.base.location', [c.id], vals);
+            else await this.orm.create('transporters.base.location', [vals]);
+            await this.fetchBases();
+        } catch (err) {
+            this.setBaseField(idx, 'msg', 'Could not save: ' + (err.message || err.data?.message || 'unknown error'));
+        }
+    }
+
+    async deleteBase(idx) {
+        const c = this.state.baseCards[idx];
+        if (!c.id) { this.state.baseCards = this.state.baseCards.filter((_, i) => i !== idx); return; }
+        if (!window.confirm(`Delete "${c.name || 'this base'}"?`)) return;
+        try {
+            await this.orm.unlink('transporters.base.location', [c.id]);
+            await this.fetchBases();
+        } catch (err) {
+            this.setBaseField(idx, 'msg', 'Could not delete: ' + (err.message || err.data?.message || 'unknown error'));
+        }
+    }
+
+    // Address lookup uses OpenStreetMap's Nominatim search (no API key needed).
+    async findBase(idx) {
+        const c = this.state.baseCards[idx];
+        if (!c.address.trim()) { this.setBaseField(idx, 'msg', 'Enter an address to look up.'); return; }
+        try {
+            const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(c.address));
+            const hits = await res.json();
+            if (!hits.length) { this.setBaseField(idx, 'msg', 'Address not found. Try adding a city or postcode.'); return; }
+            this.setBaseCoords(c.key, parseFloat(hits[0].lat), parseFloat(hits[0].lon));
+            this.afterBaseRender();
+        } catch (err) {
+            this.setBaseField(idx, 'msg', 'Address lookup failed: ' + (err.message || 'network error'));
+        }
+    }
+
+    loadLeaflet() {
+        if (window.L) return Promise.resolve(window.L);
+        if (!this._leafletPromise) {
+            this._leafletPromise = new Promise((resolve, reject) => {
+                const css = document.createElement('link');
+                css.rel = 'stylesheet';
+                css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                document.head.appendChild(css);
+                const js = document.createElement('script');
+                js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+                js.onload = () => resolve(window.L);
+                js.onerror = () => reject(new Error('map library failed to load'));
+                document.head.appendChild(js);
+            });
+        }
+        return this._leafletPromise;
+    }
+
+    afterBaseRender() {
+        // Wait for Owl to draw the cards, then attach a map to each one.
+        setTimeout(() => this.syncBaseMaps(), 150);
+    }
+
+    async syncBaseMaps() {
+        if (this.state.settingsSection !== 'Base Locations') return;
+        let L;
+        try { L = await this.loadLeaflet(); } catch (err) { return; }
+        this._baseMaps = this._baseMaps || {};
+        const cards = this.state.baseCards || [];
+        const liveKeys = new Set(cards.map((c) => c.key));
+        for (const k of Object.keys(this._baseMaps)) {
+            if (!liveKeys.has(k)) { this._baseMaps[k].map.remove(); delete this._baseMaps[k]; }
+        }
+        for (const c of cards) {
+            const el = document.getElementById(`tp-base-map-${c.key}`);
+            if (!el) continue;
+            const hasPoint = !!(c.latitude || c.longitude);
+            const lat = hasPoint ? c.latitude : 51.5074;
+            const lng = hasPoint ? c.longitude : -0.1278;
+            let entry = this._baseMaps[c.key];
+            if (!entry || entry.el !== el) {
+                if (entry) entry.map.remove();
+                const map = L.map(el).setView([lat, lng], hasPoint ? 15 : 10);
+                const streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+                const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri' });
+                L.control.layers({ Map: streets, Satellite: satellite }, {}, { position: 'topright' }).addTo(map);
+                const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                const key = c.key;
+                map.on('click', (e) => this.setBaseCoords(key, e.latlng.lat, e.latlng.lng));
+                marker.on('dragend', (e) => { const p = e.target.getLatLng(); this.setBaseCoords(key, p.lat, p.lng); });
+                entry = { el, map, marker, shown: null };
+                this._baseMaps[c.key] = entry;
+            }
+            if (hasPoint && (!entry.shown || entry.shown[0] !== lat || entry.shown[1] !== lng)) {
+                entry.marker.setLatLng([lat, lng]);
+                entry.map.setView([lat, lng], 15);
+                entry.shown = [lat, lng];
+            }
+            entry.map.invalidateSize();
+        }
+    }
+
+    async deleteVeh(r) {
+        const cfg = this.vehCfg;
+        const label = this.vehCell(r, cfg.cols[0]);
+        if (!window.confirm(`Delete "${label}"?`)) return;
+        try {
+            await this.orm.unlink(cfg.model, [r.id]);
+            await this.fetchVehSection(this.state.settingsSection);
+        } catch (err) {
+            this.state.settingsSectionError = 'Could not delete: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    // Remember the open page and settings section for this browser tab, so a refresh reopens it.
+    saveNav() {
+        try {
+            const key = this.state.settingsActiveKey || '';
+            sessionStorage.setItem('tp_shell_nav', JSON.stringify({
+                page: this.state.activePage,
+                section: this.state.settingsSection,
+                key,
+                group: key.split('>')[0] || '',
+            }));
+        } catch (e) { /* storage unavailable: nothing to remember */ }
+    }
+
+    readNav() {
+        try {
+            return JSON.parse(sessionStorage.getItem('tp_shell_nav') || 'null');
+        } catch (e) {
+            return null;
+        }
     }
 
     dragSettingsStart(model, id, ev) {
@@ -1316,7 +2187,7 @@ export class TransportersShell extends Component {
     async saveStageDraft() {
         const d = this.state.stageDraft;
         if (!d.name || !d.name.trim()) {
-            d.message = 'Stage name is required.';
+            d.message = 'The name field is required.';
             return;
         }
         const vals = {};
@@ -1335,8 +2206,20 @@ export class TransportersShell extends Component {
             }
             this.state.stageDraft = null;
             await this.loadSettingsLists();
+            this.setFlash('settingsBanner', { type: 'ok', text: d.id ? 'Followup Stage updated!' : 'Followup Stage created!' });
         } catch (err) {
             d.message = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    async deleteStage(s) {
+        if (!s || !s.id) return;
+        if (!window.confirm('Delete the followup stage "' + s.name + '"?')) return;
+        try {
+            await this.orm.unlink(FU_MODEL, [s.id]);
+            await this.loadSettingsLists();
+        } catch (err) {
+            this.state.settingsSectionError = 'Could not delete: ' + (err.message || err.data?.message || 'unknown error');
         }
     }
 
@@ -1399,6 +2282,117 @@ export class TransportersShell extends Component {
         this.state.ts.message = '';
     }
 
+    fmtTs(field, decimals) {
+        const v = this.state.ts[field];
+        if (v === null || v === undefined || v === '') return '';
+        const n = Number(v) || 0;
+        return decimals ? n.toFixed(2) : String(n);
+    }
+
+    stepTs(field, delta, decimals) {
+        const cur = Number(this.state.ts[field]) || 0;
+        const next = Math.max(0, Number((cur + delta).toFixed(decimals ? 2 : 0)));
+        this.setTs(field, next);
+    }
+
+    toggleTsDd(key) {
+        this.state.tsDd = this.state.tsDd === key ? null : key;
+        this.state.tsDdQuery = '';
+    }
+
+    setTsDdQuery(ev) {
+        this.state.tsDdQuery = ev.target.value;
+    }
+
+    pickTsDd(field, value) {
+        this.setTs(field, value);
+        this.state.tsDd = null;
+    }
+
+    tsDdFiltered(key) {
+        const list = key === 'currency' ? this.tsLists.currencies : this.tsLists.timezones;
+        const q = (this.state.tsDdQuery || '').trim().toLowerCase();
+        return q ? list.filter((o) => String(o[1]).toLowerCase().includes(q)) : list;
+    }
+
+    tsLabel(key) {
+        if (key === 'currency') {
+            const c = this.tsLists.currencies.find((o) => o[0] === this.state.ts.currency_code);
+            return c ? c[1] : this.state.ts.currency_code;
+        }
+        return this.state.ts.timezone;
+    }
+
+    // Transient banners (save notices, flashes) hide themselves after 3 seconds.
+    setFlash(key, value) {
+        this.state[key] = value;
+        this._flashIds = this._flashIds || {};
+        const id = (this._flashIds[key] || 0) + 1;
+        this._flashIds[key] = id;
+        if (!value) return;
+        setTimeout(() => {
+            if (this._flashIds[key] === id) this.state[key] = key === 'settingsBanner' ? null : '';
+        }, 3000);
+    }
+
+    dismissSettingsBanner() {
+        this.setFlash('settingsBanner', null);
+    }
+
+    openCancelAdd() {
+        this.state.cancelAdd = { name: '', counts_as: '' };
+    }
+
+    closeCancelAdd(ev) {
+        if (ev) ev.preventDefault();
+        this.state.cancelAdd = null;
+    }
+
+    setCancelAddField(field, value) {
+        this.state.cancelAdd[field] = value;
+    }
+
+    async submitCancelAdd() {
+        const a = this.state.cancelAdd;
+        if (!a) return;
+        const name = (a.name || '').trim();
+        if (!name) {
+            this.setFlash('settingsBanner', { type: 'err', text: 'Name is required.' });
+            return;
+        }
+        try {
+            if (a.id) {
+                await this.orm.write('transporters.cancel.reason', [a.id], { name, counts_as: a.counts_as || false });
+                await this.loadSettingsLists();
+                this.state.cancelAdd = null;
+                this.setFlash('settingsBanner', { type: 'ok', text: 'Cancelled Reason Updated!' });
+                return;
+            }
+            await this.addSettingsListItem('transporters.cancel.reason', { name, counts_as: a.counts_as || false });
+            this.state.cancelAdd = null;
+            this.setFlash('settingsBanner', { type: 'ok', text: 'Cancelled Reason Added!' });
+        } catch (err) {
+            this.setFlash('settingsBanner', { type: 'err', text: 'Could not add reason: ' + (err.message || 'unknown error') });
+        }
+    }
+
+    openCancelEdit(id) {
+        const r = this.state.cancelReasons.find((x) => x.id === id);
+        if (!r) return;
+        this.state.cancelAdd = { id, origName: r.name, name: r.name, counts_as: r.counts_as || '' };
+    }
+
+    startEditCancelReason(id) {
+        this.openCancelEdit(id);
+    }
+
+    async finishEditCancelReason(id, value) {
+        this.state.cancelEditId = null;
+        const name = (value || '').trim();
+        if (!name) return;
+        await this.updateSettingsListItem('transporters.cancel.reason', id, 'name', name);
+    }
+
     async saveTransporterSettings() {
         const ts = this.state.ts;
         ts.saving = true;
@@ -1411,11 +2405,140 @@ export class TransportersShell extends Component {
             await this.orm.write('transporters.settings', [ts.id], vals);
             ts.dirty = false;
             ts.message = 'Saved.';
+            this.setFlash('settingsBanner', { type: 'ok', text: 'Settings Updated!' });
         } catch (err) {
             ts.message = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+            this.setFlash('settingsBanner', { type: 'err', text: ts.message });
         } finally {
             ts.saving = false;
         }
+    }
+
+    newAbArm() {
+        return { code: '', campaign_ids: '', ad_group_ids: '', ad_ids: '', subject: '', html: '' };
+    }
+
+    openAbDraft() {
+        this.state.abDraft = {
+            name: '', code: '', tested: 'copy', status: 'draft', judge_on: 'enquiry_to_booking',
+            email_type: '', change_type: '', start_date: '', end_date: '',
+            websites: '', pages: '', except_pages: '', expectation: '',
+            control_index: 0, message: '',
+            arms: [
+                { ...this.newAbArm(), code: 'a' },
+                { ...this.newAbArm(), code: 'b' },
+                this.newAbArm(),
+                this.newAbArm(),
+            ],
+        };
+    }
+
+    closeAbDraft() {
+        this.state.abDraft = null;
+    }
+
+    async openAbEdit(id) {
+        const [rec] = await this.orm.read('transporters.ab.test', [id], ['name', 'code', 'tested', 'status', 'judge_on', 'email_type', 'change_type', 'start_date', 'end_date', 'websites', 'pages', 'except_pages', 'expectation', 'control_index', 'arms_json']);
+        if (!rec) return;
+        let arms = [];
+        try { arms = JSON.parse(rec.arms_json || '[]'); } catch (e) { arms = []; }
+        arms = arms.map((a) => ({ ...this.newAbArm(), ...a }));
+        while (arms.length < 4) arms.push(this.newAbArm());
+        this.state.abDraft = {
+            id: rec.id, name: rec.name || '', code: rec.code || '',
+            tested: rec.tested || 'copy', status: rec.status || 'draft', judge_on: rec.judge_on || 'enquiry_to_booking',
+            email_type: rec.email_type || '', change_type: rec.change_type || '',
+            start_date: rec.start_date || '', end_date: rec.end_date || '',
+            websites: rec.websites || '', pages: rec.pages || '', except_pages: rec.except_pages || '',
+            expectation: rec.expectation || '', control_index: rec.control_index || 0,
+            arms, message: '',
+        };
+    }
+
+    setAbDraft(field, value) {
+        this.state.abDraft[field] = value;
+        this.state.abDraft.message = '';
+    }
+
+    setAbArm(i, field, value) {
+        this.state.abDraft.arms[i][field] = value;
+        this.state.abDraft.message = '';
+    }
+
+    addAbArm() {
+        this.state.abDraft.arms.push(this.newAbArm());
+    }
+
+    async saveAbDraft() {
+        const d = this.state.abDraft;
+        const name = (d.name || '').trim();
+        const code = (d.code || '').trim();
+        if (!name || name.length > 191) {
+            d.message = 'Give the test a name (up to 191 characters).';
+            return;
+        }
+        if (code && (!/^[a-z0-9-]+$/.test(code) || code.length > 64)) {
+            d.message = 'The test code can only use lower-case letters, numbers and dashes (up to 64).';
+            return;
+        }
+        const arms =d.arms.filter((a) => (a.code || '').trim() || (a.subject || '').trim() || (a.html || '').trim() || (a.campaign_ids || '').trim() || (a.ad_group_ids || '').trim() || (a.ad_ids || '').trim());
+        const vals = {
+            name: name,
+            code: (d.code || '').trim() || false,
+            tested: d.tested || 'copy',
+            status: d.status || 'draft',
+            judge_on: d.judge_on || 'enquiry_to_booking',
+            email_type: d.email_type || false,
+            change_type: d.change_type || false,
+            start_date: d.start_date || false,
+            end_date: d.end_date || false,
+            websites: d.websites || '',
+            pages: d.pages || '',
+            except_pages: d.except_pages || '',
+            expectation: d.expectation || '',
+            control_index: Math.min(Number(d.control_index) || 0, Math.max(arms.length - 1, 0)),
+            arms_json: JSON.stringify(arms),
+            active: true,
+        };
+        try {
+            if (d.id) {
+                await this.orm.write('transporters.ab.test', [d.id], vals);
+                this.state.abDraft = null;
+                await this.loadSettingsLists();
+                this.setFlash('settingsBanner', { type: 'ok', text: 'Test updated.' });
+            } else {
+                vals.active = true;
+                await this.orm.create('transporters.ab.test', [vals]);
+                this.state.abDraft = null;
+                await this.loadSettingsLists();
+                this.setFlash('settingsBanner', { type: 'ok', text: 'Test created.' });
+            }
+        } catch (err) {
+            d.message = 'Could not save: ' + (err.message || err.data?.message || 'unknown error');
+        }
+    }
+
+    abTypeLabel(v) {
+        const map = { copy: 'Page copy or design', form: 'Quote form', ad: 'Advert', email: 'Customer email', other: 'Other' };
+        return map[v] || 'Page copy or design';
+    }
+
+    abStatusLabel(v) {
+        const map = { draft: 'Not started', running: 'Running', stopped: 'Stopped' };
+        return map[v] || 'Not started';
+    }
+
+    abDates(t) {
+        if (!t.start_date && !t.end_date) return '—';
+        const start = t.start_date || '…';
+        return t.end_date ? `${start} – ${t.end_date}` : `${start} – running`;
+    }
+
+    abArms(t) {
+        let arms = [];
+        try { arms = JSON.parse(t.arms_json || '[]'); } catch (e) { arms = []; }
+        const control = Number(t.control_index) || 0;
+        return arms.map((a, i) => ({ label: (a.code || '—') + (i === control ? ' (control)' : '') }));
     }
 
     resetPublicColours() {
@@ -1430,8 +2553,143 @@ export class TransportersShell extends Component {
         this.state.displayAdvanced = !this.state.displayAdvanced;
     }
 
+    async searchDefaultLocation() {
+        const q = (this.state.ts.default_location_searchbox || '').trim();
+        if (!q) return;
+        try {
+            const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q));
+            const hits = await res.json();
+            if (!hits.length) {
+                this.state.ts.message = 'No location found for that search.';
+                return;
+            }
+            const [south, north, west, east] = hits[0].boundingbox.map(Number);
+            const lat = Number(hits[0].lat), lon = Number(hits[0].lon);
+            this.state.dispMapSrc = 'https://www.openstreetmap.org/export/embed.html?bbox=' +
+                [west, south, east, north].join(',') + '&layer=mapnik&marker=' + lat + ',' + lon;
+        } catch (err) {
+            this.state.ts.message = 'Could not search the map right now.';
+        }
+    }
+
+    pkHexToRgb(hex) {
+        const h = hex.replace('#', '');
+        return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+
+    pkRgbToHex(rgb) {
+        return '#' + rgb.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
+    }
+
+    pkRgbToHsv([r, g, b]) {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+        let h = 0;
+        if (d) {
+            if (max === r) h = 60 * (((g - b) / d) % 6);
+            else if (max === g) h = 60 * ((b - r) / d + 2);
+            else h = 60 * ((r - g) / d + 4);
+        }
+        if (h < 0) h += 360;
+        return { h, s: max ? d / max : 0, v: max };
+    }
+
+    pkHsvToRgb({ h, s, v }) {
+        const c = v * s, hp = (h % 360) / 60, x = c * (1 - Math.abs((hp % 2) - 1));
+        let r1 = 0, g1 = 0, b1 = 0;
+        if (hp < 1) [r1, g1, b1] = [c, x, 0];
+        else if (hp < 2) [r1, g1, b1] = [x, c, 0];
+        else if (hp < 3) [r1, g1, b1] = [0, c, x];
+        else if (hp < 4) [r1, g1, b1] = [0, x, c];
+        else if (hp < 5) [r1, g1, b1] = [x, 0, c];
+        else [r1, g1, b1] = [c, 0, x];
+        const m = v - c;
+        return [(r1 + m) * 255, (g1 + m) * 255, (b1 + m) * 255];
+    }
+
+    // Keeps hue while a colour is grey (where hex alone loses it).
+    pkHsv(field) {
+        const hex = (this.state.ts[field] || '#000000').toLowerCase();
+        this._pk = this._pk || {};
+        const cur = this._pk[field];
+        if (cur && this.pkRgbToHex(this.pkHsvToRgb(cur)) === hex) return cur;
+        const hsv = this.pkRgbToHsv(this.pkHexToRgb(hex));
+        this._pk[field] = hsv;
+        return hsv;
+    }
+
+    pkSet(field, hsv) {
+        this._pk = this._pk || {};
+        this._pk[field] = hsv;
+        this.setTs(field, this.pkRgbToHex(this.pkHsvToRgb(hsv)));
+    }
+
+    svDown(field, ev) {
+        ev.preventDefault();
+        const el = ev.currentTarget;
+        const apply = (e) => {
+            const r = el.getBoundingClientRect();
+            const s = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+            const v = Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / r.height));
+            this.pkSet(field, { h: this.pkHsv(field).h, s, v });
+        };
+        const stop = () => {
+            window.removeEventListener('pointermove', apply);
+            window.removeEventListener('pointerup', stop);
+        };
+        window.addEventListener('pointermove', apply);
+        window.addEventListener('pointerup', stop);
+        apply(ev);
+    }
+
+    hueDown(field, ev) {
+        ev.preventDefault();
+        const el = ev.currentTarget;
+        const apply = (e) => {
+            const r = el.getBoundingClientRect();
+            const h = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * 360;
+            const cur = this.pkHsv(field);
+            this.pkSet(field, { h, s: cur.s, v: cur.v });
+        };
+        const stop = () => {
+            window.removeEventListener('pointermove', apply);
+            window.removeEventListener('pointerup', stop);
+        };
+        window.addEventListener('pointermove', apply);
+        window.addEventListener('pointerup', stop);
+        apply(ev);
+    }
+
+    hexChange(field, ev) {
+        const m = /^#?([0-9a-f]{6})$/i.exec(ev.target.value.trim());
+        if (!m) {
+            ev.target.value = this.state.ts[field] || '';
+            return;
+        }
+        const hex = '#' + m[1].toLowerCase();
+        this._pk = this._pk || {};
+        this._pk[field] = this.pkRgbToHsv(this.pkHexToRgb(hex));
+        this.setTs(field, hex);
+    }
+
+    togglePk(field) {
+        this.state.pkOpen = this.state.pkOpen === field ? null : field;
+    }
+
+    dispPreviewSrc() {
+        const ts = this.state.ts;
+        const q = new URLSearchParams({
+            backgroundColour: ts.public_colour_background || '#ffffff',
+            textColour: ts.public_colour_text || '#333333',
+            colourPickers_titles: ts.public_colour_titles || '#ffffff',
+            colourPickers_borders: ts.public_colour_borders || '#2780e3',
+            colourPickers_buttons: ts.public_colour_buttons || '#2780e3',
+        });
+        return '/settings/public-display-colours?' + q.toString();
+    }
+
     showDisplayPreview() {
-        this.state.displayPreviewMsg = 'Preview of the public order page is not available in this app yet. Save your colours and check the public quote form instead.';
+        this.state.displayPreviewFull = !this.state.displayPreviewFull;
     }
 
     async sendTestEmail() {
@@ -1466,8 +2724,11 @@ export class TransportersShell extends Component {
     }
 
     async deleteSettingsListItem(model, id) {
+        if (!window.confirm('Are you sure?')) return;
         await this.orm.unlink(model, [id]);
         await this.loadSettingsLists();
+        const names = { 'transporters.cancel.reason': 'Cancelled Reason', 'transporters.company.profile': 'Company Profile', 'transporters.ab.test': 'A/B Test' };
+        this.setFlash('settingsBanner', { type: 'ok', text: (names[model] || 'Item') + ' deleted!' });
     }
 
     onCompanyNameInput(ev) {
@@ -1618,10 +2879,168 @@ export class TransportersShell extends Component {
 
     get userName() { return this.user.name || ''; }
     get userInitial() { return (this.user.name || '?').charAt(0).toUpperCase(); }
-    get currencySymbolDisplay() { return this.state.currencySymbol || '$'; }
+    get currencySymbolDisplay() { return this.state.currencySymbol || '₹'; }
+
+    openProfileEdit(p) {
+        this.state.profileAdd = {
+            id: p.id, name: p.name || '', website_domains: p.website_domains || '', logo: false,
+            logoPreview: p.logo ? 'data:image/png;base64,' + p.logo : null, logoName: null,
+            address: p.address || '', phone: p.phone || '', sender_name: p.sender_name || '',
+            sender_address: p.sender_address || '', custom_css: p.custom_css || '', colour: p.colour || '#f08a24',
+        };
+        const hsv = this.hexToHsv(this.state.profileAdd.colour);
+        const cp = this.state.colourPick;
+        cp.h = hsv.h; cp.s = hsv.s; cp.v = hsv.v; cp.open = false;
+    }
+
+    openProfileAdd() {
+        this.state.profileAdd = { name: '', website_domains: '', logo: false, address: '', phone: '', sender_name: '', sender_address: '', custom_css: '', colour: '#f08a24' };
+    }
+
+    closeProfileAdd(ev) {
+        if (ev) ev.preventDefault();
+        this.state.profileAdd = null;
+    }
+
+    setProfileAddField(field, value) {
+        if (this.state.profileAdd) this.state.profileAdd[field] = value;
+    }
+
+    togglePickColour() {
+        const cp = this.state.colourPick;
+        if (!cp.open) {
+            const hsv = this.hexToHsv((this.state.profileAdd && this.state.profileAdd.colour) || '#f08a24');
+            cp.h = hsv.h; cp.s = hsv.s; cp.v = hsv.v;
+        }
+        cp.open = !cp.open;
+    }
+
+    syncPickedColour() {
+        const cp = this.state.colourPick;
+        this.setProfileAddField('colour', this.hsvToHex(cp.h, cp.s, cp.v));
+    }
+
+    setColourHex(value) {
+        const v = (value || '').trim();
+        if (!/^#[0-9a-fA-F]{6}$/.test(v)) return;
+        const hsv = this.hexToHsv(v);
+        const cp = this.state.colourPick;
+        cp.h = hsv.h; cp.s = hsv.s; cp.v = hsv.v;
+        this.setProfileAddField('colour', v.toLowerCase());
+    }
+
+    dragColour(kind, ev) {
+        ev.preventDefault();
+        const el = ev.currentTarget;
+        const clamp = (n) => Math.min(1, Math.max(0, n));
+        const move = (e) => {
+            const r = el.getBoundingClientRect();
+            const x = clamp((e.clientX - r.left) / r.width);
+            const y = clamp((e.clientY - r.top) / r.height);
+            const cp = this.state.colourPick;
+            if (kind === 'sv') { cp.s = x; cp.v = 1 - y; } else { cp.h = (1 - y) * 360; }
+            this.syncPickedColour();
+        };
+        move(ev);
+        const up = () => {
+            window.removeEventListener('mousemove', move);
+            window.removeEventListener('mouseup', up);
+        };
+        window.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', up);
+    }
+
+    hsvToHex(h, s, v) {
+        const f = (n) => {
+            const k = (n + h / 60) % 6;
+            const c = v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+            return Math.round(c * 255).toString(16).padStart(2, '0');
+        };
+        return '#' + f(5) + f(3) + f(1);
+    }
+
+    hexToHsv(hex) {
+        const m = /^#?([0-9a-fA-F]{6})$/.exec(hex || '');
+        if (!m) return { h: 28, s: 0.9, v: 0.94 };
+        const n = parseInt(m[1], 16);
+        const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+        let h = 0;
+        if (d) {
+            if (max === r) h = 60 * (((g - b) / d) % 6);
+            else if (max === g) h = 60 * ((b - r) / d + 2);
+            else h = 60 * ((r - g) / d + 4);
+        }
+        if (h < 0) h += 360;
+        return { h, s: max ? d / max : 0, v: max };
+    }
+
+    setProfileLogo(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file || !this.state.profileAdd) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const s = String(reader.result || '');
+            this.state.profileAdd.logo = s.slice(s.indexOf(',') + 1);
+            this.state.profileAdd.logoPreview = s;
+            this.state.profileAdd.logoName = file.name;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async submitProfileAdd() {
+        const a = this.state.profileAdd;
+        if (!a) return;
+        if (!(a.name || '').trim()) {
+            this.setFlash('settingsBanner', { type: 'err', text: 'Profile Name is required.' });
+            return;
+        }
+        const vals = { name: a.name.trim(), website_domains: a.website_domains || false, address: a.address || false, phone: a.phone || false, sender_name: a.sender_name || false, sender_address: a.sender_address || false, custom_css: a.custom_css || false, colour: a.colour || false, logo: a.logo || false };
+        if (!a.logo) delete vals.logo;
+        if (a.id) {
+            await this.orm.write('transporters.company.profile', [a.id], vals);
+        } else {
+            await this.orm.create('transporters.company.profile', [vals]);
+        }
+        this.state.profileAdd = null;
+        await this.loadSettingsLists();
+        this.setFlash('settingsBanner', { type: 'ok', text: a.id ? 'Profile Updated!' : 'Profile Added!' });
+    }
+
+    setCpQuery(ev) {
+        this.state.cpQuery = ev.target.value;
+    }
+
+    cpFiltered() {
+        const q = (this.state.cpQuery || '').trim().toLowerCase();
+        const list = this.state.companyProfiles || [];
+        if (!q) return list;
+        return list.filter((p) => [p.name, p.email, p.phone, p.address].some((v) => (v || '').toLowerCase().includes(q)));
+    }
 
     goToAppsHome() {
-        this.action.doAction("menu");
+        // Open Odoo's own Home Menu (the same page the navbar grid button opens elsewhere).
+        // Odoo's navbar is hidden while this shell is mounted, so show it for the moment the menu is open.
+        const toggle = document.querySelector('.o_navbar_apps_menu button.dropdown-toggle, .o_navbar_apps_menu > button');
+        if (!toggle) {
+            window.location.href = '/web';
+            return;
+        }
+        document.body.classList.add('tp_nav_peek');
+        toggle.click();
+        let seen = false;
+        let tries = 0;
+        const timer = setInterval(() => {
+            // Odoo marks the open state on the apps dropdown container itself.
+            const dropdown = document.querySelector('.o_navbar_apps_menu');
+            const open = !!(dropdown && dropdown.classList.contains('show'));
+            if (open) seen = true;
+            tries += 1;
+            if ((seen && !open) || (!seen && tries > 10)) {
+                clearInterval(timer);
+                document.body.classList.remove('tp_nav_peek');
+            }
+        }, 300);
     }
 
     // ── Record dialogs (reuse native Odoo forms) ────────────────────
@@ -2070,7 +3489,7 @@ export class TransportersShell extends Component {
         }));
         if (!this.state.tFilter) {
             const n = new Date();
-            this.state.tFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), search: '', entries: 10, page: 1, groupBy: 'source', booked: 'any', preset: '30' };
+            this.state.tFilter = { from: this.isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29)), to: this.isoDay(n), search: '', entries: 10, page: 1, groupBy: 'source', booked: 'any', preset: 'last30' };
         }
     }
 
@@ -2793,12 +4212,27 @@ export class TransportersShell extends Component {
     get tBars() {
         const rows = this.tAll.slice(0, 12);
         const max = Math.max(1, ...rows.map((r) => r.revenue));
-        return rows.map((r, i) => ({ label: r.label, x: 40 + i * 70, h: (r.revenue / max) * 160, rev: r.revenue, conv: r.conv, mar: r.revenue ? 100 : 0 }));
+        // Centre the bar group across the plot area (plot runs from x=60 to chart width minus 40).
+        const n = rows.length;
+        const plotW = Math.max(900, 120 + n * 70) - 100;
+        const start = 60 + (plotW - n * 70) / 2;
+        return rows.map((r, i) => ({ label: r.label, x: start + i * 70, h: (r.revenue / max) * 220, rev: r.revenue, conv: r.conv, mar: r.revenue ? 100 : 0, marPct: r.revenue ? (r.margin / r.revenue) * 100 : 0 }));
     }
 
-    get tChartW() { return Math.max(420, 60 + this.tBars.length * 70); }
-    get tConvPoints() { return this.tBars.map((b) => `${b.x + 22},${190 - b.conv * 1.6}`).join(' '); }
-    get tMarPoints() { return this.tBars.map((b) => `${b.x + 22},${190 - b.mar * 1.6}`).join(' '); }
+    get tChartW() { return Math.max(900, 120 + this.tBars.length * 70); }
+    // Left scale = revenue (₹), right scale = percentages (conversion / margin). Same grid line for both.
+    get tYTicks() {
+        const rows = this.tAll.slice(0, 12);
+        const m = Math.max(1, ...rows.map((r) => r.revenue));
+        const fmt = (v) => (m >= 5 ? Math.round(v).toString() : v.toFixed(1));
+        return [
+            { y: 250, l: '₹0', r: '0%' },
+            { y: 140, l: '₹' + fmt(m / 2), r: '50%' },
+            { y: 30, l: '₹' + fmt(m), r: '100%' },
+        ];
+    }
+    get tConvPoints() { return this.tBars.map((b) => `${b.x + 22},${250 - b.conv * 2.2}`).join(' '); }
+    get tMarPoints() { return this.tBars.map((b) => `${b.x + 22},${250 - b.mar * 2.2}`).join(' '); }
 
     get tRangeText() {
         const f = this.state.tFilter || {};
@@ -2809,16 +4243,39 @@ export class TransportersShell extends Component {
         return `${fmt(f.from)} — ${fmt(f.to)}`;
     }
     // Same preset list as the real Traffic Source page (shared picker pattern with Regional).
-    get tPresets() {
-        return [{ key: '7', label: 'Last 7 Days' }, { key: '30', label: 'Last 30 Days' }, { key: '90', label: 'Last 90 Days' },
-            { key: 'MONTH', label: 'This Month' }, { key: 'LMONTH', label: 'Last Month' }, { key: 'YTD', label: 'YTD' },
-            { key: 'YEAR', label: 'This Year' }, { key: 'custom', label: 'Custom Range' }];
+    // One preset list and one set of date rules for every date picker in the module (same as Margin & Profitability).
+    get pickerPresets() {
+        return [
+            { key: 'today', label: 'Today' }, { key: 'yesterday', label: 'Yesterday' },
+            { key: 'last7', label: 'Last 7 Days' }, { key: 'last30', label: 'Last 30 Days' },
+            { key: 'thisMonth', label: 'This Month' }, { key: 'lastMonth', label: 'Last Month' },
+            { key: 'thisQuarter', label: 'This Quarter' }, { key: 'lastQuarter', label: 'Last Quarter' },
+            { key: 'ytd', label: 'YTD' }, { key: 'thisYear', label: 'This Year' }, { key: 'lastYear', label: 'Last Year' },
+            { key: 'custom', label: 'Custom Range' },
+        ];
     }
-    tPresetDates(key) {
-        if (key !== '7') return this.rPresetDates(key);
+    presetRange(key) {
         const n = new Date();
-        return { start: new Date(n.getFullYear(), n.getMonth(), n.getDate() - 6), end: new Date(n.getFullYear(), n.getMonth(), n.getDate()) };
+        const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
+        const today = new Date(y, m, d);
+        const q = Math.floor(m / 3) * 3;
+        switch (key) {
+            case 'today': return { start: today, end: today };
+            case 'yesterday': return { start: new Date(y, m, d - 1), end: new Date(y, m, d - 1) };
+            case 'last7': return { start: new Date(y, m, d - 6), end: today };
+            case 'last30': return { start: new Date(y, m, d - 29), end: today };
+            case 'thisMonth': return { start: new Date(y, m, 1), end: today };
+            case 'lastMonth': return { start: new Date(y, m - 1, 1), end: new Date(y, m, 0) };
+            case 'thisQuarter': return { start: new Date(y, q, 1), end: today };
+            case 'lastQuarter': return { start: new Date(y, q - 3, 1), end: new Date(y, q, 0) };
+            case 'ytd': return { start: new Date(y, 0, 1), end: today };
+            case 'thisYear': return { start: new Date(y, 0, 1), end: new Date(y, 11, 31) };
+            case 'lastYear': return { start: new Date(y - 1, 0, 1), end: new Date(y - 1, 11, 31) };
+            default: return null;
+        }
     }
+    get tPresets() { return this.pickerPresets; }
+    tPresetDates(key) { return this.presetRange(key) || this.rPresetDates(key); }
     get tPickerText() {
         const p = this.state.tPicker;
         const f = (d) => (d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '');
@@ -2865,6 +4322,10 @@ export class TransportersShell extends Component {
         p.view = new Date(p.view.getFullYear(), p.view.getMonth() + n, 1);
     }
     get tCalendars() { return this.buildCalendars(this.state.tPicker); }
+    get tGroupLabel() {
+        const g = this.tGroupOptions.find((o) => o.key === this.state.tFilter.groupBy);
+        return g ? g.label : 'Channel (auto)';
+    }
     // Only one popup open at a time: opening the date picker closes Advanced filters and vice versa.
     toggleTAdv() {
         this.state.tPicker = null;
@@ -2981,7 +4442,7 @@ export class TransportersShell extends Component {
         const x0 = 56, x1 = 590, y0 = 20, y1 = 500;
         const Y = (v) => y1 - (v / yMax) * (y1 - y0);
         // 11 ticks with rounded labels, as on the reference.
-        const ticks = Array.from({ length: 11 }, (_, i) => ({ label: '$' + Math.round((yMax * i) / 10), y: Y((yMax * i) / 10) }));
+        const ticks = Array.from({ length: 11 }, (_, i) => ({ label: '₹' + Math.round((yMax * i) / 10), y: Y((yMax * i) / 10) }));
         const group = rows.length ? (x1 - x0) / rows.length : 0;
         const bw = group * 0.22;
         const bars = [];
@@ -3013,7 +4474,7 @@ export class TransportersShell extends Component {
         const Y = (v) => y1 - (Math.max(0, Math.min(top, v)) / top) * (y1 - y0);
         const steps = Array.from({ length: 11 }, (_, i) => (top * i) / 10);
         const gmTicks = steps.map((v) => ({ label: Math.round(v) + '%', y: Y(v) }));
-        const revTicks = steps.map((v) => ({ label: '$' + Math.round(v), y: Y(v) }));
+        const revTicks = steps.map((v) => ({ label: '₹' + Math.round(v), y: Y(v) }));
         const group = (x1 - x0) / months.length;
         const dots = [];
         const groups = [];
@@ -3215,7 +4676,7 @@ export class TransportersShell extends Component {
         const YR = (v) => y1 - (v / topRev) * (y1 - y0);
         const YO = (v) => y1 - (v / topOrd) * (y1 - y0);
         const steps = (top) => Array.from({ length: 11 }, (_, i) => (top * i) / 10);
-        const leftTicks = steps(topRev).map((v) => ({ label: '$' + Math.round(v), y: YR(v) }));
+        const leftTicks = steps(topRev).map((v) => ({ label: '₹' + Math.round(v), y: YR(v) }));
         const rightTicks = steps(topOrd).map((v) => ({ label: String(Math.round(v * 10) / 10), y: YO(v) }));
         const group = (x1 - x0) / months.length;
         const dots = [];
@@ -3238,7 +4699,7 @@ export class TransportersShell extends Component {
         const topRev = Math.max(2, Math.ceil(rawRev));
         const X = (v) => x0 + (v / maxOrd) * (x1 - x0);
         const Y = (v) => y1 - (v / topRev) * (y1 - y0);
-        const yTicks = Array.from({ length: 11 }, (_, i) => ({ label: '$' + Math.round((topRev * i) / 10), y: Y((topRev * i) / 10) }));
+        const yTicks = Array.from({ length: 11 }, (_, i) => ({ label: '₹' + Math.round((topRev * i) / 10), y: Y((topRev * i) / 10) }));
         const xTicks = Array.from({ length: 11 }, (_, i) => ({ label: String(stepOrd * i), x: X(stepOrd * i) }));
         const points = rows.map((r) => ({ name: r.name, cx: X(r.orders), cy: Y(r.revenue) }));
         return { yTicks, xTicks, points };
@@ -3634,16 +5095,10 @@ export class TransportersShell extends Component {
     }
 
     // ── Volume & Passengers date picker: same presets, calendar and Apply / Cancel as Conversion Rates. ──
-    get volPresets() {
-        return [
-            { key: '30', label: 'Last 30 Days' }, { key: 'MONTH', label: 'This Month' }, { key: 'LMONTH', label: 'Last Month' },
-            { key: 'QTR', label: 'This Quarter' }, { key: 'LQTR', label: 'Last Quarter' }, { key: 'YTD', label: 'YTD' },
-            { key: 'YEAR', label: 'This Year' }, { key: 'LYEAR', label: 'Last Year' }, { key: 'L12', label: 'Last 12 Months' },
-            { key: 'custom', label: 'Custom Range' },
-        ];
-    }
+    get volPresets() { return this.pickerPresets; }
 
     volPresetDates(key) {
+        if (this.presetRange(key)) return this.presetRange(key);
         const n = new Date();
         const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
         const today = new Date(y, m, d);
@@ -3925,16 +5380,38 @@ export class TransportersShell extends Component {
         }
     }
 
+    // ── Reports > Driver Coverage: export the "All cells" table as CSV, XLSX or PDF ──
+    // The cell data is not computed yet (the page shows its empty state), so the rows are empty
+    // and the files contain the header row only until that data is wired in.
+    get cvRows() { return []; }
+
+    cvExportRows() {
+        const head = ['Area', 'Vehicle Type', 'Status', 'Drivers', 'Vehicles', 'Proven', 'Allocations', 'Confirm %', 'Lag Hrs', 'Reply %', 'Win %'];
+        return [head, ...this.cvRows];
+    }
+
+    exportCoverage(kind) {
+        const rows = this.cvExportRows();
+        const stamp = this.ymd(new Date());
+        if (kind === 'csv') {
+            const esc = (v) => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+            this.downloadFile('driver-coverage-' + stamp + '.csv', 'text/csv;charset=utf-8', rows.map((r) => r.map(esc).join(',')).join('\n'));
+        } else if (kind === 'xlsx') {
+            const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const cell = (v) => /^-?\d+(\.\d+)?$/.test(String(v))
+                ? '<Cell><Data ss:Type="Number">' + v + '</Data></Cell>'
+                : '<Cell><Data ss:Type="String">' + esc(v) + '</Data></Cell>';
+            const xml = '<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Driver Coverage"><Table>'
+                + rows.map((r) => '<Row>' + r.map(cell).join('') + '</Row>').join('') + '</Table></Worksheet></Workbook>';
+            this.downloadFile('driver-coverage-' + stamp + '.xls', 'application/vnd.ms-excel', xml);
+        } else if (kind === 'pdf') {
+            window.print();
+        }
+    }
+
     // ── Reports > Regional: orders grouped by the place recorded in the pickup location ──
     // ── Regional date range: same picker as Conversion Rates (presets, two calendars, Apply / Cancel). ──
-    get rPresets() {
-        return [
-            { key: '30', label: 'Last 30 Days' }, { key: '90', label: 'Last 90 Days' },
-            { key: 'MONTH', label: 'This Month' }, { key: 'LMONTH', label: 'Last Month' },
-            { key: 'QTR', label: 'This Quarter' }, { key: 'YTD', label: 'YTD' },
-            { key: 'YEAR', label: 'This Year' }, { key: 'custom', label: 'Custom Range' },
-        ];
-    }
+    get rPresets() { return this.pickerPresets; }
 
     rParse(iso) {
         const [y, m, d] = iso.split('-').map(Number);
@@ -3942,6 +5419,7 @@ export class TransportersShell extends Component {
     }
 
     rPresetDates(key) {
+        if (this.presetRange(key)) return this.presetRange(key);
         const n = new Date();
         const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
         const today = new Date(y, m, d);
@@ -4345,7 +5823,7 @@ export class TransportersShell extends Component {
             { key: 'cost', fill: '#e35d5d', val: () => 0 },
             { key: 'mar', fill: '#4fb35a', val: (r) => r.margin },
         ];
-        const ticks = Array.from({ length: 11 }, (_, i) => ({ k: `t${i}`, x: L + ((R - L) * i) / 10, label: `$${Math.round((maxV * i) / 10)}` }));
+        const ticks = Array.from({ length: 11 }, (_, i) => ({ k: `t${i}`, x: L + ((R - L) * i) / 10, label: `₹${Math.round((maxV * i) / 10)}` }));
         const rowsOut = cats.map((r, ci) => {
             const top = T + ci * band;
             const bh = band * 0.2;
@@ -4611,11 +6089,11 @@ export class TransportersShell extends Component {
         });
         const linePts = m.map((x, i) => ({ x: L + gw * i + gw / 2, y: yR(x.value) }));
         const linePath = linePts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-        // Eleven ticks on each axis, rounded, matching the reference (2, 2, 2, 1 ... 0 on the left; $ values on the right).
+        // Eleven ticks on each axis, rounded, matching the reference (2, 2, 2, 1 ... 0 on the left; ₹ values on the right).
         const ticks = Array.from({ length: 11 }, (_, k) => ({
             y: yL((maxL * k) / 10),
             labelL: `${Math.round((maxL * k) / 10)}`,
-            labelR: `$${Math.round((maxR * k) / 10)}`,
+            labelR: `₹${Math.round((maxR * k) / 10)}`,
         }));
         return { W, H, L, R, T, ph, pw, bars, linePath, linePts, ticks };
     }
@@ -4672,14 +6150,7 @@ export class TransportersShell extends Component {
     }
 
     // ── Date range: presets, two-month calendar, Apply / Cancel (as on the reference). ──
-    get convPresets() {
-        return [
-            { key: '30', label: 'Last 30 Days' }, { key: '90', label: 'Last 90 Days' },
-            { key: 'QTR', label: 'This Quarter' }, { key: 'YTD', label: 'YTD' },
-            { key: 'YEAR', label: 'This Year' }, { key: 'LYEAR', label: 'Last Year' },
-            { key: 'custom', label: 'Custom Range' },
-        ];
-    }
+    get convPresets() { return this.pickerPresets; }
 
     get convDate() {
         if (this.state.convDate) return this.state.convDate;
@@ -4687,6 +6158,7 @@ export class TransportersShell extends Component {
     }
 
     convPresetDates(key) {
+        if (this.presetRange(key)) return this.presetRange(key);
         const n = new Date();
         const y = n.getFullYear(); const m = n.getMonth(); const d = n.getDate();
         const today = new Date(y, m, d);
@@ -5138,12 +6610,8 @@ export class TransportersShell extends Component {
 
     // ── Followups: orders grouped by the follow-up stage they need, as on the reference ──
     async fetchFollowups() {
-        const [rows, stages] = await Promise.all([
-            this.orm.searchRead('transporters.order', [],
-                ['name', 'customer_id', 'state', 'amount_total', 'amount_paid', 'amount_due', 'leg_ids', 'user_id', 'create_date', 'travel_date', 'passenger_phone', 'passenger_email'], { limit: 500 }),
-            this.orm.searchRead(FU_MODEL, [], FU_FIELDS, { order: 'sequence, id' }),
-        ]);
-        this.state.followupStages = stages;
+        const rows = await this.orm.searchRead('transporters.order', [],
+            ['name', 'customer_id', 'state', 'amount_total', 'amount_paid', 'amount_due', 'leg_ids', 'user_id', 'create_date', 'passenger_phone', 'passenger_email'], { limit: 500 });
         const ids = rows.reduce((acc, r) => acc.concat(r.leg_ids || []), []);
         const legs = ids.length ? await this.orm.searchRead('transporters.order.leg', [['id', 'in', ids]], ['order_id', 'driver_id'], { limit: 2000 }) : [];
         const driverByOrder = {};
@@ -5266,65 +6734,21 @@ export class TransportersShell extends Component {
         this.state.fuCall = null;
     }
 
-    // Order status as the real site names it. Local states map as: quote without a price = quote,
-    // quote with a price = priced, unconfirmed = reserved. Unopened is not tracked, so it never matches.
-    // Cancelled and template orders are never followed up.
-    fuStatusOf(r) {
-        switch (r.state) {
-            case 'quote': return r.amount_total > 0 ? 'priced' : 'quote';
-            case 'unconfirmed': return 'reserved';
-            case 'confirmed': return 'confirmed';
-            case 'completed': return 'completed';
-            default: return null;
-        }
-    }
-
-    // Does order r fall into the saved stage? Every condition that is set must match.
-    // Not tracked locally, so these never match: lead stage (E0–E8), driver details sent,
-    // priced date, and "Sent Price" activity. Tags come from the tags typed on the order's Followups row.
-    fuStageMatch(stage, r, today) {
-        const status = this.fuStatusOf(r);
-        if (!status) return false;
-        const wanted = FU_STATUS_KEYS.filter((k) => stage[`status_${k}`]);
-        if (wanted.length && !wanted.includes(status)) return false;
-        if (stage.lead_stages) return false;
-
-        const tags = (stage.tag_names || '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
-        if (tags.length) {
-            const mine = this.fuTagsFor(r.id).map((t) => t.toLowerCase());
-            const ok = stage.tag_mode === 'all' ? tags.every((t) => mine.includes(t)) : tags.some((t) => mine.includes(t));
-            if (!ok) return false;
-        }
-
-        const price = r.amount_total || 0;
-        if (stage.price_filter === 'has' && !(price > 0)) return false;
-        if (stage.price_filter === 'none' && price > 0) return false;
-        if (stage.price_op === 'over' && !(price > stage.price_value)) return false;
-        if (stage.price_op === 'under' && !(price < stage.price_value)) return false;
-
-        const due = r.amount_due || 0;
-        if (stage.balance_filter === 'has' && !(due > 0)) return false;
-        if (stage.balance_filter === 'none' && due > 0) return false;
-
-        if (stage.driver_filter === 'yes' && !r.driver) return false;
-        if (stage.driver_filter === 'no' && r.driver) return false;
-        if (stage.driver_sent_filter === 'yes') return false;
-
-        if (!fuMatchTiming(stage.received_op, stage.received_value, stage.received_value_to, fuLocalDay(r.create_date), today, true)) return false;
-        if (!fuMatchTiming(stage.priced_op, stage.priced_value, stage.priced_value_to, null, today, true)) return false;
-        if (!fuMatchTiming(stage.travel_op, stage.travel_value, stage.travel_value_to, fuLocalDay(r.travel_date), today, false)) return false;
-        return true;
-    }
-
-    // Filter dropdown: "All orders", then every active saved stage in its saved order, with counts.
+    // Stage counts. Set Price = not priced yet; Balance Payment Due = priced with money still owed.
+    // The other stages (sent price, 3/7 day follow-ups, driver details sent) need activity tracking,
+    // which this app doesn't record yet, so they stay at 0.
     get followupsStages() {
         const rows = this.state.followupsRows || [];
-        const today = fuLocalDay(new Date());
-        const stages = (this.state.followupStages || []).filter((s) => s.active).map((s) => ({
-            key: `stage_${s.id}`, label: s.name, fn: (r) => this.fuStageMatch(s, r, today),
-        }));
-        return [{ key: 'all', label: '— All orders (no stage filter) —', fn: () => true }, ...stages]
-            .map((s) => ({ ...s, count: s.key === 'all' ? rows.length : rows.filter(s.fn).length }));
+        const count = (fn) => rows.filter(fn).length;
+        return [
+            { key: 'all', label: '— All orders (no stage filter) —', fn: () => true },
+            { key: 'set_price', label: 'Set Price', fn: (r) => !(r.amount_total > 0) },
+            { key: 'sent_price', label: 'Sent Price', fn: () => false },
+            { key: 'three_day', label: '3 Days Follow-up', fn: () => false },
+            { key: 'seven_day', label: '7 Days Follow-up', fn: () => false },
+            { key: 'balance_due', label: 'Balance Payment Due', fn: (r) => r.amount_total > 0 && r.amount_due > 0 },
+            { key: 'driver_details', label: 'Driver Details Sent', fn: () => false },
+        ].map((s) => ({ ...s, count: s.key === 'all' ? rows.length : count(s.fn) }));
     }
 
     get followupsSelectedStage() {
@@ -5382,7 +6806,7 @@ export class TransportersShell extends Component {
     openFuBulk() {
         if (!this.followupsSelectedCount) return;
         this.state.fuBulkOpen = true;
-        this.state.fuBulkNotice = '';
+        this.setFlash('fuBulkNotice', '');
         this.state.fuBulkText = '';
     }
 
@@ -5399,11 +6823,11 @@ export class TransportersShell extends Component {
         ].filter((g) => g.n > 0);
     }
 
-    setFuBulkText(ev) { this.state.fuBulkText = ev.target.value; this.state.fuBulkNotice = ''; }
+    setFuBulkText(ev) { this.state.fuBulkText = ev.target.value; this.setFlash('fuBulkNotice', ''); }
 
     confirmFuBulk() {
         // Sending needs an SMS / email service this app doesn't have yet, so nothing is sent.
-        this.state.fuBulkNotice = 'Not sent: message sending is not connected in this app yet.';
+        this.setFlash('fuBulkNotice', 'Not sent: message sending is not connected in this app yet.');
     }
 
     // "N selected — set to: Email / SMS / None" sets the follow-up channel of each ticked order.
@@ -6048,11 +7472,11 @@ export class TransportersShell extends Component {
         await this.fetchCustomers();
         this.state.customersPage = 1;
         if (editId) {
-            this.state.customersFlash = `${name} - Customer Updated!`;
+            this.setFlash('customersFlash', `${name} - Customer Updated!`);
             await this.openCustomerView(editId);
             return;
         }
-        this.state.customersFlash = `${name} - Customer Created!`;
+        this.setFlash('customersFlash', `${name} - Customer Created!`);
         this.setPage('customers');
     }
     formatDayLabel(dt) {
@@ -6375,7 +7799,7 @@ export class TransportersShell extends Component {
         });
         this.state.noteModal = false;
         this.state.customerNotes = await this.fetchNotes(this.state.customerViewId);
-        this.state.customersFlash = 'Note added';
+        this.setFlash('customersFlash', 'Note added');
     }
     async refreshCustomerView() {
         const id = this.state.customerViewId;
@@ -6399,7 +7823,7 @@ export class TransportersShell extends Component {
     }
     sendEmailUnavailable() {
         this.state.emailModal = false;
-        this.state.customersFlash = 'Email sending is not set up yet';
+        this.setFlash('customersFlash', 'Email sending is not set up yet');
     }
     openDriverSendEmail() {
         const v = this.state.driverView;
@@ -6419,7 +7843,7 @@ export class TransportersShell extends Component {
     }
     sendListMail() {
         this.state.listMailOpen = false;
-        this.state.customersFlash = 'Email sending is not set up yet';
+        this.setFlash('customersFlash', 'Email sending is not set up yet');
     }
     async openDriverAddress() {
         this.state.customerViewMenu = '';
@@ -6446,11 +7870,11 @@ export class TransportersShell extends Component {
         }]);
         await this.openDriverView(driverId);
         this.state.driverTab = 'addresses';
-        this.state.customersFlash = 'Address Created!';
+        this.setFlash('customersFlash', 'Address Created!');
     }
     async saveDriverEmailPrefs() {
         await this.orm.write('transporters.driver', [this.state.driverView.id], { disable_triggered_emails: !!this.state.driverDisableEmails });
-        this.state.customersFlash = 'Email preferences saved';
+        this.setFlash('customersFlash', 'Email preferences saved');
     }
     async openDriverLegacy() {
         const v = this.state.driverView;
@@ -6476,7 +7900,7 @@ export class TransportersShell extends Component {
     }
     sendDriverMail() {
         this.state.driverMailOpen = false;
-        this.state.customersFlash = 'Email sending is not set up yet';
+        this.setFlash('customersFlash', 'Email sending is not set up yet');
     }
     get dayOptions() {
         return [
@@ -6543,7 +7967,7 @@ export class TransportersShell extends Component {
     }
     driverMenuItemsRaw(name) {
         const v = this.state.driverView;
-        const notSet = (label) => ({ label: label, run: () => { this.state.customersFlash = `${label} is not set up yet`; } });
+        const notSet = (label) => ({ label: label, run: () => { this.setFlash('customersFlash', `${label} is not set up yet`); } });
         const tab = (t) => () => { this.state.driverTab = t; };
         if (name === 'communicate') return [
             { label: 'Send email', run: () => this.openDriverSendEmail() },
@@ -6552,7 +7976,7 @@ export class TransportersShell extends Component {
             { label: 'Open driver settings page', run: () => this.openDriverSettingsPage() },
             { label: 'Copy driver link', run: () => {
                 if (navigator.clipboard) navigator.clipboard.writeText(window.location.href);
-                this.state.customersFlash = 'Driver link copied';
+                this.setFlash('customersFlash', 'Driver link copied');
             } },
         ];
         if (name === 'create') return [notSet('Add note'), { label: 'Add contact', run: () => this.openDriverContact() }, { label: 'Add address', run: () => this.openDriverAddress() }];
@@ -6597,7 +8021,7 @@ export class TransportersShell extends Component {
         }]);
         await this.openDriverView(driverId);
         this.state.driverTab = 'contacts';
-        this.state.customersFlash = `${name} - Contact Created!`;
+        this.setFlash('customersFlash', `${name} - Contact Created!`);
     }
     backToDrivers() {
         this.state.activePage = 'drivers';
@@ -6665,7 +8089,7 @@ export class TransportersShell extends Component {
         this.state.driverEditId = null;
         this.state.activePage = 'drivers';
         await this.fetchDrivers();
-        this.state.customersFlash = 'Driver Deleted!';
+        this.setFlash('customersFlash', 'Driver Deleted!');
     }
     async openAddDriver() {
         this.state.driverEditId = null;
@@ -6708,7 +8132,7 @@ export class TransportersShell extends Component {
         if (!window.confirm(message)) return;
         await this.orm.unlink('transporters.driver', [id]);
         await this.fetchDrivers();
-        this.state.customersFlash = 'Driver Deleted!';
+        this.setFlash('customersFlash', 'Driver Deleted!');
     }
     onMapKeydown(ev) {
         if (ev.key === 'Enter' && this.state.mapSuggestions.length) {
@@ -6794,12 +8218,12 @@ export class TransportersShell extends Component {
         this.state.driverEditId = null;
         if (editId) {
             await this.openDriverView(editId);
-            this.state.customersFlash = `${name} - Driver Updated!`;
+            this.setFlash('customersFlash', `${name} - Driver Updated!`);
             return;
         }
         this.state.activePage = 'drivers';
         await this.fetchDrivers();
-        this.state.customersFlash = `${name} - Driver Created!`;
+        this.setFlash('customersFlash', `${name} - Driver Created!`);
     }
     driverExportColumns() {
         return [
@@ -6872,7 +8296,7 @@ export class TransportersShell extends Component {
         await this.orm.write('res.partner', [this.state.customerViewId], { transporters_credit_limit: value });
         partner.transporters_credit_limit = value;
         this.state.creditDraft = null;
-        this.state.customersFlash = 'Credit limit saved';
+        this.setFlash('customersFlash', 'Credit limit saved');
     }
     downloadPassSample() {
         const csv = ['barcode,name,seat', 'QR-AAA-111,Alice Smith,12A', 'QR-AAA-112,Bob Jones,3C'].join(String.fromCharCode(10));
@@ -6913,7 +8337,7 @@ export class TransportersShell extends Component {
             country_id: d.country_id ? Number(d.country_id) : false,
         }]);
         await this.openCustomerView(this.state.customerViewId);
-        this.state.customersFlash = `${name} - Address Created!`;
+        this.setFlash('customersFlash', `${name} - Address Created!`);
         this.state.customerViewTab = 'addresses';
     }
     async submitAddContact(ev) {
@@ -6931,7 +8355,7 @@ export class TransportersShell extends Component {
             function: d.position || false,
         }]);
         await this.openCustomerView(this.state.customerViewId);
-        this.state.customersFlash = `${name} - Contact Created!`;
+        this.setFlash('customersFlash', `${name} - Contact Created!`);
         this.state.customerViewTab = 'contacts';
     }
     get invoiceRows() {
@@ -6961,7 +8385,7 @@ export class TransportersShell extends Component {
         this.state.customerEditId = null;
         await this.fetchCustomers();
         this.setPage('customers');
-        this.state.customersFlash = 'Customer Deleted!';
+        this.setFlash('customersFlash', 'Customer Deleted!');
     }
 
     async deleteCustomerFromView() {
@@ -6973,7 +8397,7 @@ export class TransportersShell extends Component {
         this.state.customerView = null;
         await this.fetchCustomers();
         this.setPage('customers');
-        this.state.customersFlash = 'Customer Deleted!';
+        this.setFlash('customersFlash', 'Customer Deleted!');
     }
 
     async gdprDeleteCustomer() {
@@ -6985,7 +8409,7 @@ export class TransportersShell extends Component {
         this.state.customerView = null;
         await this.fetchCustomers();
         this.setPage('customers');
-        this.state.customersFlash = 'Customer Deleted!';
+        this.setFlash('customersFlash', 'Customer Deleted!');
     }
 
     async onDeleteCustomerRow(id, ev) {
@@ -6993,7 +8417,7 @@ export class TransportersShell extends Component {
         if (!window.confirm('Are you sure?')) return;
         await this.orm.unlink('res.partner', [id]);
         await this.fetchCustomers();
-        this.state.customersFlash = 'Customer Deleted!';
+        this.setFlash('customersFlash', 'Customer Deleted!');
     }
 
     // ── Drivers page ─────────────────────────────────────────────
@@ -7476,7 +8900,7 @@ export class TransportersShell extends Component {
 
     sendJobSheetEmail(ev) {
         ev.preventDefault();
-        this.state.customersFlash = 'Sending job sheet emails is not set up yet';
+        this.setFlash('customersFlash', 'Sending job sheet emails is not set up yet');
     }
 
     // ── Vehicle Check Forms page (Drivers > Vehicle Check Forms) ──
@@ -7623,10 +9047,10 @@ export class TransportersShell extends Component {
         this.state.vehicleCheckEditId = null;
         this.state.activePage = 'vehicle_checks';
         await this.fetchVehicleChecks();
-        this.state.vehicleCheckFlash = wasEdit ? `${name} was updated.` : `${name} was created.`;
+        this.setFlash('vehicleCheckFlash', wasEdit ? `${name} was updated.` : `${name} was created.`);
     }
 
-    closeVehicleCheckFlash() { this.state.vehicleCheckFlash = ''; }
+    closeVehicleCheckFlash() { this.setFlash('vehicleCheckFlash', ''); }
 
     openReviewChecks() {
         this.state.reviewMode = 'all';
@@ -7646,15 +9070,15 @@ export class TransportersShell extends Component {
         if (!window.confirm(`Delete "${row.name}"? Checks already submitted stay in the review.`)) return;
         await this.orm.unlink('transporters.vehicle.check.form', [row.id]);
         await this.fetchVehicleChecks();
-        this.state.vehicleCheckFlash = `${row.name} was deleted. Checks already submitted stay in the review.`;
+        this.setFlash('vehicleCheckFlash', `${row.name} was deleted. Checks already submitted stay in the review.`);
     }
 
     async toggleVehicleCheckPause(row) {
         await this.orm.write('transporters.vehicle.check.form', [row.id], { active: !row.active });
         await this.fetchVehicleChecks();
-        this.state.vehicleCheckFlash = row.active
+        this.setFlash('vehicleCheckFlash', row.active
             ? `${row.name} is paused: drivers will not be asked to complete it.`
-            : `${row.name} is active: drivers will be asked to complete it.`;
+            : `${row.name} is active: drivers will be asked to complete it.`);
     }
 
     // ── Finance page ─────────────────────────────────────────────
@@ -8221,22 +9645,14 @@ export class TransportersShell extends Component {
         return `${m}/${d}/${y}`;
     }
 
-    get vomPresets() {
-        return [
-            { key: 'today', label: 'Today' },
-            { key: 'yesterday', label: 'Yesterday' },
-            { key: 'last7', label: 'Last 7 Days' },
-            { key: 'last30', label: 'Last 30 Days' },
-            { key: 'this_month', label: 'This Month' },
-            { key: 'last_month', label: 'Last Month' },
-            { key: 'custom', label: 'Custom Range' },
-        ];
-    }
+    get vomPresets() { return this.pickerPresets; }
 
     vomPresetRange(key) {
         const now = new Date();
         const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const ago = (n) => new Date(t.getFullYear(), t.getMonth(), t.getDate() - n);
+        const sh = this.presetRange(key);
+        if (sh) return [sh.start, sh.end];
         switch (key) {
             case 'yesterday': return [ago(1), ago(1)];
             case 'last7': return [ago(6), t];
@@ -8437,7 +9853,7 @@ export class TransportersShell extends Component {
     }
 
     sendNvSelected() {
-        this.state.customersFlash = 'Sending selected jobs is not set up yet';
+        this.setFlash('customersFlash', 'Sending selected jobs is not set up yet');
     }
 
     openAgedFromPayments() { this.state.activePage = 'aged_debtors'; this.loadPage('aged_debtors'); }
@@ -8476,7 +9892,7 @@ export class TransportersShell extends Component {
         URL.revokeObjectURL(url);
     }
 
-    notAgedYet(what) { this.state.customersFlash = `${what} is not set up yet`; }
+    notAgedYet(what) { this.setFlash('customersFlash', `${what} is not set up yet`); }
 
     async fetchFinance() {
         const domain = [['payment_state', '=', this.state.financeTab], ['state', 'in', ['confirmed', 'unconfirmed', 'completed']]];

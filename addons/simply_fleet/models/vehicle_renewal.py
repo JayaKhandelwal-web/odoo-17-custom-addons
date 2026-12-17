@@ -149,6 +149,7 @@ class SimplyFleetVehicleRenewal(models.Model):
         * Other renewals are notified once per due target."""
         renewals = self.search([
             ('active', '=', True),
+            ('vehicle_id.active', '=', True),  # nothing is sent for an inactive vehicle
             ('notify_user_ids', '!=', False),
             '|', '|', ('notify_before_days', '>', 0), ('notify_before_odometer', '>', 0),
             ('document_id', '!=', False),

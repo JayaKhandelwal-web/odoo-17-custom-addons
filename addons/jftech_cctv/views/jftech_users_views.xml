@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_jftech_cctv_users_tree" model="ir.ui.view">
+        <field name="name">jftech.cctv.users.tree</field>
+        <field name="model">res.users</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree string="CCTV users" editable="bottom" create="false" delete="false" decoration-muted="cctv_role == 'none'">
+                <field name="name" readonly="1"/>
+                <field name="login" string="Email / login" readonly="1"/>
+                <field name="cctv_role" widget="badge"
+                       decoration-info="cctv_role == 'viewer'" decoration-warning="cctv_role == 'manager'"
+                       decoration-success="cctv_role == 'admin'"/>
+                <field name="cctv_only" widget="boolean_toggle" string="Only CCTV"/>
+                <field name="login_date" string="Last login" readonly="1"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_jftech_cctv_users_search" model="ir.ui.view">
+        <field name="name">jftech.cctv.users.search</field>
+        <field name="model">res.users</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search string="CCTV users">
+                <field name="name" string="User" filter_domain="['|', ('name', 'ilike', self), ('login', 'ilike', self)]"/>
+                <filter name="has_access" string="Has CCTV access" domain="[('groups_id.category_id.name', '=', 'CCTV')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_jftech_cctv_users" model="ir.actions.act_window">
+        <field name="name">CCTV Users</field>
+        <field name="res_model">res.users</field>
+        <field name="view_mode">tree</field>
+        <field name="domain">[('share', '=', False)]</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'view_id': ref('view_jftech_cctv_users_tree')})]"/>
+        <field name="search_view_id" ref="view_jftech_cctv_users_search"/>
+        <field name="context">{'search_default_has_access': 0}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Choose who can use CCTV</p>
+            <p><b>Viewer</b>: live view and recordings. <b>Manager</b>: also adds and changes cameras and settings.
+               <b>Administrator</b>: also decides who gets which role. Click the role of a user to change it.
+               Switch on <b>Only CCTV</b> to hide every other app for that user.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_jftech_users" name="Users" parent="menu_jftech_root" sequence="95"
+              action="action_jftech_cctv_users" groups="jftech_cctv.group_jftech_cctv_admin"/>
+</odoo>

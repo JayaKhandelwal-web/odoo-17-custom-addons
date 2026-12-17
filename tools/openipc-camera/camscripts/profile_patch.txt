@@ -1,0 +1,14 @@
+# Xiongmai GK7205V200 G4-WQ-BL (IPC-RM530-WIFI713G board): ATBM6012B-X on USB (007a:888b).
+# Power enable is gpio0 (WlanParams.PowerGpio [0,0] in the stock firmware), ACTIVE LOW.
+if [ "$1" = "atbm6012bx-gk7205v200-xm-g4wqbl" ]; then
+	set_gpio 0 0
+	modprobe atbm6012b_wifi_usb atbm_printk_mask=0 || exit 1
+	i=0
+	while [ ! -e /sys/class/net/wlan0 ] && [ $i -lt 15 ]; do
+		sleep 1
+		i=$((i + 1))
+	done
+	[ -e /sys/class/net/wlan0 ]
+	exit $?
+fi
+

@@ -1,4 +1,5 @@
 import base64
+import json
 import logging
 import secrets
 import string
@@ -45,20 +46,70 @@ class JftechPairing(models.AbstractModel):
             raise AccessError(_('Only CCTV managers can connect cameras.'))
 
     @api.model
-    def build_payload(self, ssid, password, code, security=1):
-        """QR text exactly as in JFTECH's SDK docs: S, P, E, M, I and B lines."""
+    def build_payload(self, ssid, password, code, security=1, stock=True):
+        """QR text. Stock (original-firmware) cameras need JFTECH's SDK format: S, P, E, M, I and B lines.
+        Our OpenIPC cameras only need S, P and B, and a shorter text makes a simpler QR with bigger
+        squares, which the camera can read from further away and in worse light."""
+        if not stock:
+            return 'S:%s\nP:%s\nB:%s\n' % (ssid, password, code)
         return 'S:%s\nP:%s\nE:%s\nM:020000000000\nI:0\nB:%s\n' % (ssid, password, security, code)
 
+    # -- pairing codes for our own cameras: the one-time code inside the QR proves someone at an Odoo screen
+    #    started this, so the camera that comes back with it is approved at once (no "Approve" click).
+    PAIR_KEY = 'jftech_cctv.pairings'
+    PAIR_TTL = 3600
+
     @api.model
-    def connect_start(self, ssid, password):
+    def _pair_load(self):
+        raw = self.env['ir.config_parameter'].sudo().get_param(self.PAIR_KEY) or '{}'
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            data = {}
+        now = time.time()
+        return {k: v for k, v in data.items() if now - v.get('t', 0) < self.PAIR_TTL}
+
+    @api.model
+    def _pair_save(self, data):
+        self.env['ir.config_parameter'].sudo().set_param(self.PAIR_KEY, json.dumps(data))
+
+    @api.model
+    def pair_register(self, code, name):
+        data = self._pair_load()
+        data[code] = {'t': time.time(), 'name': (name or '')[:60], 'cam': 0}
+        self._pair_save(data)
+
+    @api.model
+    def pair_valid(self, code):
+        """True for a live, still unused code."""
+        item = self._pair_load().get(code or '')
+        return bool(item) and not item.get('cam')
+
+    @api.model
+    def pair_claim(self, code, cam):
+        """Mark the code used by this camera; returns the name typed on the Odoo screen (may be empty)."""
+        data = self._pair_load()
+        item = data.get(code)
+        if not item:
+            return ''
+        item['cam'] = cam.id
+        self._pair_save(data)
+        return item.get('name') or ''
+
+    @api.model
+    def connect_start(self, ssid, password, stock=False, name=None):
         self._check_manager()
         ssid = (ssid or '').strip()
         if not ssid:
             raise UserError(_('Enter the WiFi name.'))
-        code = ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(10))
-        payload = self.build_payload(ssid, password or '', code)
+        code = ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(10 if stock else 6))
+        payload = self.build_payload(ssid, password or '', code, stock=stock)
+        if not stock:
+            self.pair_register(code, name)
         _logger.info('JFTECH pairing started with code %s', code)
-        png = self.env['ir.actions.report'].barcode('QR', payload, width=420, height=420, quiet=1)
+        # our own cameras get the strongest error correction (H): the camera's wide lens blurs and bends the picture
+        png = self.env['ir.actions.report'].barcode('QR', payload, width=420, height=420, quiet=1,
+                                                    barLevel='L' if stock else 'H')
         return {'code': code, 'started': int(time.time()),
                 'qr': 'data:image/png;base64,' + base64.b64encode(png).decode()}
 
@@ -111,6 +162,12 @@ class JftechPairing(models.AbstractModel):
     def connect_check(self, code, name=None, started=None):
         """Ask the pairing server whether the camera has joined; if so bind it and create it in Odoo."""
         self._check_manager()
+        item = self._pair_load().get(code or '')
+        if item:        # one of our own cameras: it reports itself through its enrolment
+            cam = self.env['jftech.camera'].sudo().browse(item.get('cam') or 0).exists()
+            if cam:
+                return {'status': 'done', 'serial': cam.serial_number, 'camera_id': cam.id, 'name': cam.name}
+            return {'status': 'waiting'}
         try:
             r = requests.get(PAIRING_URL, params={'B': code, 'T': int(started or time.time())}, timeout=20)
             data = r.json()

@@ -1,9 +1,12 @@
 import base64
+import logging
 import re
 
 from odoo import models, fields, api, _
 from odoo.exceptions import AccessError, UserError, ValidationError
 from datetime import datetime, timedelta
+
+_logger = logging.getLogger(__name__)
 
 def post_init_hook(cr, registry):
    cr.execute("""
@@ -141,10 +144,104 @@ class Document(models.Model):
        if head and not head.lstrip().startswith(b'%PDF'):
            raise ValidationError(_('Only PDF files can be uploaded as documents.'))
 
+   # A scan or photo whose LONGER side is below this many pixels is a thumbnail that
+   # cannot show the numbers of a card or certificate. (Crisp but small digital RC
+   # cards, e.g. 781 x 247 px, are fine, so the long side is used, not the short one.)
+   # PDFs made from text (Vahan print-outs etc.) are exempt. Clarity beyond this is
+   # confirmed by the person uploading, using the tick box.
+   SF_MIN_IMAGE_SIDE = 640
+
+   @api.model
+   def _sf_file_quality_problem(self, data):
+       """Returns a plain-language problem if the file is too small / low
+       quality to read every number in it, else False. Never raises: when the
+       file cannot be inspected it is let through."""
+       import io
+       try:
+           raw = base64.b64decode(data) if isinstance(data, (str, bytes)) else b''
+           if not raw:
+               return False
+           small = None
+           if raw.lstrip().startswith(b'%PDF'):
+               from PyPDF2 import PdfFileReader
+               reader = PdfFileReader(io.BytesIO(raw), strict=False)
+               if reader.isEncrypted:
+                   return False
+               sides = []
+               text_len = 0
+               for i in range(min(reader.getNumPages(), 2)):
+                   page = reader.getPage(i)
+                   try:
+                       text_len += len((page.extractText() or '').strip())
+                   except Exception:
+                       pass
+                   xobjs = (page.get('/Resources') or {}).get('/XObject')
+                   xobjs = xobjs.getObject() if xobjs is not None else {}
+                   for key in xobjs:
+                       obj = xobjs[key].getObject()
+                       if obj.get('/Subtype') == '/Image':
+                           sides.append(max(int(obj.get('/Width', 0)), int(obj.get('/Height', 0))))
+               if text_len >= 80 or not sides:
+                   return False  # a text document, or nothing we can measure
+               small = max(sides)
+           else:
+               from PIL import Image
+               w, h = Image.open(io.BytesIO(raw)).size
+               small = max(w, h)
+           if small and small < self.SF_MIN_IMAGE_SIDE:
+               return _(
+                   'This file is too small to read every number in it (the picture is only '
+                   '%(px)s pixels across). Please scan it flat, or take a closer, sharp, well-lit photo '
+                   'so that every number and figure is clearly readable, then upload it again.', px=small)
+       except Exception:
+           _logger.debug('sf quality check skipped', exc_info=True)
+       return False
+
+   @api.model
+   def sf_check_file_quality(self, data):
+       """Called by the vehicle form right after a file is chosen."""
+       return self._sf_file_quality_problem(data) or False
+
+   @api.model
+   def _sf_check_quality(self, vals):
+       if vals.get('document_file') and not self.env.su:
+           problem = self._sf_file_quality_problem(vals['document_file'])
+           if problem:
+               raise ValidationError(problem)
+
+   def _sf_check_duplicate(self, vehicle_id, name_id, exclude_ids=()):
+       """A vehicle never gets a second current document of the same name
+       (Insurance, Permit, ...). A renewal replaces the file of the existing one:
+       the old file is kept as a previous version."""
+       if not vehicle_id or not name_id:
+           return
+       domain = [('vehicle_id', '=', vehicle_id), ('document_name_id', '=', name_id), ('active', '=', True)]
+       if exclude_ids:
+           domain.append(('id', 'not in', list(exclude_ids)))
+       if self.sudo().with_context(active_test=False).search_count(domain):
+           name = self.env['simply.fleet.document.name'].sudo().browse(name_id).name
+           raise ValidationError(_(
+               '%(name)s already exists for this vehicle. Open it and use "Update / Renew Document" '
+               'to upload the new file: the old one is kept as a previous version.', name=name))
+
    @api.model_create_multi
    def create(self, vals_list):
+       seen = set()
+       for vals in vals_list:
+           key = (vals.get('vehicle_id'), vals.get('document_name_id'))
+           if vals.get('active', True) and key[0] and key[1]:
+               if key in seen:
+                   self._sf_check_duplicate(key[0], key[1])
+                   raise ValidationError(_('The same document name cannot be added twice for one vehicle.'))
+               seen.add(key)
+               self._sf_check_duplicate(key[0], key[1])
        for vals in vals_list:
            self._sf_check_pdf(vals)
+           self._sf_check_quality(vals)
+           if not self.env.su:
+               problem = self._sf_recognition_problem(vals.get('document_file'), vals.get('document_name_id'))
+               if problem:
+                   raise ValidationError(problem)
            # Every new document must come with its expiry reminder (users and the
            # app; system scripts, imports and tests running as superuser are exempt).
            if not self.env.su and not vals.get('expiry_date'):
@@ -153,6 +250,34 @@ class Document(models.Model):
 
    def write(self, vals):
        self._sf_check_pdf(vals)
+       if vals.get('document_file') and self._sf_file_differs(vals['document_file']):
+           self._sf_check_quality(vals)
+       if not self.env.su and ('document_name_id' in vals or vals.get('document_file')):
+           # The file must be what the document name says it is (an RC card must not
+           # be saved as "Insurance"): checked for a new file and for a renamed document.
+           new_file = vals.get('document_file')
+           for rec in self:
+               name_id = vals.get('document_name_id', rec.document_name_id.id)
+               if new_file and rec._sf_file_differs(new_file):
+                   data = new_file
+               elif 'document_name_id' in vals and vals['document_name_id'] != rec.document_name_id.id:
+                   data = rec.document_file
+               else:
+                   continue
+               problem = self._sf_recognition_problem(data, name_id)
+               if problem:
+                   raise ValidationError(problem)
+       if {'vehicle_id', 'document_name_id', 'active'} & set(vals):
+           for rec in self:
+               veh = vals.get('vehicle_id', rec.vehicle_id.id)
+               nam = vals.get('document_name_id', rec.document_name_id.id)
+               becomes_active = vals.get('active', rec.active)
+               # Only when the vehicle / name changes or the document is brought
+               # back: re-saving an unchanged document must never be blocked.
+               changed = (veh != rec.vehicle_id.id or nam != rec.document_name_id.id
+                          or (becomes_active and not rec.active))
+               if becomes_active and changed:
+                   self._sf_check_duplicate(veh, nam, exclude_ids=rec.ids)
        # Archiving hides a document just like deleting it, so it is Admin-only too.
        if 'active' in vals and not vals['active'] and not self.env.su \
                and not self.env.user.has_group('base.group_system'):
