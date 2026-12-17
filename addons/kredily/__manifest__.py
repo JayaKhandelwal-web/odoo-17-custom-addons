@@ -31,6 +31,8 @@
             'kredily/static/src/css/kredily_dashboard_v2.css',
             'kredily/static/src/css/kredily_device_form.css',
             'kredily/static/src/xml/kredily_payslip_format_gallery.xml',
+            'kredily/static/src/xml/kredily_topbar_icons.xml',
+            'kredily/static/src/js/kredily_topbar_icons.js',
             'kredily/static/src/xml/kredily_dashboard_v2.xml',
             'kredily/static/src/js/kredily_dashboard_v2.js',
             'kredily/static/src/js/kredily_datepicker.js',

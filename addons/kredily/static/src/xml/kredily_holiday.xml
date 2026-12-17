@@ -101,10 +101,7 @@
                 <input type="text" class="atb-search-input" placeholder="Search Employees"/>
               </div>
               <div class="atb-topbar-right">
-                <div class="atb-notif-wrapper">
-                  <i class="fa fa-bell atb-bell-icon"/>
-                  <span class="atb-notif-badge">1</span>
-                </div>
+                <KredilyTopbarIcons/>
                 <div class="atb-avatar">
                   <span class="atb-avatar-initials" t-esc="userInitials"/>
                   <i class="fa fa-chevron-down atb-avatar-arrow"/>

@@ -115,10 +115,7 @@
                 </div>
               </div>
               <div class="atb-topbar-right">
-                <div class="atb-notif-wrapper">
-                  <i class="fa fa-bell atb-bell-icon"/>
-                  <span class="atb-notif-badge" t-if="state.notifCount" t-esc="state.notifCount"/>
-                </div>
+                <KredilyTopbarIcons/>
                 <div class="atb-avatar">
                   <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="atb-avatar-img" alt="User"/>
                   <i class="fa fa-chevron-down atb-avatar-arrow"/>

@@ -99,6 +99,7 @@
                 <input type="text" class="atb-search-input" placeholder="Search"/>
               </div>
               <div class="atb-topbar-right">
+                <KredilyTopbarIcons/>
                 <div class="kd-ltr-datetime" t-esc="nowLabel"/>
                 <div class="kd-ltr-admin-pill"><span>Admin</span><span class="kd-ltr-admin-pill-thumb"/></div>
                 <div class="atb-avatar">

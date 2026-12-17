@@ -19,7 +19,7 @@
         <span class="atb-admin-label" t-esc="state.attRoleView === 'admin' ? 'Admin' : 'User'"/>
         <span class="atb-toggle-track"><span class="atb-toggle-thumb"/></span>
       </button>
-      <div class="atb-notif-wrapper"><i class="fa fa-bell-o atb-bell-icon"/></div>
+      <KredilyTopbarIcons/>
       <div class="atb-avatar">
         <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="atb-avatar-img" alt="User"/>
         <i class="fa fa-chevron-down atb-avatar-arrow"/>
@@ -806,9 +806,7 @@
               </div>
             </t>
           </div>
-          <button type="button" class="knd2-tb-icon-btn" title="Notifications">
-            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2a5 5 0 0 0-5 5c0 4-1.5 5.5-2 6h14c-.5-.5-2-2-2-6a5 5 0 0 0-5-5Z" stroke-linejoin="round"/><path d="M8 16a2 2 0 0 0 4 0" stroke-linecap="round"/></svg>
-          </button>
+          <KredilyTopbarIcons/>
           <div class="knd2-tb-avatar-wrap">
             <div class="knd2-tb-avatar" title="Account" t-on-click="toggleAccountMenu">
               <span t-esc="userInitials"/>

@@ -4,6 +4,7 @@ import { registry } from "@web/core/registry";
 import { Component, useState, useRef, onWillStart, onMounted, onPatched, onWillUnmount, useEffect } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
+import { KredilyTopbarIcons } from "./kredily_topbar_icons";
 import { KredilyExpenseAdmin } from "./kredily_expense_admin";
 import { KredilyAssetsHub } from "./kredily_assets_hub";
 import { KredilyInsurance } from "./kredily_insurance";
@@ -405,7 +406,7 @@ function generateTillMonths(fromYear, fromMonth) {
 
 export class KredilyDashboard extends Component {
     static template = "kredily.Dashboard";
-    static components = { KredilyExpenseAdmin, KredilyAssetsHub, KredilyTimesheet, KredilyPeopleXP, KredilyHiringHub, KredilyInsurance, KredilyPerformance };
+    static components = { KredilyTopbarIcons, KredilyExpenseAdmin, KredilyAssetsHub, KredilyTimesheet, KredilyPeopleXP, KredilyHiringHub, KredilyInsurance, KredilyPerformance };
 
     setup() {
         _ensureKredilyFont();
@@ -2039,6 +2040,18 @@ export class KredilyDashboard extends Component {
 
         this._hashInitialized = false;
 
+        // "Ask Kai" from the top-bar Guide panel: open the Kai drawer (optionally with a first question).
+        this._onKaiOpenEvent = (ev) => this.kaiOpenFromGuide(ev && ev.detail && ev.detail.message);
+        onMounted(() => {
+            window.addEventListener('kredily:open-kai', this._onKaiOpenEvent);
+            let pending = null;
+            try {
+                pending = JSON.parse(sessionStorage.getItem('kredily_open_kai_pending') || 'null');
+                sessionStorage.removeItem('kredily_open_kai_pending');
+            } catch (e) { pending = null; }
+            if (pending) this.kaiOpenFromGuide(pending.message);
+        });
+        onWillUnmount(() => window.removeEventListener('kredily:open-kai', this._onKaiOpenEvent));
         onMounted(() => this.startLiveRefresh());
         onMounted(() => this.applyNavTitles());
         onPatched(() => this.applyNavTitles());
@@ -14198,6 +14211,16 @@ export class KredilyDashboard extends Component {
     // ── Kai assistant drawer + "Describe my people" ──────────────
     kaiToggle() {
         this.state.kai.open = !this.state.kai.open;
+    }
+
+    kaiOpenFromGuide(message) {
+        const k = this.state.kai;
+        k.open = true;
+        const text = (message || '').trim();
+        if (text) {
+            k.view = 'empty';
+            this.kaiSend(text);
+        }
     }
 
     kaiSetView(view) {

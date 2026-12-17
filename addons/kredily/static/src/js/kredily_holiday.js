@@ -4,6 +4,7 @@ import { Component, useState, onWillStart, onMounted, onWillUnmount } from "@odo
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 import { registry } from "@web/core/registry";
+import { KredilyTopbarIcons } from "./kredily_topbar_icons";
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAY_HEADERS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
@@ -357,5 +358,6 @@ export class KredilyHoliday extends Component {
 }
 
 KredilyHoliday.template = "kredily.HolidayDashboard";
+KredilyHoliday.components = { ...(KredilyHoliday.components || {}), KredilyTopbarIcons };
 
 registry.category("actions").add("kredily_holiday_dashboard", KredilyHoliday);
