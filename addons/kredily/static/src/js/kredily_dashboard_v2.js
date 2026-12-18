@@ -10478,9 +10478,32 @@ export class KredilyDashboard extends Component {
         }
     }
 
-    onboardEmpGoStep(step) {
-        if (step === 2 && !this._onboardEmpValidateStep1()) return;
+    async onboardEmpGoStep(step) {
+        if (step === 2) {
+            if (!this._onboardEmpValidateStep1()) return;
+            if (!(await this._onboardEmpCheckDuplicateName())) return;
+        }
         this.state.onboardEmpStep = step;
+    }
+
+    // Same first + last name as an existing employee is not allowed (server-checked, so it
+    // also sees employees that are pending approval). Fails open only if the check itself errors.
+    async _onboardEmpCheckDuplicateName() {
+        const f = this.state.onboardEmpForm;
+        try {
+            const dupe = await this.orm.call('hr.employee', 'kredily_find_duplicate_name', [f.firstName, f.lastName]);
+            if (dupe) {
+                const code = dupe.code ? ` (ID ${dupe.code})` : '';
+                this.state.onboardEmpError = `An employee named "${dupe.name}"${code} already exists. `
+                    + 'Two employees cannot have the same first name and last name.';
+                this.state.onboardEmpStep = 1;
+                return false;
+            }
+        } catch (e) {
+            console.error('Duplicate name check failed:', e);
+        }
+        this.state.onboardEmpError = '';
+        return true;
     }
 
     _onboardEmpValidateStep1() {
@@ -10531,10 +10554,10 @@ export class KredilyDashboard extends Component {
         return true;
     }
 
-    onboardEmpNext() {
-        if (this._onboardEmpValidateStep1()) {
-            this.state.onboardEmpStep = 2;
-        }
+    async onboardEmpNext() {
+        if (!this._onboardEmpValidateStep1()) return;
+        if (!(await this._onboardEmpCheckDuplicateName())) return;
+        this.state.onboardEmpStep = 2;
     }
 
     onboardFindBranch() {
@@ -10556,7 +10579,10 @@ export class KredilyDashboard extends Component {
     }
 
     async onboardEmpSubmit() {
+        if (this.state.onboardEmpSaving) return;
+        if (!this._onboardEmpValidateStep1()) { this.state.onboardEmpStep = 1; return; }
         if (!this._onboardEmpValidateStep2()) return;
+        if (!(await this._onboardEmpCheckDuplicateName())) return;
         const f = this.state.onboardEmpForm;
         this.state.onboardEmpSaving = true;
         this.state.onboardEmpError = '';
@@ -11556,30 +11582,100 @@ export class KredilyDashboard extends Component {
         const form = this.state[formKey];
         form.head_search = ev.target.value;
         form.head_id = '';
+        form.head_filtering = true;
+        form.head_active = 0;
         form.headDropdownOpen = true;
     }
 
+    onDeptHeadFocus(formKey, ev) {
+        this.openDeptHeadDropdown(formKey);
+        // Select the current name so typing replaces it, and the full list shows.
+        if (ev && ev.target && ev.target.select) ev.target.select();
+    }
+
+    onDeptHeadKeydown(formKey, ev) {
+        const form = this.state[formKey];
+        if (ev.key === 'Escape') {
+            ev.stopPropagation();
+            form.headDropdownOpen = false;
+        } else if (ev.key === 'Enter') {
+            ev.preventDefault();
+            const list = this.deptHeadCandidates(formKey);
+            const pick = list[form.head_active || 0] || list[0];
+            if (pick) this.selectDeptHead(formKey, pick);
+        } else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            form.headDropdownOpen = true;
+            const n = this.deptHeadCandidates(formKey).length;
+            if (n) {
+                const step = ev.key === 'ArrowDown' ? 1 : -1;
+                form.head_active = ((form.head_active || 0) + step + n) % n;
+                this._scrollDeptHeadIntoView();
+            }
+        }
+    }
+
+    setDeptHeadActive(formKey, index) {
+        this.state[formKey].head_active = index;
+    }
+
+    // Keep the open list fully visible inside the scrolling modal, and the active row visible in the list.
+    _scrollDeptHeadIntoView(openedNow = false) {
+        setTimeout(() => {
+            const dd = document.querySelector('.knd2-mp-modal .knd2-emp-search-dropdown');
+            if (!dd) return;
+            if (openedNow) dd.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            const row = dd.querySelector('.knd2-head-row.active') || dd.querySelector('.knd2-head-row.selected');
+            if (row) row.scrollIntoView({ block: 'nearest' });
+        }, 30);
+    }
+
     openDeptHeadDropdown(formKey) {
-        this.state[formKey].headDropdownOpen = true;
+        const form = this.state[formKey];
+        if (!form.headDropdownOpen) {
+            form.headDropdownOpen = true;
+            form.head_active = 0;
+            this._scrollDeptHeadIntoView(true);
+        }
+    }
+
+    toggleDeptHeadDropdown(formKey) {
+        const form = this.state[formKey];
+        form.headDropdownOpen = !form.headDropdownOpen;
+        if (form.headDropdownOpen) {
+            form.head_filtering = false;
+            form.head_active = 0;
+            this._scrollDeptHeadIntoView(true);
+        }
     }
 
     closeDeptHeadDropdown(formKey) {
         this.state[formKey].headDropdownOpen = false;
     }
 
+    clearDeptHead(formKey) {
+        const form = this.state[formKey];
+        form.head_id = '';
+        form.head_search = '';
+        form.head_filtering = false;
+        form.headDropdownOpen = false;
+    }
+
     selectDeptHead(formKey, emp) {
         const form = this.state[formKey];
         form.head_id = emp.id;
         form.head_search = emp.name;
+        form.head_filtering = false;
         form.headDropdownOpen = false;
     }
 
     deptHeadCandidates(formKey) {
         const form = this.state[formKey];
-        const q = (form.head_search || '').trim().toLowerCase();
         const list = this.state.companyEmployeesList || [];
-        if (!q) return list.slice(0, 8);
-        return list.filter((e) => e.name.toLowerCase().includes(q)).slice(0, 8);
+        // Show everyone until the user actually types; then filter by what they typed.
+        const q = form.head_filtering ? (form.head_search || '').trim().toLowerCase() : '';
+        if (!q) return list;
+        return list.filter((e) => (e.name || '').toLowerCase().includes(q));
     }
 
     onSubDeptInputChange(formKey, ev) {

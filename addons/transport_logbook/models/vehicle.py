@@ -14,7 +14,6 @@ class TransportVehicle(models.Model):
     simply_fleet_vehicle_id = fields.Many2one('simply.fleet.vehicle', string='SimplyFleet Vehicle')
     
     logbook_entry_ids = fields.One2many('transport.logbook.entry', 'vehicle_id', string='Logbook Entries')
-    driver_id = fields.Many2one('transport.driver', string='Current Driver')
     
     total_trips = fields.Integer(string='Total Trips', compute='_compute_statistics')
     total_distance = fields.Float(string='Total Distance (km)', compute='_compute_statistics')

@@ -110,7 +110,10 @@ class EmployeeTransfer(models.Model):
         employee.update({
             'company_id': self.transfer_company_id.id
         })
-        new_emp = self.env['hr.employee'].sudo().create(employee)
+        # A transfer re-creates the SAME person in the receiving company, so the
+        # "unique first + last name" rule must not block it.
+        new_emp = self.env['hr.employee'].sudo().with_context(
+            allow_duplicate_employee_name=True).create(employee)
         for contract in self.env['hr.contract'].search(
                 [('employee_id', '=', self.employee_id.id)]):
             if contract.date_end:

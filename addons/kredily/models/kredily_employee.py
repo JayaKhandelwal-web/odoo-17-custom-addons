@@ -178,6 +178,56 @@ class HrEmployee(models.Model):
                         'Each employee must have a unique phone number.'
                     ) % {'value': phone, 'name': dupe.name})
 
+    @api.model
+    def kredily_find_duplicate_name(self, first_name, last_name):
+        """Return the existing employee whose FIRST and LAST name match (case-insensitive,
+        extra spaces ignored, middle names ignored), or False.
+
+        Used by the Onboard Employee form so the same first + last name can't be added twice.
+        Inactive employees count too: hr_employee_approval creates new hires inactive until
+        they are approved, and those must still block a duplicate.
+        """
+        def norm(s):
+            return ' '.join((s or '').split()).casefold()
+
+        first, last = norm(first_name), norm(last_name)
+        if not first or not last:
+            return False
+        Employee = self.env['hr.employee'].sudo().with_context(active_test=False)
+        candidates = Employee.search([('name', 'ilike', first_name.strip()), ('name', 'ilike', last_name.strip())])
+        for emp in candidates:
+            tokens = norm(emp.name).split(' ')
+            if len(tokens) >= 2 and tokens[0] == first and tokens[-1] == last:
+                return {'id': emp.id, 'name': emp.name, 'code': emp.kredily_employee_code or ''}
+        return False
+
+    @api.constrains('name')
+    def _check_kredily_unique_full_name(self):
+        """No two employees may share the same first AND last name - however the record is created
+        or renamed (backend form, import, RPC, other modules). Case and extra spaces are ignored;
+        middle names are ignored; inactive/pending employees count.
+
+        Bypass (only for flows that legitimately copy a person, e.g. branch transfer):
+        with_context(allow_duplicate_employee_name=True). Module install/data loading is skipped.
+        """
+        ctx = self.env.context
+        if ctx.get('allow_duplicate_employee_name') or ctx.get('install_mode') or ctx.get('module'):
+            return
+        Employee = self.env['hr.employee'].sudo().with_context(active_test=False)
+        for emp in self:
+            tokens = ' '.join((emp.name or '').split()).casefold().split(' ')
+            if len(tokens) < 2:
+                continue  # a single word has no first/last pair to compare
+            first, last = tokens[0], tokens[-1]
+            others = Employee.search([('id', '!=', emp.id), ('name', 'ilike', first), ('name', 'ilike', last)])
+            for other in others:
+                ot = ' '.join((other.name or '').split()).casefold().split(' ')
+                if len(ot) >= 2 and ot[0] == first and ot[-1] == last:
+                    raise ValidationError(_(
+                        'An employee named "%(other)s" already exists. '
+                        'Two employees cannot have the same first name and last name.'
+                    ) % {'other': other.name})
+
     def unlink(self):
         deleted_codes = sorted({
             int(c) for c in self.mapped('kredily_employee_code') if c and c.isdigit()

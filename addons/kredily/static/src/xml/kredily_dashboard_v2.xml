@@ -660,14 +660,14 @@
                   <label>Reporting Manager</label>
                   <select t-model="state.onboardEmpForm.managerId">
                     <option value="">Select manager</option>
-                    <option t-foreach="state.onboardOptions.managers" t-as="m" t-key="m.id" t-att-value="m.id" t-esc="m.name"/>
+                    <option t-foreach="state.onboardOptions.managers" t-as="d" t-key="d.id" t-att-value="d.id" t-esc="d.name"/>
                   </select>
                 </div>
                 <div class="koe-field">
                   <label>Work Location</label>
                   <select t-model="state.onboardEmpForm.locationId">
                     <option value="">Select location</option>
-                    <option t-foreach="state.onboardOptions.locations" t-as="l" t-key="l.id" t-att-value="l.id" t-esc="l.name"/>
+                    <option t-foreach="state.onboardOptions.locations" t-as="d" t-key="d.id" t-att-value="d.id" t-esc="d.name"/>
                   </select>
                 </div>
                 <div class="koe-field">
@@ -2618,15 +2618,30 @@
                 <div class="knd2-mp-form-group">
                   <label>Department head</label>
                   <div class="knd2-emp-search-wrap">
-                    <input type="text" placeholder="Search employee by name..."
-                           t-att-value="state.editDepartmentForm.head_search"
-                           t-on-input="(ev) => this.onDeptHeadSearchInput('editDepartmentForm', ev)"
-                           t-on-focus="() => this.openDeptHeadDropdown('editDepartmentForm')"/>
+                    <div t-att-class="'knd2-head-field' + (state.editDepartmentForm.headDropdownOpen ? ' open' : '')" t-on-click="() => this.toggleDeptHeadDropdown('editDepartmentForm')">
+                      <span class="knd2-head-avatar" t-if="state.editDepartmentForm.head_id"><t t-esc="(state.editDepartmentForm.head_search || '?').charAt(0).toUpperCase()"/></span>
+                      <input type="text" class="knd2-head-input" autocomplete="off" placeholder="Click to choose a department head"
+                             t-att-value="state.editDepartmentForm.head_search"
+                             t-on-click.stop="() => this.openDeptHeadDropdown('editDepartmentForm')"
+                             t-on-input="(ev) => this.onDeptHeadSearchInput('editDepartmentForm', ev)"
+                             t-on-focus="(ev) => this.onDeptHeadFocus('editDepartmentForm', ev)"
+                             t-on-keydown="(ev) => this.onDeptHeadKeydown('editDepartmentForm', ev)"/>
+                      <button type="button" class="knd2-head-clear" t-if="state.editDepartmentForm.head_id" title="Remove head" t-on-click.stop="() => this.clearDeptHead('editDepartmentForm')">&#10005;</button>
+                      <i class="fa fa-chevron-down knd2-head-chevron"/>
+                    </div>
                     <t t-if="state.editDepartmentForm.headDropdownOpen">
                       <div class="knd2-scene-overlay" t-on-click="() => this.closeDeptHeadDropdown('editDepartmentForm')"/>
                       <div class="knd2-admin-picker-list knd2-emp-search-dropdown">
                         <div class="knd2-ppl-empty-line" t-if="!deptHeadCandidates('editDepartmentForm').length" style="text-align:center; padding:12px;">No matching employees.</div>
-                        <div class="knd2-admin-picker-row" t-foreach="deptHeadCandidates('editDepartmentForm')" t-as="emp" t-key="emp.id" t-on-click="() => this.selectDeptHead('editDepartmentForm', emp)"><t t-esc="emp.name"/></div>
+                        <div t-foreach="deptHeadCandidates('editDepartmentForm')" t-as="emp" t-key="emp.id"
+                             t-att-class="'knd2-admin-picker-row knd2-head-row' + (emp.id === state.editDepartmentForm.head_id ? ' selected' : '') + (emp_index === (state.editDepartmentForm.head_active || 0) ? ' active' : '')"
+                             t-on-mouseenter="() => this.setDeptHeadActive('editDepartmentForm', emp_index)"
+                             t-on-mousedown.prevent="() => this.selectDeptHead('editDepartmentForm', emp)"
+                             t-on-click="() => this.selectDeptHead('editDepartmentForm', emp)">
+                          <span class="knd2-head-avatar"><t t-esc="(emp.name || '?').charAt(0).toUpperCase()"/></span>
+                          <span class="knd2-head-name"><t t-esc="emp.name"/></span>
+                          <i class="fa fa-check knd2-head-check" t-if="emp.id === state.editDepartmentForm.head_id"/>
+                        </div>
                       </div>
                     </t>
                   </div>
@@ -2670,15 +2685,30 @@
                 <div class="knd2-mp-form-group">
                   <label>Department head</label>
                   <div class="knd2-emp-search-wrap">
-                    <input type="text" placeholder="Search employee by name..."
-                           t-att-value="state.newDepartmentForm.head_search"
-                           t-on-input="(ev) => this.onDeptHeadSearchInput('newDepartmentForm', ev)"
-                           t-on-focus="() => this.openDeptHeadDropdown('newDepartmentForm')"/>
+                    <div t-att-class="'knd2-head-field' + (state.newDepartmentForm.headDropdownOpen ? ' open' : '')" t-on-click="() => this.toggleDeptHeadDropdown('newDepartmentForm')">
+                      <span class="knd2-head-avatar" t-if="state.newDepartmentForm.head_id"><t t-esc="(state.newDepartmentForm.head_search || '?').charAt(0).toUpperCase()"/></span>
+                      <input type="text" class="knd2-head-input" autocomplete="off" placeholder="Click to choose a department head"
+                             t-att-value="state.newDepartmentForm.head_search"
+                             t-on-click.stop="() => this.openDeptHeadDropdown('newDepartmentForm')"
+                             t-on-input="(ev) => this.onDeptHeadSearchInput('newDepartmentForm', ev)"
+                             t-on-focus="(ev) => this.onDeptHeadFocus('newDepartmentForm', ev)"
+                             t-on-keydown="(ev) => this.onDeptHeadKeydown('newDepartmentForm', ev)"/>
+                      <button type="button" class="knd2-head-clear" t-if="state.newDepartmentForm.head_id" title="Remove head" t-on-click.stop="() => this.clearDeptHead('newDepartmentForm')">&#10005;</button>
+                      <i class="fa fa-chevron-down knd2-head-chevron"/>
+                    </div>
                     <t t-if="state.newDepartmentForm.headDropdownOpen">
                       <div class="knd2-scene-overlay" t-on-click="() => this.closeDeptHeadDropdown('newDepartmentForm')"/>
                       <div class="knd2-admin-picker-list knd2-emp-search-dropdown">
                         <div class="knd2-ppl-empty-line" t-if="!deptHeadCandidates('newDepartmentForm').length" style="text-align:center; padding:12px;">No matching employees.</div>
-                        <div class="knd2-admin-picker-row" t-foreach="deptHeadCandidates('newDepartmentForm')" t-as="emp" t-key="emp.id" t-on-click="() => this.selectDeptHead('newDepartmentForm', emp)"><t t-esc="emp.name"/></div>
+                        <div t-foreach="deptHeadCandidates('newDepartmentForm')" t-as="emp" t-key="emp.id"
+                             t-att-class="'knd2-admin-picker-row knd2-head-row' + (emp.id === state.newDepartmentForm.head_id ? ' selected' : '') + (emp_index === (state.newDepartmentForm.head_active || 0) ? ' active' : '')"
+                             t-on-mouseenter="() => this.setDeptHeadActive('newDepartmentForm', emp_index)"
+                             t-on-mousedown.prevent="() => this.selectDeptHead('newDepartmentForm', emp)"
+                             t-on-click="() => this.selectDeptHead('newDepartmentForm', emp)">
+                          <span class="knd2-head-avatar"><t t-esc="(emp.name || '?').charAt(0).toUpperCase()"/></span>
+                          <span class="knd2-head-name"><t t-esc="emp.name"/></span>
+                          <i class="fa fa-check knd2-head-check" t-if="emp.id === state.newDepartmentForm.head_id"/>
+                        </div>
                       </div>
                     </t>
                   </div>

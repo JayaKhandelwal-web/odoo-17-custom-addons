@@ -626,6 +626,11 @@ class KredilyPayRegister(models.Model):
         record = self.browse(record_id)
         if not record.exists():
             return False
+        if record.payroll_status == 'completed' and record.employee_id:
+            raise UserError(
+                'Payroll for %s is already run (locked), so LOP cannot be changed. '
+                'Click REVERT to unlock this month, change the LOP, then CALCULATE and RUN PAYROLL again.'
+                % (record.employee_name or 'this employee'))
         if record.payroll_status == 'pending' and record.employee_id:
             try:
                 days = int(round(float(lop or 0)))
@@ -761,7 +766,7 @@ class KredilyPayRegister(models.Model):
             if doj and cyc_start < doj <= cyc_end and not self._joins_after_cutoff(emp, ps, settings):
                 lop_days += (doj - cyc_start).days
             per_day = (gross / base_days) if base_days else 0.0
-            lop_amount = per_day * lop_days
+            lop_amount = round(per_day * lop_days, 2)
 
             overtime_pay = overtime_by_emp.get(emp.id, 0.0) if emp else 0.0
             if emp and not overtime_pay and auto_ot_min_by_emp.get(emp.id):
@@ -791,6 +796,13 @@ class KredilyPayRegister(models.Model):
                         struct_amounts[field] = struct_amounts.get(field, 0.0) + amt
                     elif rule_res['category_code'] in ('BASIC', 'ALW') and not rule_res['is_employer_contribution']:
                         comp_candidates.append(rule_res)  # paid as recurring components below
+                    elif (rule_res['category_code'] in ('GROSS', 'NET')
+                          or rule_res['is_employer_contribution']
+                          or rule_name_lower in ('gross', 'net', 'net salary', 'net pay')):
+                        # Total / employer-side rows are not deductions: Gross and
+                        # Net are subtotals of the structure, employer contributions
+                        # are company cost. Adding them to net pay inflated it.
+                        continue
                     else:
                         extra_deduction += amt
 
@@ -871,10 +883,10 @@ class KredilyPayRegister(models.Model):
             loan_emi_amt = 0.0
             if emp and not is_on_hold and not joins_next_cycle:
                 loan_emi_amt, _loan_lines = self.env['kredily.loan'].emi_due(emp, ps)
-            net_pay = (net_pay_baseline - lop_amount + overtime_pay + adhoc_earn - adhoc_deduct
-                       + leave_encash
-                       - comp_deduct_amt + reimbursement_amt
-                       - pt - income_tax + extra_deduction - loan_emi_amt)
+            net_pay = round(net_pay_baseline - lop_amount + overtime_pay + adhoc_earn - adhoc_deduct
+                            + leave_encash
+                            - comp_deduct_amt + reimbursement_amt
+                            - pt - income_tax + extra_deduction - loan_emi_amt, 2)
 
             # On Hold freezes payment (no LOP/overtime applied, Net Pay is 0
             # since nothing is being paid out this cycle) but the salary
